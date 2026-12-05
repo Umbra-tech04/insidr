@@ -16,7 +16,7 @@ Eldöntött dolgok – ezeken ne változtass, ha valami ütközik velük, írj a
 3. A térkép, a `Stop` tábla és a Leaflet **benne marad az MVP-ben, de csak a házigazda oldalán** (útvonal-szerkesztő a túra létrehozásánál).
 4. **Vendégként foglalás a fő út:** nincs turista-fiók, a turista a foglalás titkos tokenjével azonosít (`/b/[token]`). Regisztrált turistát NE építs.
 5. Házigazda részletes bemutatkozása + vendégek értékelései és kommentjei a házigazda oldalán.
-6. Kereső: **Where** (lenyíló, stílusos sorokkal és darabszámmal) · **When** (sima natív `<input type="date">`) · **People** (léptető). Minden városnál látszik, hány házigazda szabad. A választott nap és létszám átmegy a foglalási panelre.
+6. Kereső: **Where** (lenyíló, stílusos sorokkal és darabszámmal) · **When** (megszokott havi naptár, de **az oldal saját stílusában**, nem a böngésző natív felugrója) · **People** (léptető). Minden városnál látszik, hány házigazda szabad. A választott nap és létszám átmegy a foglalási panelre.
 7. Fizetés: készpénz a helyszínen, az appban nincs fizetés. Levelek helyett fejlesztői postafiók (`/dev/mail`).
 8. A felület **angol**. Kód és commit üzenet angol. Dokumentáció magyar.
 
@@ -24,7 +24,7 @@ Eldöntött dolgok – ezeken ne változtass, ha valami ütközik velük, írj a
 
 Referencia: `C:\hackathon\projects\insidr\design\prototype.html` (böngészőben megnyitható, kattintható).
 Nézetek: `#/` kereső, `#/in/<id>` házigazda oldala, `#/host` házigazda-felület. Kapcsolók a `#` előtt:
-`?theme=light|dark`, `?where=1` (nyitott lenyíló), `?date=2026-12-12&n=2`, `?k=mail|wait|offer|in` (foglalás állapotai), `?tab=knocks|guests|times|page` (házigazda fülek).
+`?theme=light|dark`, `?pal=ember|wine|red|forest|plum` (színpaletta – a felhasználó még választ), `?cal=1` (nyitott naptár), `?where=1` (nyitott lenyíló), `?date=2026-12-12&n=2`, `?k=mail|wait|offer|in` (foglalás állapotai), `?tab=knocks|guests|times|page` (házigazda fülek).
 
 **A dizájn még nem végleges** – a felhasználó az MVP után finomítja. Ezért: szerkezet és működés az első, ne csiszolj sokat. Mindent a közös tokenekkel és osztályokkal építs, hogy később egy helyen lehessen átszínezni.
 
@@ -33,6 +33,9 @@ Kötelező szabályok (a felhasználó eddigi visszajelzései):
 - **Éles sarkok.** Nincs lekerekítés, kivéve az érdeklődés-buborékokat (`rounded-full`). A `rounded-sm…4xl` osztályok szándékosan 0-ra vannak állítva.
 - **Sötét az alap, és minden képernyőnek van világos módja** (`html.light`, világoszöld + sárga). Soha ne írj be fix színt (`#fff`, `text-white`, `bg-black`), csak tokent – kivéve a fotóra tett szöveget, ami mindig világos (`#F6F3EE`).
 - A vezérlők **tömörek, nem átlátszók** (gomb, mező, városgomb): nem olvadhatnak a háttérbe.
+- A keresősáv **követi a témát** (`card` háttér, `strong` keret) – ne legyen fordított színű (világos módban sötét, sötétben világos).
+- Az érdeklődés-buborékok **mindegyike saját színű** (`.bubble` + `data-tag`), hogy ne olvadjanak a háttérbe.
+- Sárga (`amber`) kitöltésen a szöveg `text-onamber`, nem fix `#111` – a paletta még változhat.
 - Fotón **nincs erős hover** (nincs nagyítás, döntés, fényfolt). Legfeljebb 2 px-es keret.
 - Az **ár a kártya jobb alsó sarkában** van, jól láthatóan (`.price`).
 - A házigazda-, admin- és dev-oldalak **egyszerű munkafelületek**: nincs ragyogás, nincs hero. A legkülső elemük kapja a `plain` osztályt (ez kapcsolja ki a háttér-ragyogást). Oldalsáv + panelek, mint a prototípus `#/host` nézetében.
@@ -62,6 +65,7 @@ Kész osztályok: `.display` (széles, vastag címbetű) · `.btn` (fő gomb) ·
 **Next.js 16.5 – nem az, amit ismersz.** Kódírás előtt olvasd el a `node_modules/next/dist/docs/` megfelelő részét (az `AGENTS.md` előírja). Amibe biztosan belefutsz:
 
 - A `next.config.ts`-ben `cacheComponents: true` van. **Minden kérésidejű olvasás** (adatbázis, `cookies()`, `params`, `searchParams`) csak `<Suspense>` alatt futhat, különben „blocking route / uncached data” hiba jön. A gyökér `loading.tsx` ezt az egész oldalra megadja; ha egy oldalnak van statikus része, tegyél saját `<Suspense>`-t az adatos rész köré. Doksi: `app/getting-started/caching.md`, `messages/blocking-prerender-dynamic.md`, `messages/blocking-prerender-runtime.md`.
+- **A gyökér `loading.tsx` nem elég kliensoldali navigációnál:** ha egy oldalra `<Link>`-kel érkeznek, az async rész köré az oldalban saját `<Suspense>` kell, különben „uncached data outside of <Suspense>” konzolhiba jön. A `new Date()` (és minden szolgáltatás, ami alapértelmezett `now`-t használ) előtt `await io()` kell (`import { io } from "next/cache"`), a `searchParams` await-je önmagában nem elég.
 - A `params` és a `searchParams` **Promise** (`await`). Típus: `PageProps<"/programs/[id]">`, `LayoutProps<"/host">` (globális segédtípusok, nem kell importálni).
 - Módosítás = **Server Action** (`"use server"`), utána `revalidatePath(...)` vagy `refresh()`, és ha kell, `redirect(...)`. Doksi: `app/getting-started/mutating-data.md`. Ne építs API route-ot, ha egy action elég.
 - `next/dynamic` `ssr: false`-szal csak **Client Componentben** használható (Leaflet). Doksi: `app/guides/lazy-loading.md`.
