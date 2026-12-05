@@ -21,7 +21,7 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
   const [state, action, pending] = useActionState<FormState, FormData>(respond, { error: null });
   const [open, setOpen] = useState<"suggest" | "decline" | null>(null);
   const toggle = (panel: "suggest" | "decline") => setOpen(open === panel ? null : panel);
-  // Submit without <form action>: React would clear the fields, and a written reply must survive an error.
+  // action= keeps it a POST before hydration; onSubmit then submits without the reset React does after a form action.
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -60,7 +60,7 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
     </fieldset>
   );
   const declineForm = (
-    <form onSubmit={submit} className="grid gap-4 border-t border-dashed border-line pt-4">
+    <form action={action} onSubmit={submit} className="grid gap-4 border-t border-dashed border-line pt-4">
       {fields("DECLINE")}
       <div>
         <label className="label" htmlFor={`decline-${bookingId}`}>
@@ -88,7 +88,7 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
             {sentReply}
           </blockquote>
         )}
-        <form onSubmit={submit}>
+        <form action={action} onSubmit={submit}>
           {fields("DECLINE")}
           <button className="link cursor-pointer" disabled={pending}>
             Withdraw and decline
@@ -101,7 +101,7 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
   if (family)
     return (
       <div className="grid gap-3">
-        <form onSubmit={submit} className="grid gap-4 border-t border-dashed border-line pt-4">
+        <form action={action} onSubmit={submit} className="grid gap-4 border-t border-dashed border-line pt-4">
           {fields("COUNTER")}
           <input type="hidden" name="mode" value="roots" />
           <h3 className="font-extrabold">Reply with an offer</h3>
@@ -156,7 +156,7 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
-        <form onSubmit={submit}>
+        <form action={action} onSubmit={submit}>
           {fields("ACCEPT")}
           <button className="btn" disabled={pending}>
             Accept
@@ -171,7 +171,7 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
       </div>
 
       {open === "suggest" && (
-        <form onSubmit={submit} className="grid gap-4 border-t border-dashed border-line pt-4">
+        <form action={action} onSubmit={submit} className="grid gap-4 border-t border-dashed border-line pt-4">
           {fields("COUNTER")}
           {times("Keep the same time")}
           <div className="max-w-56">
