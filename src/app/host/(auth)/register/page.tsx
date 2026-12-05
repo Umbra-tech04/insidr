@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/host/ActionForm";
@@ -36,6 +37,7 @@ const FIELDS = [
 ];
 
 async function RegisterForm() {
+  await io(); // read the places per request, not once at build time
   const locations = await listLocations();
   return (
     <ActionForm action={register} className="panel grid gap-4 p-5">

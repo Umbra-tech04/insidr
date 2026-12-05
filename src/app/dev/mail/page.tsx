@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { dayLabel, timeLabel } from "@/lib/ui/format";
@@ -23,6 +24,7 @@ export default function DevMailPage() {
 }
 
 async function Mails() {
+  await io(); // the mailbox changes on every booking step: never bake it into the build
   const mails = await listDevMail();
   if (mails.length === 0) return <p className="text-mute">No emails yet.</p>;
   return (
