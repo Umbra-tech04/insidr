@@ -1,0 +1,100 @@
+import type { Metadata } from "next";
+import { Suspense } from "react";
+import { HostTitle, Lead } from "@/components/host/HostTitle";
+import { Initial } from "@/components/host/Initial";
+import { RequestActions } from "@/components/host/RequestActions";
+import { dayLabel, timeLabel } from "@/lib/ui/format";
+import { getDashboard } from "@/lib/ui/hostData";
+import type { HostRequestView } from "@/lib/views";
+
+export const metadata: Metadata = { title: "Requests" };
+
+export default function RequestsPage() {
+  return (
+    <>
+      <HostTitle>Requests</HostTitle>
+      <Suspense fallback={<Lead>Loading…</Lead>}>
+        <Requests />
+      </Suspense>
+    </>
+  );
+}
+
+const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
+const at = (iso: string) => `${dayLabel(iso)} at ${timeLabel(iso)}`;
+
+async function Requests() {
+  const d = await getDashboard();
+  const waiting = d.requests.filter((r) => r.status === "REQUESTED").length;
+  const slots = new Map(d.programs.flatMap((p) => p.upcomingSlots.map((s) => [s.id, s] as const)));
+  // The service sorts by start time, so grouping by slot keeps the groups in time order.
+  const groups = new Map<string, HostRequestView[]>();
+  for (const r of d.requests) groups.set(r.slot.id, [...(groups.get(r.slot.id) ?? []), r]);
+
+  return (
+    <>
+      <Lead>
+        {waiting > 0
+          ? `${waiting} ${waiting === 1 ? "request is" : "requests are"} waiting for your answer.`
+          : "Nothing is waiting. New requests show up here."}
+      </Lead>
+      {[...groups.values()].map((requests) => {
+        const { slot, program } = requests[0];
+        const left = slots.get(slot.id)?.spotsLeft;
+        const upcoming = d.programs.find((p) => p.id === program.id)?.upcomingSlots ?? [];
+        return (
+          <section key={slot.id} className="panel" aria-label={`${program.title}, ${at(slot.startsAt)}`}>
+            <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-3.5">
+              <time dateTime={slot.startsAt} className="display text-[34px]">
+                {timeLabel(slot.startsAt)}
+              </time>
+              <div className="min-w-[150px] flex-1">
+                <strong className="block leading-tight">{dayLabel(slot.startsAt)}</strong>
+                <span className="text-sm font-semibold text-mute">{program.title}</span>
+              </div>
+              {left !== undefined && (
+                <span className="border border-line px-2.5 py-1 text-[13px] font-bold">
+                  {left} {left === 1 ? "place" : "places"} left
+                </span>
+              )}
+            </header>
+            {requests.length > 1 && (
+              <p className="px-5 pt-3 text-sm font-semibold text-mute">{requests.length} requests for this time.</p>
+            )}
+            {requests.map((r) => (
+              <article key={r.id} className="grid gap-3 border-b border-edge px-5 py-[18px] last:border-b-0">
+                <div className="flex items-center gap-3.5">
+                  <Initial name={r.touristName} />
+                  <div>
+                    <strong className="block text-[19px] leading-tight">{r.touristName}</strong>
+                    <span className="text-sm font-semibold text-mute">{people(r.guests)}</span>
+                  </div>
+                </div>
+                {r.message && (
+                  <blockquote className="max-w-[64ch] border-l-[3px] border-mute bg-card px-3.5 py-2.5 text-soft">
+                    {r.message}
+                  </blockquote>
+                )}
+                <p className="text-sm text-mute">
+                  Asked on {dayLabel(r.createdAt)}, {timeLabel(r.createdAt)}
+                </p>
+                <RequestActions
+                  bookingId={r.id}
+                  name={r.touristName}
+                  otherTimes={upcoming
+                    .filter((s) => s.id !== slot.id && s.spotsLeft >= r.guests)
+                    .map((s) => ({ id: s.id, label: `${at(s.startsAt)} · ${s.spotsLeft} left` }))}
+                  suggested={r.counterOffer && offerText(r.counterOffer)}
+                />
+              </article>
+            ))}
+          </section>
+        );
+      })}
+    </>
+  );
+}
+
+function offerText({ slot, priceEur }: NonNullable<HostRequestView["counterOffer"]>) {
+  return [slot && at(slot.startsAt), priceEur !== null && `€${priceEur} in total`].filter(Boolean).join(" for ");
+}
