@@ -58,6 +58,8 @@ export type RegisterInput = {
   password: string;
   phone: string;
   locationSlug: string;
+  /** Codes from HOST_LANGUAGES (src/lib/domain/profile.ts), at least one. */
+  languages: string[];
   isFounder: boolean;
 };
 export async function registerHost({ phone, ...input }: RegisterInput): Promise<void> {

@@ -3,7 +3,9 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/host/ActionForm";
+import { HOST_LANGUAGES } from "@/lib/domain/profile";
 import { listLocations } from "@/lib/ui/hostData";
+import { ROOTS_LANGUAGES } from "@/lib/ui/roots";
 import { register } from "./actions";
 
 export const metadata: Metadata = { title: "Start hosting" };
@@ -68,6 +70,16 @@ async function RegisterForm() {
           ))}
         </select>
       </div>
+      <fieldset>
+        <legend className="label">Languages you speak</legend>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          {HOST_LANGUAGES.map((code) => (
+            <label key={code} className="flex items-center gap-2">
+              <input type="checkbox" name="languages" value={code} /> {ROOTS_LANGUAGES[code]}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <label className="flex items-start gap-2.5">
         <input type="checkbox" name="isFounder" className="mt-1.5" /> I am one of the founding hosts
       </label>

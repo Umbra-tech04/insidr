@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { FOUNDER_TRIAL_DAYS } from "@/lib/domain/pricing";
+import { validateLanguages } from "@/lib/domain/profile";
 import { BookingError, TX_OPTIONS } from "./bookingCore";
 
 export const BCRYPT_COST = 10;
@@ -15,11 +16,23 @@ export type RegisterHostInput = {
   name: string;
   phone?: string;
   locationSlug: string;
+  /** Codes from HOST_LANGUAGES, at least one; repeats are dropped. */
+  languages: string[];
   isFounder?: boolean;
 };
 
+function checkLanguages(codes: string[]) {
+  try {
+    return validateLanguages(codes);
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    throw new BookingError("INVALID_INPUT", error.message);
+  }
+}
+
 export async function registerHost(i: RegisterHostInput): Promise<string> {
   const email = i.email.trim().toLowerCase();
+  const languages = checkLanguages(i.languages);
   const passwordHash = await bcrypt.hash(i.password, BCRYPT_COST);
   const isFounder = i.isFounder ?? false;
 
@@ -40,6 +53,7 @@ export async function registerHost(i: RegisterHostInput): Promise<string> {
           passwordHash,
           name: i.name,
           phone: i.phone,
+          languages: languages.join(","),
           isFounder,
           locations: { create: { locationId: location.id } },
         },
