@@ -6,7 +6,7 @@ Dátum: 2026-12-05. Név: **Insidr**. Forrásanyag: `docs/research/01–05`.
 
 A feladat: kössük össze a turistákat helyi idegenvezetőkkel vagy házigazdákkal úgy, hogy egymásra találjanak, **megállapodjanak** és **megbízzanak** egymásban. A zsűri egy működő terméket és egy értelmes üzletet vár, a kettőt egységként. Az élő demóban látszania kell a teljes útnak az első lépéstől a megállapodásig, **mindkét oldalról** (turista és házigazda).
 
-A mi válaszunk egy PWA, ahol **a helyi ember a termék**. A turista érdeklődés alapján talál házigazdát és programot. Az útvonalat a házigazda tervezi (megállók a térképen). A megállapodás a programon, az időponton, a létszámon és az áron szól. Fizetés készpénzben, a helyszínen.
+A mi válaszunk egy PWA, ahol **a helyi ember a termék**. A turista érdeklődés alapján talál házigazdát és programot. Az útvonalat a házigazda tervezi, és **a turista nem látja**: ha kimásolható lenne, nem kellene hozzá vezető. Az oldal a házigazdát hirdeti (leírás, fotók, a túrái rövid ismertetővel). A pontos találkozási pont a megállapodás után jelenik meg. A megállapodás a programon, az időponton, a létszámon és az áron szól. Fizetés készpénzben, a helyszínen.
 
 Amivel különbözünk a versenytársaktól (`docs/research/01`):
 - A meglévő platformok túratermékeket árulnak, és 20–32% jutalékot vonnak le. Mi **nem vonunk le jutalékot**, a házigazda kis havidíjat fizet.
@@ -17,7 +17,7 @@ Amivel különbözünk a versenytársaktól (`docs/research/01`):
 
 **Célok (a demóban működnie kell):**
 1. A turista regisztráció nélkül böngészik (város vagy vidék, plusz érdeklődési címkék), és rangsorolt listát kap.
-2. A programoldalon látszik a házigazda profilja, a jelvény, a megállók a térképen, az értékelések és a szabad időpontok.
+2. A házigazda oldalán látszik a profilja (leírás, fotók), a jelvény, a túrái rövid ismertetővel, az értékelések és a szabad időpontok. Útvonal és megállók **nem** látszanak.
 3. A turista foglalást kér (időpont, létszám, üzenet, név, e-mail), és megerősíti az e-mailjét.
 4. A házigazda elfogadja, módosítást javasol (másik szabad időpont és/vagy ár) vagy elutasítja. A turista megerősíti, és létrejön a **megállapodás**. Ekkor mindkét fél látja a másik elérhetőségét.
 5. Az időpont után mindkét fél értékel.
@@ -46,7 +46,7 @@ Amivel különbözünk a versenytársaktól (`docs/research/01`):
 
 | Kérdés | Lehetőségek | Döntés |
 |---|---|---|
-| Mit vesz meg a turista? | AI-útvonal / **helyi ember + közös terv** / mindkettő | A helyi ember. Az útvonalat a házigazda tervezi, az app nem generál. |
+| Mit vesz meg a turista? | AI-útvonal / **helyi ember + közös terv** / mindkettő | A helyi ember. Az útvonalat a házigazda tervezi, az app nem generál, és a turistának nem mutatja meg. |
 | Csoport | zárt / nyitott / **mindkettő** | Mindkettő. Programonként van privát vagy nyitott jelölés és maximális létszám. |
 | Időpont | **a házigazda hirdet időpontokat** / a turista ad meg bármit | A házigazda hirdet. Így ütközés nem jöhet létre, és a turista előre látja, mi szabad. |
 | Bevétel | jutalék / **havidíj** | Havidíj. Nincs pénzmozgás a turista és a platform között. |

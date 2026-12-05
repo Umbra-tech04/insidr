@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>insidrs – knock on a local's door</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Design reference for the Insidr UI. Sample data, no backend. Night street: the warm light comes from inside. */
+:root{
+  --bg:#09090B; --fg:#F6F3EE; --mute:#A9A49C; --glass:rgba(255,255,255,.07); --glass2:rgba(255,255,255,.12); --edge:rgba(255,255,255,.14);
+  --amber:#FFB627; --ember:#FF6A1A; --deep:#C2260A; --lime:#C9F26B; --bad:#FF7B6B;
+  --r:0px; --rs:0px; --pill:0px; --line:rgba(255,255,255,.22); --strong:rgba(255,255,255,.45); --on:#111; --soft:#D9D4CB; --panel:#151517; --card:#1D1C21; --acc:#FFB627; --topbg:rgba(9,9,11,.55); --dockbg:rgba(24,22,22,.82);
+  --bub:radial-gradient(circle at 30% 22%,rgba(255,255,255,.24),rgba(255,255,255,.05) 62%); /* sharp corners everywhere; only the interest bubbles stay round */
+  --display:'Anybody','Arial Black',sans-serif; --body:'Manrope',system-ui,sans-serif;
+  --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.56,.64,1); --top:68px;
+}
+*,*::before,*::after{box-sizing:border-box}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--fg);font:16px/1.5 var(--body);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body::before,body::after{content:'';position:fixed;z-index:-1;width:70vmax;height:70vmax;border-radius:50%;pointer-events:none;filter:blur(40px)}
+body::before{left:-28vmax;top:-34vmax;background:radial-gradient(circle,rgba(255,106,26,.55),transparent 62%);animation:drift 17s ease-in-out infinite alternate}
+body::after{right:-34vmax;bottom:-38vmax;background:radial-gradient(circle,rgba(194,38,10,.5),transparent 62%);animation:drift 22s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(9vmax,7vmax) scale(1.18)}}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.glass{background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
+.dsp{font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 800}
+/* light mode: one switch in the top bar, for every screen and both roles. Photos keep their dark scrim and light text */
+body{color-scheme:dark;transition:background-color .35s,color .35s}
+body.light{color-scheme:light;--bg:#DCEFC0;--fg:#14210F;--on:#FFFBE0;--mute:#4D6040;--soft:#2B3A24;--glass:rgba(20,33,15,.06);--glass2:rgba(20,33,15,.12);--edge:rgba(20,33,15,.18);--line:rgba(20,33,15,.3);--strong:rgba(20,33,15,.6);--panel:#F4F9DC;--card:#FFF3B0;--amber:#FFD400;--ember:#F4B400;--acc:#1D6B0F;--lime:#1D6B0F;--bad:#B93221;--topbg:rgba(220,239,192,.92);--dockbg:rgba(244,249,220,.96);--bub:radial-gradient(circle at 30% 22%,#FFFBE0,#C3E08F 72%)}
+body.light::before{opacity:.9;background:radial-gradient(circle,rgba(255,212,0,.6),transparent 62%)}body.light::after{opacity:.9;background:radial-gradient(circle,rgba(122,190,60,.6),transparent 62%)}
+body.light :focus-visible{outline-color:var(--fg)}
+body.light .bar{color-scheme:dark}
+body.light .stage{box-shadow:0 0 0 1px var(--line)}
+.topr{display:flex;align-items:center;gap:12px}
+.mode{display:flex;border:1px solid var(--line)}
+.mode button{padding:7px 13px;font-size:13px;font-weight:700;color:var(--mute);transition:background .2s,color .2s}
+.mode button[aria-pressed=true]{background:var(--fg);color:var(--on)}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px max(16px,4vw);background:var(--topbg);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--edge)}
+.mark{display:flex;align-items:center;gap:10px;font-family:var(--display);font-variation-settings:'wdth' 135,'wght' 900;font-size:26px;line-height:1;letter-spacing:-.02em;color:var(--fg);text-decoration:none;transition:font-variation-settings .45s var(--ease)}
+.mark::before{content:'';width:12px;height:22px;background:linear-gradient(180deg,var(--amber),var(--ember));box-shadow:0 0 18px 4px rgba(255,140,30,.7);transition:width .45s var(--ease)}
+.mark:hover{font-variation-settings:'wdth' 150,'wght' 900}
+.mark:hover::before{width:20px}
+.seg{position:relative;display:flex;padding:4px;border-radius:var(--pill)}
+.seg button{position:relative;z-index:1;padding:8px 16px;border-radius:var(--pill);font-weight:700;font-size:14px;color:var(--mute);transition:color .25s;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.seg button:hover{color:var(--fg)}
+.seg button[aria-pressed=true],.seg button[aria-selected=true]{color:#111}
+.seg .thumb{position:absolute;top:4px;bottom:4px;left:4px;width:0;border-radius:var(--pill);background:linear-gradient(135deg,var(--amber),var(--ember));box-shadow:0 0 26px rgba(255,140,30,.55);transition:left .45s var(--spring),width .45s var(--spring)}
+.seg b{min-width:22px;padding:0 6px;border-radius:var(--pill);background:rgba(0,0,0,.28);font-size:12px;text-align:center}
+.seg button:not([aria-selected=true]) b{background:var(--glass2);color:var(--fg)}
+
+.view{animation:rise .45s var(--ease) backwards}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:var(--pill);font-weight:800;color:#111;background:linear-gradient(135deg,var(--amber),var(--ember));box-shadow:0 10px 30px -8px rgba(255,120,20,.75);transition:transform .25s var(--spring),box-shadow .25s,filter .2s}
+.btn:hover{transform:translateY(-3px);box-shadow:0 16px 44px -8px rgba(255,120,20,.95);filter:brightness(1.07)}
+.btn:active{transform:scale(.95)}
+.btn.ghost{color:var(--fg);background:var(--glass);border:1px solid var(--edge);box-shadow:none}
+.btn.ghost:hover{background:var(--glass2);box-shadow:none}
+.btn[disabled]{opacity:.35;cursor:not-allowed;transform:none;filter:none}
+.link{font-weight:700;color:var(--acc);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px;transition:color .15s}
+.link:hover{color:var(--fg)}
+.chipz{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.chipz li,.tag{padding:5px 12px;border-radius:var(--pill);font-size:13px;font-weight:700;background:var(--glass);border:1px solid var(--edge)}
+.chipz li.ok,.tag.ok{background:color-mix(in srgb,var(--lime) 14%,transparent);border-color:color-mix(in srgb,var(--lime) 50%,transparent);color:var(--lime)}
+
+/* home */
+.hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px 40px;align-items:center;padding:clamp(28px,5vw,64px) max(16px,4vw) 34px;overflow-x:clip;z-index:2}
+.wordmark{position:absolute;z-index:-1;left:-1.5vw;top:-2vw;font-family:var(--display);font-variation-settings:'wdth' 150,'wght' 900;font-size:15vw;line-height:.8;letter-spacing:-.04em;text-transform:uppercase;white-space:nowrap;color:transparent;background:linear-gradient(180deg,rgba(255,182,39,.5),rgba(255,106,26,.08) 78%,transparent);-webkit-background-clip:text;background-clip:text;user-select:none;animation:glowin 1.6s var(--ease) backwards}
+@keyframes glowin{from{opacity:0;letter-spacing:.06em}}
+.herotext{display:grid;gap:18px;min-width:0;padding-top:clamp(30px,6.5vw,104px)}
+.shout{margin:0;font-family:var(--display);font-variation-settings:'wdth' 118,'wght' 900;font-size:clamp(38px,5.6vw,86px);line-height:.94;letter-spacing:-.02em}
+.lede{margin:0;max-width:44ch;font-size:18px;color:var(--soft)}
+/* search: where, when, how many. One bar, then every place with its number of locals. Solid, inverted surfaces, so nothing melts into the glow behind */
+.find{display:grid;gap:10px;max-width:660px}
+.bar{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(200px,1fr) auto;background:var(--fg);color:var(--on);color-scheme:light;box-shadow:0 18px 50px -18px rgba(0,0,0,.6)}
+.bar>div{position:relative;display:grid;gap:2px;align-content:center;padding:10px 16px;border-left:1px solid color-mix(in srgb,var(--on) 20%,transparent);transition:box-shadow .2s}
+.bar>div:first-child{border-left:0}
+.bar>div:focus-within{box-shadow:inset 0 -4px 0 var(--ember)}
+.bar label,.bar .lab{margin:0;font-size:12px;font-weight:700;color:var(--on);opacity:.62}
+.bar input,.bar select{width:100%;min-width:0;height:34px;padding:0;line-height:34px;background:none;border:0;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 800;font-size:21px;color:var(--on);caret-color:var(--ember);cursor:pointer}
+.bar input[type=date]{font-size:18px}
+.bar .where input{padding-right:26px}
+.where .chev{position:absolute;right:14px;bottom:19px;width:16px;height:16px;opacity:.6;pointer-events:none}
+.bar input:focus,.bar select:focus{outline:none}
+.bar .stepper{padding:0;border:0;background:none}
+.bar .stepper button{width:32px;height:32px;background:var(--on);color:var(--fg)}
+.cities{display:flex;flex-wrap:wrap;gap:8px}
+.city{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;font-weight:700;font-size:14px;background:var(--card);border:1px solid var(--line);transition:background .2s,color .2s,border-color .2s}
+.city b{min-width:28px;padding:2px 7px;text-align:center;background:var(--glass2)}
+.city:hover{border-color:var(--fg)}
+.city[aria-pressed=true]{background:var(--amber);border-color:var(--amber);color:#111}
+.city[aria-pressed=true] b{background:#111;color:var(--amber)}
+.city.zero{color:var(--mute)}
+/* the Where list: place, what it is, how many locals are free. The amber edge marks the row you are on and the place you picked */
+.sugg{position:absolute;left:-1px;right:-1px;top:calc(100% + 8px);min-width:310px;margin:0;padding:6px;list-style:none;z-index:6;background:var(--card);color:var(--fg);color-scheme:normal;border:1px solid var(--line);box-shadow:0 24px 60px -20px rgba(0,0,0,.7);animation:rise .22s var(--ease)}
+.sugg li+li{border-top:1px solid var(--edge)}
+.sugg button{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;padding:11px 14px;transition:background .15s,box-shadow .2s}
+.sugg button:hover,.sugg button:focus-visible{background:var(--glass2);box-shadow:inset 4px 0 0 var(--amber);outline:none}
+.sugg button[aria-current=true]{box-shadow:inset 4px 0 0 var(--amber)}
+.sugg strong{display:block;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 800;font-size:18px;line-height:1.2}
+.sugg small{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+.sugg b{flex:none;padding:4px 10px;font-size:13px;white-space:nowrap;background:var(--glass2)}
+.sugg button[aria-current=true] b{background:var(--amber);color:#111}
+.nores{padding:12px 14px;font-weight:600;color:var(--mute)}
+.bubbles{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:4px;max-width:470px;justify-self:center;padding-top:clamp(0px,7vw,120px)}
+.bub{width:var(--s);height:var(--s);margin:-3px;border-radius:50%;padding:0 8px;display:grid;place-items:center;align-content:center;text-align:center;line-height:1.15;font-weight:800;font-size:14px;background:var(--bub);animation:bob 5s ease-in-out infinite alternate;animation-delay:var(--d);transition:width .5s var(--spring),height .5s var(--spring),scale .4s var(--spring),background .3s,color .3s,box-shadow .3s,border-color .3s,opacity .3s}
+.bub small{display:block;margin-top:2px;font-size:12px;opacity:.7}
+.bub[disabled]{opacity:.32;cursor:not-allowed;animation:none;scale:1}
+@keyframes bob{to{translate:0 -9px}}
+.bub:hover{scale:1.1;border-color:var(--strong)}
+.bub:active{scale:.92}
+.bub[aria-pressed=true]{background:radial-gradient(circle at 30% 25%,#FFE08A,var(--amber) 45%,var(--ember));color:#111;border-color:transparent;box-shadow:0 0 44px 2px rgba(255,140,30,.6);scale:1.06}
+.listhead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px max(16px,4vw) 16px}
+.listhead h2{margin:0;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 800;font-size:clamp(22px,2.4vw,32px)}
+.listhead p{margin:0;color:var(--mute);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(248px,1fr));gap:18px;padding:0 max(16px,4vw) 130px}
+.card{position:relative;isolation:isolate;display:block;width:100%;aspect-ratio:3/4;border-radius:var(--r);overflow:hidden;background:#17171B;color:#F6F3EE;box-shadow:0 0 0 1px var(--edge);transition:box-shadow .2s}
+.card.feat{grid-column:span 2;aspect-ratio:auto;min-height:330px}
+.card.gone{display:none}
+.card.pop{animation:pop .5s var(--spring) backwards;animation-delay:calc(var(--i)*55ms)}
+@keyframes pop{from{opacity:0;transform:translateY(26px) scale(.94)}}
+.card:hover,.card:focus-visible{box-shadow:0 0 0 2px var(--fg)}
+.card::before{content:attr(data-initial);position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-variation-settings:'wdth' 150,'wght' 900;font-size:120px;color:var(--glow);opacity:.35}
+.card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.card::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,transparent 34%,rgba(9,9,11,.94) 90%)}
+.cardtop{position:absolute;z-index:2;left:14px;right:14px;top:14px;display:flex;justify-content:space-between;gap:8px}
+.cardtop .tag{background:rgba(9,9,11,.5);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.cardtop .tag.hot{background:linear-gradient(135deg,var(--amber),var(--ember));color:#111;border-color:transparent}
+.cardtop{align-items:start}
+.cardfoot{display:flex;justify-content:space-between;align-items:end;gap:10px;margin:4px -18px -16px 0}
+.cardfoot>span:first-child{padding-bottom:16px}
+.cardbot .price{padding:8px 14px 9px;background:var(--amber);color:#111;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 900;font-size:26px;line-height:1;text-align:right}
+.price small{display:block;font-family:var(--body);font-size:11px;font-weight:800}
+.chipz li.cost{background:var(--amber);border-color:var(--amber);color:#111;font-weight:800}
+.cardbot{position:absolute;z-index:2;left:18px;right:18px;bottom:16px;display:grid;gap:6px;text-align:left}
+.cardbot b{font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 900;font-size:30px;line-height:1}
+.cardbot span{font-size:14px;color:#DAD5CC;line-height:1.35}
+.cardbot .ok{color:#C9F26B;font-weight:700}
+.empty{grid-column:1/-1;padding:28px;border-radius:var(--r);border:1px dashed var(--edge);color:var(--mute);font-weight:600}
+.dock{display:none;position:fixed;left:50%;bottom:14px;translate:-50% 0;z-index:30;padding:6px;border-radius:var(--pill);gap:4px;background:var(--dockbg)}
+.dock button{white-space:nowrap;padding:10px 18px;border-radius:var(--pill);font-weight:700;font-size:13px;color:var(--mute);transition:background .25s,color .25s,scale .25s var(--spring)}
+.dock button:active{scale:.92}
+.dock button[aria-current=true]{background:var(--fg);color:var(--on)}
+
+/* inside a door */
+.ovl{position:fixed;z-index:40;pointer-events:none;border-radius:var(--r)}
+.inside{display:grid;grid-template-columns:minmax(280px,35%) minmax(0,1fr) 364px;gap:30px;align-items:start;padding:22px max(16px,3vw) 110px}
+.stage{position:sticky;top:calc(var(--top) + 18px);height:calc(100vh - var(--top) - 40px);min-height:440px;overflow:hidden;background:#17171B;box-shadow:0 0 0 1px var(--edge),0 0 130px -24px var(--glow)}
+.stage::before{content:attr(data-initial);position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-variation-settings:'wdth' 150,'wght' 900;font-size:34vh;color:var(--glow);opacity:.3}
+.big{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .25s}
+.big.out{opacity:0}
+.stage::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(9,9,11,.75));pointer-events:none}
+.pcount{position:absolute;z-index:2;right:14px;top:14px;padding:5px 12px;border-radius:var(--pill);font-size:13px;font-weight:700;background:rgba(9,9,11,.5);color:#F6F3EE}
+.thumbs{position:absolute;z-index:2;left:16px;bottom:16px;display:flex;gap:10px}
+.thumbs button{width:62px;height:62px;border-radius:var(--rs);overflow:hidden;background:#222;box-shadow:0 0 0 2px rgba(255,255,255,.35);transition:box-shadow .2s}
+.thumbs button:hover{box-shadow:0 0 0 2px #fff}
+.thumbs button[aria-current=true]{box-shadow:0 0 0 2.5px var(--amber),0 0 22px rgba(255,140,30,.8)}
+.thumbs img{display:block;width:100%;height:100%;object-fit:cover}
+.story{display:grid;gap:18px;min-width:0;padding-top:6px}
+.back{justify-self:start;padding:8px 16px;border-radius:var(--pill);font-weight:700;font-size:14px;transition:background .2s,padding .3s var(--ease)}
+.back:hover{background:var(--glass2);padding-inline:22px}
+.addr{margin:0;font-weight:700;color:var(--acc)}
+.name{margin:0;font-family:var(--display);font-variation-settings:'wdth' 100,'wght' 900;font-size:clamp(56px,7.6vw,124px);line-height:.86;letter-spacing:-.02em;overflow-wrap:anywhere;transition:font-variation-settings .6s var(--ease);background:linear-gradient(180deg,var(--fg) 40%,var(--glow));-webkit-background-clip:text;background-clip:text;color:transparent}
+.name:hover{font-variation-settings:'wdth' 148,'wght' 900}
+.bio p{margin:0 0 12px;max-width:58ch;font-size:18px;line-height:1.6;color:var(--soft)}
+.sec{margin:14px 0 0;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 800;font-size:26px;line-height:1.1}
+.walks{display:grid;gap:12px}
+.walk{position:relative;display:grid;width:100%;grid-template-columns:1fr auto;gap:4px 16px;padding:18px 20px 18px 54px;border-radius:var(--r);transition:transform .3s var(--ease),background .3s,border-color .3s,box-shadow .3s}
+.walk::before{content:'';position:absolute;left:20px;top:22px;width:18px;height:18px;border:2px solid var(--mute);transition:border-color .2s,background .2s,scale .35s var(--spring),box-shadow .3s}
+.walk:hover{transform:translateX(6px);background:var(--glass2)}
+.walk[aria-pressed=true]{background:rgba(255,182,39,.13);border-color:rgba(255,182,39,.7);box-shadow:0 0 44px -14px rgba(255,140,30,.8)}
+.walk[aria-pressed=true]::before{border-color:var(--amber);background:var(--amber);scale:1.15;box-shadow:0 0 0 4px rgba(255,182,39,.22)}
+.walk .t,.walk .p{font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 800;font-size:21px;line-height:1.15}
+.walk .p{color:var(--acc);font-size:32px;line-height:1;text-align:right}
+.walk .p small{display:block;margin-top:3px;font-family:var(--body);font-size:12px;font-weight:700;color:var(--mute)}
+.walk .m{grid-column:1/-1;font-size:14px;font-weight:700;color:var(--mute)}
+.walk .d{grid-column:1/-1;max-width:56ch;color:var(--soft)}
+.secret{margin:0;padding:14px 18px;border-radius:var(--r);font-size:15px;max-width:62ch;color:var(--soft)}
+.says{display:grid;gap:12px}
+.says blockquote{margin:0;padding:16px 18px;max-width:62ch;background:var(--panel);border:1px solid var(--edge)}
+.says footer{margin-top:6px;font-size:14px;font-weight:700;color:var(--mute)}
+/* the local is the product: their own words, their facts, and what guests say about them */
+.quote{margin:0;max-width:24ch;font-family:var(--display);font-variation-settings:'wdth' 105,'wght' 700;font-size:clamp(22px,2.3vw,32px);line-height:1.15}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;margin:0;background:var(--line);border:1px solid var(--line)}
+.facts div{padding:12px 16px;background:var(--panel)}
+.facts dt{font-size:13px;font-weight:700;color:var(--mute)}
+.facts dd{margin:2px 0 0;font-weight:700}
+.own{display:grid;gap:10px;max-width:62ch}
+.own div{padding:14px 18px;background:var(--panel);border:1px solid var(--edge);border-left:3px solid var(--glow)}
+.own h3{margin:0 0 4px;font-size:14px;font-weight:700;color:var(--mute)}
+.own p{margin:0;font-size:17px;line-height:1.45}
+.score{display:flex;align-items:center;gap:16px;margin-bottom:14px;font-weight:600;color:var(--mute)}
+.score b{font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 900;font-size:60px;line-height:1;color:var(--fg)}
+.stars{color:var(--acc);letter-spacing:2px;font-size:18px}
+.says .stars{display:block;margin-bottom:6px}
+.rate{display:grid;gap:12px;max-width:62ch;margin-top:14px;padding:18px 20px;background:var(--panel);border:1px solid var(--line)}
+.rate h3{margin:0;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 800;font-size:21px}
+.starpick{display:flex;gap:4px}
+.starpick button{width:42px;height:42px;font-size:30px;line-height:1;text-align:center;color:var(--strong);transition:color .15s,scale .25s var(--spring)}
+.starpick button:hover{scale:1.15}
+.starpick button.on{color:var(--acc)}
+textarea.inp{display:block;min-height:88px;resize:vertical;line-height:1.5}
+
+.knock{position:sticky;top:calc(var(--top) + 18px);padding:22px;display:grid;gap:15px;background:var(--panel);border-color:var(--line);transition:box-shadow .5s,border-color .5s}
+.knock.in{border-color:var(--lime);box-shadow:0 0 80px -18px color-mix(in srgb,var(--lime) 55%,transparent)}
+.knock>*{animation:rise .4s var(--ease) backwards}
+.knock h2{margin:0;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 900;font-size:25px;line-height:1.05}
+.lab,.field label{display:block;margin-bottom:7px;font-size:13px;font-weight:700;color:var(--mute)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{padding:8px 13px;border-radius:var(--rs);font-weight:800;font-size:14px;line-height:1.2;background:var(--glass);border:1px solid var(--edge);transition:transform .3s var(--spring),background .2s,color .2s,border-color .2s,box-shadow .2s}
+.opt small{display:block;font-weight:600;font-size:12px;opacity:.8}
+.opt:hover{transform:translateY(-4px);border-color:var(--strong)}
+.opt:active{transform:scale(.94)}
+.opt[aria-pressed=true]{background:linear-gradient(135deg,var(--amber),var(--ember));color:#111;border-color:transparent;box-shadow:0 8px 26px -8px rgba(255,120,20,.8)}
+.opt[disabled]{opacity:.35;text-decoration:line-through;cursor:not-allowed;transform:none}
+.row2{display:flex;justify-content:space-between;align-items:end;gap:12px}
+.stepper{display:flex;align-items:center;gap:4px;padding:4px;border-radius:var(--pill);width:max-content;background:var(--glass);border:1px solid var(--edge)}
+.stepper button{width:36px;height:36px;font-size:20px;font-weight:800;text-align:center;background:var(--glass2);transition:background .2s,color .2s,scale .25s var(--spring)}
+.stepper button:hover{background:var(--amber);color:#111;scale:1.1}
+.stepper button:active{scale:.9}
+.stepper output{width:40px;text-align:center;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 800;font-size:21px}
+.bump{animation:bump .3s var(--spring)}
+@keyframes bump{50%{transform:scale(1.45)}}
+.total{text-align:right;font-size:13px;font-weight:600;color:var(--mute);line-height:1.2}
+.total b{display:block;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 900;font-size:34px;color:var(--fg)}
+.inp{width:100%;padding:12px 14px;border-radius:var(--rs);background:var(--glass);border:1px solid var(--line);transition:border-color .2s,box-shadow .2s,background .2s}
+.inp:hover{background:var(--glass2)}
+.inp:focus{outline:none;border-color:var(--amber);box-shadow:0 0 0 4px rgba(255,182,39,.18)}
+.inp.bad{border-color:var(--bad);animation:shake .3s}
+select option{background:var(--panel);color:var(--fg)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.knockbtn{width:100%;font-size:18px;padding:16px}
+.knockbtn.knocking{animation:knock .85s}
+@keyframes knock{0%,26%,54%,82%,100%{transform:none}13%,40%,68%{transform:scale(.93)}
+  0%,27%,55%{box-shadow:0 0 0 0 rgba(255,182,39,.85),0 10px 30px -8px rgba(255,120,20,.75)}26%,54%,82%{box-shadow:0 0 0 26px rgba(255,182,39,0),0 10px 30px -8px rgba(255,120,20,.75)}}
+.fine{margin:0;font-size:13px;color:var(--mute)}
+.track{list-style:none;margin:0;padding:0}
+.track li{position:relative;padding:0 0 20px 38px;transition:opacity .3s}
+.track li::before{content:'';position:absolute;left:0;top:0;width:24px;height:24px;border:2px solid var(--mute);z-index:1;display:grid;place-items:center;font-size:14px;font-weight:900;color:var(--on);transition:background .3s,border-color .3s}
+.track li::after{content:'';position:absolute;left:11px;top:24px;bottom:0;width:2px;background:var(--edge)}
+.track li:last-child{padding-bottom:0}.track li:last-child::after{display:none}
+.track li.done::before{content:'✓';background:var(--lime);border-color:var(--lime)}
+.track li.done::after{background:var(--lime)}
+.track li.now::before{background:var(--amber);border-color:var(--amber);animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,182,39,.7)}100%{box-shadow:0 0 0 14px rgba(255,182,39,0)}}
+.track li.todo{opacity:.4}
+.track b{display:block;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 800;font-size:17px;line-height:1.35}
+.track p{margin:2px 0 0;font-size:14px;color:var(--soft)}
+.act{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px}
+.dots i{display:inline-block;width:8px;height:8px;background:var(--amber);margin-right:6px;animation:dot 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{40%{transform:translateY(-7px)}}
+.keys{display:grid;gap:6px;padding:14px 16px;border-radius:var(--r);font-size:15px;background:color-mix(in srgb,var(--lime) 10%,transparent);border:1px solid color-mix(in srgb,var(--lime) 45%,transparent)}
+
+/* hosting: a work page. Solid panels, plain words, colour only for status */
+body::before,body::after{transition:opacity .6s}
+body.hostmode::before,body.hostmode::after{opacity:.25}
+body.light.hostmode::before,body.light.hostmode::after{opacity:0}
+.hosting{display:grid;grid-template-columns:250px minmax(0,1fr);gap:40px;align-items:start;max-width:1180px;margin:0 auto;padding:32px max(16px,4vw) 130px}
+.side{position:sticky;top:calc(var(--top) + 24px);display:grid;gap:18px}
+.me{display:grid;gap:12px}
+.me img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#222}
+.me strong{display:block;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 900;font-size:32px;line-height:1.05}
+.me span{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+.me .ok{color:var(--lime)}
+.hnav{display:grid;gap:4px}
+.hnav button{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px;font-weight:700;color:var(--soft);transition:background .2s,color .2s}
+.hnav button:hover{background:var(--glass2)}
+.hnav button[aria-current=true]{background:var(--fg);color:var(--on)}
+.hnav b{min-width:28px;padding:1px 7px;text-align:center;font-size:13px;background:var(--glass2)}
+.hnav [aria-current=true] b{background:var(--on);color:var(--fg)}
+.planbox{display:grid;gap:2px;padding:12px 14px;font-size:14px;border:1px solid var(--line)}
+.planbox span{color:var(--mute)}
+.hmain{display:grid;gap:18px;min-width:0}
+.hmain h1{margin:0;font-family:var(--display);font-variation-settings:'wdth' 115,'wght' 900;font-size:clamp(34px,4.4vw,58px);line-height:.95;letter-spacing:-.02em}
+.hlead{margin:-6px 0 6px;max-width:62ch;font-size:18px;color:var(--soft)}
+#pane .view{display:grid;gap:18px}
+.hosting .link{color:var(--fg)}
+.hosting .link:hover{color:var(--mute)}
+.hosting .btn{padding:11px 20px;background:var(--fg);color:var(--on);box-shadow:none}
+.hosting .btn:hover{box-shadow:none;filter:none;opacity:.86}
+.hosting .btn.ghost{background:none;border:1px solid var(--strong);color:var(--fg)}
+.hosting .btn.ghost:hover{background:var(--glass2);opacity:1}
+.hosting .opt[aria-pressed=true]{background:var(--fg);color:var(--on);box-shadow:none}
+.hosting .inp:focus{border-color:var(--fg);box-shadow:0 0 0 3px var(--glass2)}
+.slot,.week,.addtime,.pagef{background:var(--panel);border:1px solid var(--line)}
+.slot.next{border-color:var(--lime)}
+.slothd{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:14px 20px;background:var(--glass);border-bottom:1px solid var(--line)}
+.slothd time{font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 900;font-size:34px;line-height:1}
+.slothd div{flex:1;min-width:150px}
+.slothd strong{display:block;line-height:1.3}
+.slothd div span{display:block;font-size:14px;font-weight:600;color:var(--mute)}
+.room{padding:5px 10px;font-size:13px;font-weight:700;white-space:nowrap;border:1px solid var(--line)}
+.room.next{background:var(--lime);border-color:var(--lime);color:var(--on)}
+.slot>.warn{margin:16px 20px 0}
+.slotft{padding:12px 20px;border-top:1px solid var(--edge);font-size:14px;font-weight:600;color:var(--mute)}
+.req{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:18px 20px;border-top:1px solid var(--edge)}
+.slothd+.req{border-top:0}
+.req>*{grid-column:2/-1;justify-self:start}
+.req .av{grid-column:1;width:44px;height:44px;display:grid;place-items:center;font-style:normal;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 900;font-size:20px;background:var(--fg);color:var(--on)}
+.req .who{grid-column:2}
+.who strong{display:block;font-size:19px;line-height:1.2}
+.who span{font-size:14px;font-weight:600;color:var(--mute)}
+.req .pay{grid-column:3;justify-self:end;text-align:right}
+.pay b{display:block;font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 900;font-size:30px;line-height:1}
+.pay span{font-size:13px;font-weight:600;color:var(--mute)}
+.req q{display:block;quotes:none;max-width:64ch;padding:10px 14px;border-left:3px solid var(--mute);background:var(--glass);color:var(--soft)}
+.req.sent .av{background:none;border:1px solid var(--line);color:var(--mute)}
+.state{margin:0;color:var(--mute)}
+.acts{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.req .acts{justify-self:stretch}
+.due{margin-left:auto;font-size:14px;font-weight:700;color:var(--mute)}
+.due.hot{color:var(--bad)}
+.req .more{justify-self:stretch;display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s var(--ease)}
+.more>div{overflow:hidden;min-height:0}
+.req.suggesting .more{grid-template-rows:1fr}
+.more .in{padding:14px 0 4px;border-top:1px dashed var(--line);display:grid;gap:12px}
+.warn{padding:10px 14px;font-size:14px;font-weight:700;background:color-mix(in srgb,var(--bad) 12%,transparent);border:1px solid color-mix(in srgb,var(--bad) 55%,transparent);color:var(--bad)}
+.req .warn{justify-self:stretch}
+.fresh{animation:flash 1.8s}
+@keyframes flash{0%,35%{background:color-mix(in srgb,var(--lime) 30%,transparent)}}
+.addtime{padding:16px 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:end}
+.addtime>strong{width:100%}
+.addtime .field{flex:1;min-width:150px}
+.addtime.bad{animation:shake .3s}
+.err{width:100%;margin:0;color:var(--bad);font-weight:700}
+.wday{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start;padding:12px 20px;border-top:1px solid var(--edge)}
+.wday:first-child{border-top:0}
+.wday>strong{padding-top:9px}
+.wslots{display:flex;flex-wrap:wrap;gap:10px}
+.wslot{display:grid;gap:1px;min-width:210px;padding:8px 12px;font-size:14px;background:var(--glass);border-left:3px solid var(--mute)}
+.wslot.has{border-left-color:var(--lime)}
+.wslot time{font-family:var(--display);font-variation-settings:'wdth' 110,'wght' 800;font-size:18px}
+.wslot .st{font-weight:600;color:var(--mute)}
+.pagef{display:grid;gap:18px;padding:20px}
+.pics{display:flex;flex-wrap:wrap;gap:10px}
+.pics img,.pics button{width:96px;height:96px;object-fit:cover;background:var(--glass)}
+.pics button{display:grid;place-items:center;padding:6px;border:1px dashed var(--strong);font-size:13px;font-weight:700;text-align:center}
+.pics button:hover{background:var(--glass2)}
+.hint{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.none{padding-top:9px;font-size:14px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:26px;z-index:50;max-width:90vw;padding:13px 22px;border-radius:var(--pill);font-weight:700;background:var(--fg);color:var(--on);box-shadow:0 14px 40px -12px rgba(0,0,0,.6);opacity:0;transform:translate(-50%,180%);transition:transform .5s var(--spring),opacity .3s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:1040px){
+  .hero{grid-template-columns:minmax(0,1fr)}
+  .bubbles{padding-top:0}
+  .inside{grid-template-columns:1fr;gap:22px}
+  .stage{position:relative;top:0;height:62vh}
+  .knock{position:static}
+}
+@media (max-width:760px){
+  .top .seg{display:none}
+  .dock{display:flex}
+  .toast{bottom:84px}
+  .grid{grid-template-columns:1fr 1fr;gap:12px}
+  .card.feat{grid-column:1/-1}
+  .cardbot b{font-size:23px}
+  .cardbot .price{font-size:21px}
+  .bar{grid-template-columns:minmax(0,1fr) auto}
+  .bar .where{grid-column:1/-1;border-bottom:1px solid color-mix(in srgb,var(--on) 20%,transparent)}
+  .bar .where+div{border-left:0}
+}
+@media (max-width:900px){
+  .hosting{grid-template-columns:minmax(0,1fr);gap:20px}
+  .side{position:static}
+  .me{grid-template-columns:64px 1fr;align-items:center}
+  .me img{aspect-ratio:1}
+  .hnav{grid-template-columns:repeat(2,1fr)}
+  .hnav button{justify-content:center;padding:10px 6px;font-size:14px}
+  .planbox,.side>.link{display:none}
+  .wday{grid-template-columns:1fr;gap:6px}
+  .wday>strong,.none{padding-top:0}
+  .due{margin-left:0;width:100%}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="#/" aria-label="insidrs, home">insidrs</a>
+  <div class="topr"><div class="mode" role="group" aria-label="Colours"><button data-act="mode" data-v="light" aria-pressed="false">Light</button><button data-act="mode" data-v="dark" aria-pressed="true">Dark</button></div>
+  <div class="seg glass" id="roles" role="group" aria-label="Who are you">
+    <i class="thumb"></i>
+    <button data-act="role" data-v="visit" aria-pressed="true">I'm visiting</button>
+    <button data-act="role" data-v="host" aria-pressed="false">I'm hosting</button>
+  </div></div>
+</header>
+<main id="app"></main>
+<nav class="dock glass" aria-label="Main">
+  <button data-act="role" data-v="visit" data-dock="visit">Explore</button>
+  <button data-act="trips">My knocks</button>
+  <button data-act="role" data-v="host" data-dock="host">Hosting</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $ = (s, r = document) => r.querySelector(s);
+const face = n => `https://i.pravatar.cc/800?img=${n}`;
+const place = (id, n) => `https://picsum.photos/seed/insidr-${id}-${n}/700/900`;
+const img = (src, alt = '') => `<img src="${src}" alt="${esc(alt)}" loading="lazy" onerror="this.remove()">`;
+const INTERESTS = [['Food',124,0],['Nightlife',104,.8],['Hidden gems',118,1.6],['History',96,.4],['Art and music',112,2.1],['Nature',92,1.2],['Wine',84,2.6]];
+const ALL = 'All of Vojvodina';
+
+const HOSTS = [
+ {id:'lajos',name:'Lajos',role:'Baker',trust:'Verified local since 1998',region:'Novi Sad',tags:['Food','Hidden gems'],glow:'#FFB627',img:51,rating:'5.0',reviews:12,langs:'Serbian, Hungarian, some English',featured:true,
+  line:'Come at six, the oven is already hot.',
+  bio:['I have opened the same bakery on Futoška street at four in the morning since 1998. Half the neighbourhood has eaten my burek on the way to school, then to work, then with their own kids.','I do not do tours. I let you behind the counter, put dough in your hands and tell you who on this street buys what, and why.'],
+  walks:[{t:'Burek at 6 a.m.',d:'2 h',g:'Open group, up to 6',p:18,about:'You shape it, bake it and eat it on the street while the city wakes up. Coffee is on me.',times:[{day:'Sat 12 Dec',at:'06:00',left:3},{day:'Sun 13 Dec',at:'06:00',left:6}]}],
+  says:[{who:'Ingrid, Malmö',text:'I got up at five on holiday and it was the best morning of the trip.'}],meet:'Futoška street, the bakery with the green shutters',phone:'+381 64 555 0104'},
+ {id:'milica',name:'Milica',role:'Architecture student',trust:'Verified local since 2019',region:'Novi Sad',tags:['Nightlife','Hidden gems'],glow:'#FF6A1A',img:45,rating:'4.9',reviews:31,langs:'English, Serbian, Hungarian',
+  line:'I know which door to knock on.',
+  bio:['I was born two streets from the cathedral and I study the buildings everyone else walks past. Novi Sad hides its best places behind gates and at the back of courtyards.','On my evenings you drink where my friends drink. I will tell you which façade is fake, which bar used to be a print shop, and where to go after I leave you.'],
+  walks:[{t:'Laze Telečkog after dark',d:'3 h',g:'Private, up to 5',p:25,about:'Three bars locals actually go to and one courtyard nobody photographs. Which ones, you find out on the night.',times:[{day:'Sat 12 Dec',at:'18:00'},{day:'Sat 12 Dec',at:'21:30'},{day:'Wed 16 Dec',at:'18:00',full:true}]},
+         {t:'Courtyards of the old town',d:'2 h',g:'Open group, up to 6',p:14,about:'A slow morning through the passages behind the main street, with a coffee stop where the owner knows me.',times:[{day:'Sat 12 Dec',at:'10:00',left:6},{day:'Sun 13 Dec',at:'10:00',left:1}]}],
+  says:[{who:'Carlos, Madrid',text:'We would never have found a single one of those places. She also booked our dinner for the next day.'},{who:'Mei, Osaka',text:'Felt like meeting a friend of a friend, not a guide.'}],meet:'Trg slobode, under the Miletić statue',phone:'+381 64 555 0112'},
+ {id:'stefan',name:'Stefan',role:'Licensed guide',trust:'Licensed guide, verified 2021',region:'Novi Sad',tags:['History','Hidden gems'],glow:'#FF4D2E',img:13,rating:'4.8',reviews:54,langs:'English, Serbian, German',
+  line:'The fortress has 16 km of tunnels. Tours see one.',
+  bio:['I grew up under Petrovaradin and played in parts of the fortress that are not on any ticket. Later I got the licence, mostly so nobody could tell me to leave.','I take small groups. Closed shoes, a torch from me, and stories my grandfather swore were true.'],
+  walks:[{t:'Fortress tunnels, unofficially',d:'2.5 h',g:'Open group, up to 8',p:15,about:'Underground and on the walls, away from the terrace crowd. It is 12°C down there all year.',times:[{day:'Sat 12 Dec',at:'09:30',left:6},{day:'Sun 13 Dec',at:'09:30',left:8}]},
+         {t:'Fortress at night',d:'2.5 h',g:'Open group, up to 8',p:15,about:'The same walls with nobody on them, and the city lit up across the river.',times:[{day:'Sat 12 Dec',at:'21:00',left:4}]}],
+  says:[{who:'Tomás, Lisbon',text:'My kids still talk about the torch.'}],meet:'Petrovaradin, at the Belgrade Gate',phone:'+381 64 555 0101'},
+ {id:'dunja',name:'Dunja',role:'Jazz singer',trust:'Verified local since 2015',region:'Novi Sad',tags:['Art and music','Nightlife'],glow:'#FF8A3D',img:47,rating:'4.9',reviews:18,langs:'English, Serbian',
+  line:'The good music here starts after eleven.',
+  bio:['I sing in the cellars of this town four nights a week, so I know who plays where and which night is worth it.','You come with me as my guest. We listen, I introduce you to the band, and you leave knowing where to go for the rest of your stay.'],
+  walks:[{t:'Jazz cellars with a singer',d:'2 h',g:'Private, up to 4',p:20,about:'Two rooms, one of them with no sign on the door. First drink is with the musicians.',times:[{day:'Sat 12 Dec',at:'20:00',full:true},{day:'Sun 13 Dec',at:'20:00'}]}],
+  says:[{who:'Anna, Budapest',text:'She got the band to play our song. I did not ask how.'}],meet:'Dunavska street, by the park gate',phone:'+381 64 555 0109'},
+ {id:'marko',name:'Marko',role:'River fisherman',trust:'Verified local since 2008',region:'Novi Sad',tags:['Nature','Food'],glow:'#FFD23F',img:59,rating:'4.7',reviews:9,langs:'Serbian, English',
+  line:'The Danube feeds this town. Come and see how.',
+  bio:['I have fished this stretch of the Danube for thirty years. I know the water, the men on it and every kitchen that buys from us.','We walk the bank, I show you the boats, and we end at a table where the fish was swimming that morning.'],
+  walks:[{t:'The fisherman\'s Danube',d:'1.5 h',g:'Private, up to 4',p:12,about:'An easy walk by the water that ends with lunch. You pay for what you eat, I choose it.',times:[{day:'Sat 12 Dec',at:'11:00'},{day:'Sun 13 Dec',at:'11:00'}]}],
+  says:[{who:'Yuki, Kyoto',text:'Quiet man, enormous lunch.'}],meet:'The Štrand beach entrance',phone:'+381 64 555 0127'},
+ {id:'jelena',name:'Jelena',role:'Winemaker',trust:'Verified local since 1994',region:'Sremski Karlovci',tags:['Wine','History'],glow:'#FF4D2E',img:32,rating:'4.9',reviews:47,langs:'English, Serbian, German',
+  line:'Four generations in one cellar. Bring an appetite.',
+  bio:['My family has made wine in Karlovci for four generations. Bermet, our spiced dessert wine, is made only in this town and every house guards its own recipe.','I walk you through the town the way we walk it on a Sunday: slowly, with a glass at the end. You taste ours from the barrel.'],
+  walks:[{t:'A Sunday in Karlovci',d:'3 h',g:'Open group, up to 6',p:20,about:'The town on foot, then our cellar. Four wines, cheese from the neighbour, no hurry.',times:[{day:'Sat 12 Dec',at:'11:00',left:2},{day:'Sat 12 Dec',at:'15:00',full:true},{day:'Sun 13 Dec',at:'11:00',left:6}]}],
+  says:[{who:'Carlos, Madrid',text:'We took six bottles home and a recipe she made us promise not to share.'}],meet:'The Four Lions fountain',phone:'+381 64 555 0103'},
+ {id:'ana',name:'Ana',role:'Beekeeper',trust:'Verified local since 2011',region:'Fruška Gora',tags:['Nature','Food'],glow:'#FFB627',img:5,rating:'4.8',reviews:22,langs:'English, Serbian',
+  line:'Honey straight from the frame, in the forest.',
+  bio:['I keep sixty hives on the south side of Fruška Gora. Linden in June, sunflower in July, forest honey when the year is kind.','You put on the veil, open a hive with me and taste what the bees made from the hill you are standing on.'],
+  walks:[{t:'An afternoon with the bees',d:'2 h',g:'Open group, up to 5',p:22,about:'Veil, smoker, one open hive and a table under the trees. Not for anyone allergic to stings.',times:[{day:'Sat 12 Dec',at:'14:00',left:2},{day:'Sun 13 Dec',at:'14:00',left:5}]}],
+  says:[{who:'Ingrid, Malmö',text:'I was scared for four minutes and happy for two hours.'}],meet:'Vrdnik, the car park by the tower trail',phone:'+381 64 555 0108'},
+ {id:'petar',name:'Petar',role:'Licensed guide',trust:'Licensed guide, verified 2020',region:'Fruška Gora',tags:['History','Nature'],glow:'#FF8A3D',img:68,rating:'4.6',reviews:15,langs:'English, Serbian, Russian',
+  line:'Sixteen monasteries on one hill, and a path between them.',
+  bio:['I was a forester on this hill before I was a guide, so I know the paths the buses cannot take.','We walk between two monasteries through the forest. I do the history, the monks sometimes do the lunch.'],
+  walks:[{t:'Between two monasteries',d:'4 h',g:'Open group, up to 8',p:16,about:'About eight kilometres on forest paths. Good shoes, covered shoulders for the churches.',times:[{day:'Sun 13 Dec',at:'08:00',left:5}]}],
+  says:[{who:'Tomás, Lisbon',text:'He knows every tree by its first name.'}],meet:'Irig, the main square',phone:'+381 64 555 0116'},
+ {id:'vera',name:'Vera',role:'Retired art teacher',trust:'Verified local since 1987',region:'Subotica and Palić',tags:['Art and music','History'],glow:'#FFD23F',img:36,rating:'5.0',reviews:8,langs:'Hungarian, Serbian, English',
+  line:'I taught here for forty years. Look up, please.',
+  bio:['Subotica is an art nouveau town and almost nobody looks above the shop windows. I taught three generations here to do exactly that.','We go slowly, we look up, and we finish with cake where my students now run the café.'],
+  walks:[{t:'Look up: art nouveau Subotica',d:'2 h',g:'Private, up to 6',p:12,about:'Town hall, the façades around it and a café at the end. Flat and easy.',times:[{day:'Sat 12 Dec',at:'10:00'},{day:'Sun 13 Dec',at:'10:00'}]}],
+  says:[{who:'Mei, Osaka',text:'She corrected my posture and my taste in buildings.'}],meet:'In front of the town hall',phone:'+381 64 555 0121'}
+];
+const byId = id => HOSTS.find(h => h.id === id);
+// how each local introduces themselves: their tie to the place, guests so far, how fast they answer, and three answers in their own words
+const PROMPTS = ['Ask me about', 'My kind of day here', 'What you will not get from me'];
+const MORE = {
+ lajos:{here:'On Futoška street since 1998',hosted:140,reply:'a day',qa:['Sourdough, my father\'s oven, and which neighbour orders what.','Bread out by five, coffee at the kiosk, a nap, then chess in the park until the light goes.','A lie-in. And long English sentences, but my hands explain the rest.']},
+ milica:{here:'Born in Novi Sad',hosted:210,reply:'about 2 hours',qa:['Fake façades, student bars, and where to eat at 2 a.m.','Late coffee in a courtyard, a sketchbook, one exhibition, then whatever my friends are planning.','A script. I change the evening when I see what you like.']},
+ stefan:{here:'Grew up under the fortress',hosted:480,reply:'about 1 hour',qa:['Tunnels, sieges, and the stories my grandfather swore were true.','An early walk on the walls, a long lunch across the river, football in the evening.','A flag to follow. Eight people is my limit.']},
+ dunja:{here:'On stage here since 2015',hosted:95,reply:'a few hours',qa:['Who plays where this week, and how to clap along without getting lost.','Sleep until noon, rehearsal, soundcheck, and a set that starts when it starts.','An early night.']},
+ marko:{here:'Thirty years on this river',hosted:60,reply:'by the evening',qa:['Catfish, floods, and which kitchens buy from the boats.','On the water before sunrise, at a table by noon.','Much talking. The river does that part.']},
+ jelena:{here:'Fourth generation in Karlovci',hosted:390,reply:'about 2 hours',qa:['Bermet, old vines, and my great-grandmother\'s cellar book.','Vineyard in the morning, cellar in the afternoon, the square with the neighbours at night.','The recipe.']},
+ ana:{here:'Keeping bees here since 2011',hosted:150,reply:'a few hours',qa:['Queens, swarms, and why linden honey tastes of June.','Hives at dawn, a long walk on the ridge, honey on warm bread.','A promise that nobody gets stung.']},
+ petar:{here:'Twenty years a forester on this hill',hosted:120,reply:'by the evening',qa:['Frescoes, mushrooms, and which path the boars use.','Out before the buses, back when the bells ring.','A short cut. We walk the whole way.']},
+ vera:{here:'Taught in Subotica for forty years',hosted:70,reply:'the next morning',qa:['Art nouveau, ceramics, and former students who now run the town.','The market, a slow coffee, and one façade I have not looked at properly yet.','Hurry.']}
+};
+HOSTS.forEach(h => Object.assign(h, MORE[h.id]));
+const PLACE = {'Novi Sad':'City on the Danube', 'Sremski Karlovci':'Wine town', 'Fruška Gora':'Hills and monasteries', 'Subotica and Palić':'Art nouveau town and its lake', [ALL]:'Everywhere we have locals'};
+const REGIONS = [...new Set(HOSTS.map(h => h.region))];
+const from = h => Math.min(...h.walks.map(w => w.p));
+function slide(seg){ // moves the lit pill under the active option
+  const on = $('[aria-pressed=true],[aria-selected=true]', seg), th = $('.thumb', seg);
+  if (on && th) { th.style.left = on.offsetLeft + 'px'; th.style.width = on.offsetWidth + 'px'; }
+}
+
+/* ---------- home ---------- */
+const ANY = 'Any day';
+const S = {region:'Novi Sad', likes:new Set(), date:'', day:ANY, people:2};
+// the date field gives 2026-12-12, the sample times say "Sat 12 Dec"
+const dayLabel = iso => { const [y, m, d] = iso.split('-').map(Number);
+  return `${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][new Date(y, m - 1, d).getDay()]} ${d} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m - 1]}`; };
+const cap = w => parseInt(w.g.match(/\d+/)) || 6;
+// a time fits the search when it is on the chosen day and still has room for the whole party
+const okTime = (w, t) => !t.full && (S.day === ANY || t.day === S.day) && (t.left ?? cap(w)) >= S.people;
+const fits = h => h.walks.some(w => w.times.some(t => okTime(w, t)));
+const pickTime = w => { const i = w.times.findIndex(t => okTime(w, t)); return i < 0 ? firstOpen(w) : i; };
+function cardHTML(h, i){
+  return `<button class="card pop ${h.featured ? 'feat' : ''}" data-act="card" data-id="${h.id}" data-initial="${h.name[0]}" style="--i:${i};--glow:${h.glow}" aria-label="${esc(h.name)}, ${esc(h.role)}, ${esc(h.region)}. From ${from(h)} euros. Step inside.">
+    ${img(face(h.img))}
+    <span class="cardtop">${h.featured ? '<span class="tag hot">Featured</span>' : ''}</span>
+    <span class="cardbot"><b>${esc(h.name)}</b><span>${esc(h.role)}, ${esc(h.region)}</span><span class="ok">✓ ${esc(h.trust)}</span><span>${h.featured ? `"${esc(h.line)}"<br>` : ''}${h.tags.join(', ')}</span><span class="cardfoot"><span>${h.rating} ★ (${h.reviews} reviews)</span><span class="price"><small>from</small>€${from(h)}</span></span></span>
+  </button>`;
+}
+function homeHTML(){
+  return `<section class="hero">
+    <div class="wordmark" aria-hidden="true">insidrs</div>
+    <div class="herotext">
+      <h1 class="shout">Knock on a local's door.</h1>
+      <p class="lede">Bakers, students, winemakers, fishermen. People who live here and have time for you. Say where, when and how many of you.</p>
+      <div class="find"><div class="bar">
+          <div class="where"><label for="q">Where</label><input id="q" value="${esc(S.region)}" placeholder="City or region" autocomplete="off" spellcheck="false" aria-controls="sugg"><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg><ul class="sugg" id="sugg" hidden></ul></div>
+          <div><label for="day">When</label><input id="day" type="date" min="2026-12-05" value="${S.date}"></div>
+          <div><span class="lab" id="pl">People</span><div class="stepper" role="group" aria-labelledby="pl"><button data-act="ppl" data-d="-1" aria-label="Fewer people">−</button><output id="sp">${S.people}</output><button data-act="ppl" data-d="1" aria-label="More people">+</button></div></div>
+        </div>
+        <div class="cities" role="group" aria-label="Places and how many locals are free in each">${[...REGIONS, ALL].map(r => `<button class="city" data-act="region" data-v="${esc(r)}">${esc(r)}<b></b></button>`).join('')}</div></div>
+    </div>
+    <div class="bubbles" role="group" aria-label="What you like">${INTERESTS.map(([t, , d]) => `<button class="bub glass" data-act="like" data-v="${t}" style="--s:100px;--d:-${d}s" aria-pressed="${S.likes.has(t)}">${t}<small></small></button>`).join('')}</div>
+  </section>
+  <div class="listhead"><h2 id="lh"></h2><p id="count" aria-live="polite"></p></div>
+  <section class="grid" id="grid" aria-label="Locals">${HOSTS.map(cardHTML).join('')}<p class="empty" id="empty" hidden></p></section>`;
+}
+const here = h => (S.region === ALL || h.region === S.region) && fits(h);
+const matches = h => here(h) && (!S.likes.size || h.tags.some(t => S.likes.has(t)));
+function applyFilter(){
+  // a bubble grows with the number of free locals who offer that interest here, within a narrow range
+  const cnt = Object.fromEntries(INTERESTS.map(([t]) => [t, HOSTS.filter(h => here(h) && h.tags.includes(t)).length]));
+  const most = Math.max(1, ...Object.values(cnt));
+  document.querySelectorAll('.bub').forEach(b => { const c = cnt[b.dataset.v];
+    if (!c) S.likes.delete(b.dataset.v);
+    b.disabled = !c; b.setAttribute('aria-pressed', S.likes.has(b.dataset.v));
+    b.style.setProperty('--s', (c ? Math.round(98 + 26 * c / most) : 90) + 'px'); $('small', b).textContent = c; });
+  document.querySelectorAll('.city').forEach(b => { const r = b.dataset.v, c = HOSTS.filter(h => (r === ALL || h.region === r) && fits(h)).length;
+    b.setAttribute('aria-pressed', r === S.region); b.classList.toggle('zero', !c); $('b', b).textContent = c; });
+  let n = 0;
+  document.querySelectorAll('.card').forEach(el => {
+    const ok = matches(byId(el.dataset.id)); el.classList.toggle('gone', !ok);
+    if (ok) { el.style.setProperty('--i', n++); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+  });
+  $('#lh').textContent = `Doors in ${S.region}`;
+  $('#count').textContent = `${n} ${n === 1 ? 'local' : 'locals'} free ${S.day === ANY ? '' : `on ${S.day} `}for ${people(S.people)}` + (S.likes.size ? `, into ${[...S.likes].join(', ').toLowerCase()}` : '');
+  const e = $('#empty'); e.hidden = n > 0; e.textContent = `No door opens for that in ${S.region} yet. Try another day, fewer people or another place.`;
+}
+function suggest(q){
+  const box = $('#sugg'); if (!box) return;
+  const typed = q.trim().toLowerCase();
+  const list = [...REGIONS, ALL].filter(r => !typed || r.toLowerCase().includes(typed));
+  box.innerHTML = list.map(r => { const c = HOSTS.filter(h => (r === ALL || h.region === r) && fits(h)).length;
+    return `<li><button data-act="region" data-v="${esc(r)}" aria-current="${r === S.region}"><span><strong>${esc(r)}</strong><small>${PLACE[r]}</small></span><b>${c} ${c === 1 ? 'local' : 'locals'}</b></button></li>`; }).join('') || `<li class="nores">No place by that name yet.</li>`;
+  box.hidden = false;
+}
+function setRegion(r){ S.region = r; $('#q').value = r; $('#sugg').hidden = true; applyFilter(); }
+
+/* ---------- inside ---------- */
+let F, K, pendingOvl = null, waitTimer = 0;
+function insideHTML(h){
+  const photos = [face(h.img), place(h.id, 1), place(h.id, 2), place(h.id, 3)];
+  return `<article class="inside" style="--glow:${h.glow}">
+    <div class="stage" data-initial="${h.name[0]}">
+      <img class="big" id="big" src="${photos[0]}" alt="${esc(h.name)}" onerror="this.remove()">
+      <span class="pcount glass" id="pcount">1 of ${photos.length}</span>
+      <div class="thumbs">${photos.map((p, i) => `<button data-act="thumb" data-src="${p}" data-i="${i}" aria-current="${i === 0}" aria-label="Photo ${i + 1}">${img(p)}</button>`).join('')}</div>
+    </div>
+    <div class="story">
+      <button class="back glass" data-act="back">Back to all doors</button>
+      <p class="addr">${esc(h.role)}, ${esc(h.region)}</p>
+      <h1 class="name">${esc(h.name)}</h1>
+      <ul class="chipz"><li class="cost">from €${from(h)} per person</li><li class="ok">✓ ${esc(h.trust)}</li><li id="rchip">${h.rating} ★ from ${h.reviews} reviews</li></ul>
+      <p class="quote">“${esc(h.line)}”</p>
+      <div class="bio">${h.bio.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+      <dl class="facts"><div><dt>Local</dt><dd>${esc(h.here)}</dd></div><div><dt>Speaks</dt><dd>${esc(h.langs)}</dd></div><div><dt>Guests so far</dt><dd>${h.hosted}</dd></div><div><dt>Usually answers in</dt><dd>${esc(h.reply)}</dd></div></dl>
+      <h2 class="sec">In ${esc(h.name)}'s own words</h2>
+      <div class="own">${PROMPTS.map((q, i) => h.qa[i] ? `<div><h3>${q}</h3><p>${esc(h.qa[i])}</p></div>` : '').join('')}</div>
+      <h2 class="sec">What we can do together</h2>
+      <div class="walks">${h.walks.map((w, i) => `<button class="walk glass" data-act="walk" data-i="${i}" aria-pressed="${i === F.walk}"><span class="t">${esc(w.t)}</span><span class="p">€${w.p}<small>per person</small></span><span class="m">${w.d}, ${w.g.toLowerCase()}</span><span class="d">${esc(w.about)}</span></button>`).join('')}</div>
+      <p class="secret glass">The route stays with ${esc(h.name)}. You get the exact meeting point and a phone number the moment you are in.</p>
+      <h2 class="sec">What guests said</h2>
+      <div id="reviews">${reviewsHTML(h)}</div>
+    </div>
+    <aside class="knock glass" id="knock" aria-live="polite"></aside>
+  </article>`;
+}
+const R = {stars:0}; // the review being written
+const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+function reviewsHTML(h){
+  return `<div class="score"><b>${h.rating}</b><div><span class="stars" aria-hidden="true">${stars(Math.round(h.rating))}</span><br>from ${h.reviews} reviews</div></div>
+    <div class="says">${h.says.map(s => `<blockquote class="${s.fresh ? 'fresh' : ''}"><span class="stars" aria-label="${s.stars || 5} of 5 stars">${stars(s.stars || 5)}</span>${esc(s.text)}<footer>${esc(s.who)}</footer></blockquote>`).join('')}</div>
+    <form class="rate" id="rate"><h3>Rate ${esc(h.name)}</h3>
+      <p class="fine">Only guests who were in can leave a review. In this demo, you were.</p>
+      <div class="starpick" role="group" aria-label="Your rating">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-act="star" data-v="${n}" aria-label="${n} of 5 stars" aria-pressed="false">★</button>`).join('')}</div>
+      <div class="field"><label for="rv">Your comment</label><textarea class="inp" id="rv" rows="3" placeholder="What was it like with ${esc(h.name)}?"></textarea></div>
+      <div><button class="btn" type="button" data-act="review">Post review</button></div></form>`;
+}
+const firstOpen = w => Math.max(0, w.times.findIndex(t => !t.full));
+function drawKnock(h){
+  const box = $('#knock'); if (!box) return;
+  const w = h.walks[F.walk], t = w.times[F.time];
+  box.classList.toggle('in', K === 'in');
+  if (K === 'form') {
+    box.innerHTML = `<h2>Knock on ${esc(h.name)}'s door</h2>
+      <div><span class="lab">For</span><strong>${esc(w.t)}</strong></div>
+      <div><span class="lab">When</span><div class="opts">${w.times.map((x, i) => `<button class="opt" data-act="time" data-i="${i}" aria-pressed="${i === F.time && !x.full}" ${x.full ? 'disabled' : ''}>${x.day}<small>${x.at}${x.full ? ', full' : x.left ? `, ${x.left} left` : ''}</small></button>`).join('')}</div></div>
+      <div class="row2"><div><span class="lab">People</span><div class="stepper"><button data-act="step" data-d="-1" aria-label="Fewer people">−</button><output id="ppl">${F.people}</output><button data-act="step" data-d="1" aria-label="More people">+</button></div></div>
+        <div class="total">You pay in cash<b id="tot">€${w.p * F.people}</b></div></div>
+      <div class="field"><label for="nm">Your name</label><input class="inp" id="nm" value="${esc(F.name)}" autocomplete="name"></div>
+      <div class="field"><label for="em">Email</label><input class="inp" id="em" type="email" value="${esc(F.email)}" autocomplete="email"></div>
+      <button class="btn knockbtn" data-act="knock">Knock</button>
+      <p class="fine">Nothing to pay now. No account needed.</p>`;
+    return;
+  }
+  if (K === 'back') {
+    box.innerHTML = `<h2>You stepped back</h2><p class="fine">No harm done. ${esc(h.name)}'s other times are still open.</p><button class="btn" data-act="again">Pick another time</button>`;
+    return;
+  }
+  const alt = w.times[F.alt];
+  const steps = [
+    ['You knocked', `${esc(w.t)}, ${t.day} at ${t.at}, ${F.people} ${F.people > 1 ? 'people' : 'person'}`, ''],
+    ['Confirm your email', `We sent a link to ${esc(F.email)}, so ${esc(h.name)} knows you are real.`, `<button class="btn" data-act="mail">Open the demo mailbox</button>`],
+    [`${esc(h.name)} comes to the door`, `Locals usually answer within a few hours.`, `<span class="dots" aria-label="Waiting"><i></i><i></i><i></i></span>`]
+  ];
+  if (alt) steps.push([`${esc(h.name)} suggests ${alt.at} instead`, `"${t.at} is tight for me that day. ${alt.at} works, same price."`, `<button class="btn" data-act="take">Take ${alt.at}</button><button class="link" data-act="nothanks">No, thanks</button>`]);
+  const end = K === 'in', final = end && alt && F.took ? alt : t;
+  steps.push([`You're in`, end ? `${final.day} at ${final.at}. ${esc(h.name)} is expecting you.` : `Meeting point and phone number appear here.`, '']);
+  const cur = {mail:1, wait:2, offer:3}[K] ?? steps.length;
+  box.innerHTML = `<h2>${end ? `You're in` : `Knock, knock`}</h2>
+    <ol class="track">${steps.map((s, i) => `<li class="${i < cur ? 'done' : i === cur ? 'now' : 'todo'}"><b>${s[0]}</b><p>${s[1]}</p>${i === cur && s[2] ? `<div class="act">${s[2]}</div>` : ''}</li>`).join('')}</ol>
+    ${end ? `<div class="keys"><span><strong>Meet at:</strong> ${esc(h.meet)}</span><span><strong>Call:</strong> <a class="link" href="tel:${h.phone.replace(/\s/g, '')}">${h.phone}</a></span><span><strong>Bring:</strong> €${w.p * F.people} in cash</span></div><button class="btn ghost" data-act="back">Back to all doors</button>` : ''}`;
+}
+function answer(h){ // the local answers: a counter-offer when another time exists, otherwise a yes
+  F.alt = h.walks[F.walk].times.findIndex((x, i) => i !== F.time && !x.full);
+  K = F.alt >= 0 ? 'offer' : 'in'; F.took = false; drawKnock(h);
+}
+
+/* ---------- hosting (signed in as Milica) ---------- */
+const DAYS = ['Sat 12 Dec','Sun 13 Dec','Mon 14 Dec','Tue 15 Dec','Wed 16 Dec','Thu 17 Dec','Fri 18 Dec'];
+const H = {tab:'knocks',
+  walks:[{t:'Laze Telečkog after dark',min:180,priv:true,p:25,cap:5},{t:'Courtyards of the old town',min:120,priv:false,p:14,cap:6}],
+  times:[{day:0,at:'10:00',w:1},{day:0,at:'18:00',w:0},{day:0,at:'21:30',w:0},{day:1,at:'10:00',w:1},{day:4,at:'18:00',w:0}],
+  knocks:[{id:'k1',who:'Anna',n:2,day:0,at:'18:00',w:0,msg:'We arrive by train at 17:40. Is 18:00 fine or can we start later?',hrs:21,tel:'+36 30 555 0142'},
+          {id:'k2',who:'Yuki',n:1,day:0,at:'18:00',w:0,msg:'',hrs:5,tel:'+81 90 5550 0177'},
+          {id:'k3',who:'Mei',n:1,day:1,at:'10:00',w:1,msg:'Is the walk fine with a stroller?',hrs:30,tel:'+81 80 5550 0163'}],
+  guests:[{who:'Tomás',n:2,day:1,at:'10:00',w:1,tel:'+351 91 555 0118'},{who:'Ingrid',n:3,day:1,at:'10:00',w:1,tel:'+46 70 555 01 22'},{who:'Carlos',n:3,day:4,at:'18:00',w:0,tel:'+34 600 555 044'}]};
+const sameSlot = (a, b) => a.day === b.day && a.at === b.at && a.w === b.w;
+const taken = s => H.guests.filter(g => sameSlot(g, s)).reduce((n, g) => n + g.n, 0);
+const mins = at => { const [h, m] = at.split(':').map(Number); return h * 60 + m; };
+const hhmm = m => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const people = n => `${n} ${n > 1 ? 'people' : 'person'}`;
+const byTime = (a, b) => a.day - b.day || mins(a.at) - mins(b.at);
+const slotsOf = list => list.filter((x, i) => list.findIndex(y => sameSlot(x, y)) === i).sort(byTime);
+function blocked(k){
+  const w = H.walks[k.w];
+  if (w.priv) { const g = H.guests.find(g => sameSlot(g, k)); return g ? `This private time is already agreed with ${g.who}. Suggest another time to ${k.who}.` : ''; }
+  return taken(k) + k.n > w.cap ? `Only ${w.cap - taken(k)} of ${w.cap} places are left for this time.` : '';
+}
+// every list on the host side hangs off the same header: when, which walk, how much room
+function slotHead(s, tag = ''){
+  const w = H.walks[s.w], n = taken(s);
+  const room = w.priv ? (n ? 'Private, agreed' : 'Private, one group only') : `${w.cap - n} of ${w.cap} places free`;
+  return `<header class="slothd"><time>${s.at}</time><div><strong>${DAYS[s.day]}</strong><span>${esc(w.t)}, ${w.min / 60} h</span></div>${tag ? `<span class="room next">${tag}</span>` : ''}<span class="room">${room}</span></header>`;
+}
+const personHTML = (x, w) => `<i class="av" aria-hidden="true">${esc(x.who[0])}</i><div class="who"><strong>${esc(x.who)}</strong><span>${people(x.n)}</span></div><div class="pay"><b>€${w.p * x.n}</b><span>in cash</span></div>`;
+function reqHTML(k){
+  const w = H.walks[k.w], no = blocked(k);
+  const free = H.times.filter(t => t.w === k.w && !sameSlot(t, k) && !(w.priv && taken(t)));
+  return `<article class="req ${k.sent ? 'sent' : ''}" data-id="${k.id}">${personHTML(k, w)}
+    ${k.msg ? `<q>${esc(k.msg)}</q>` : ''}
+    ${no ? `<div class="warn">${no}</div>` : ''}
+    ${k.sent ? `<p class="state">You suggested <strong>${k.sent}</strong>. Waiting for ${esc(k.who)} to answer.</p>` : `<div class="acts"><button class="btn" data-act="accept" ${no ? 'disabled' : ''}>Accept</button><button class="btn ghost" data-act="suggest">Suggest another time</button><button class="link" data-act="decline">Decline</button><span class="due ${k.hrs < 8 ? 'hot' : ''}">Answer within ${k.hrs} h</span></div>
+    <div class="more"><div><div class="in"><span class="lab">Your other times for this walk</span>
+      <div class="opts">${free.map(t => `<button class="opt" data-act="pick" data-v="${DAYS[t.day]} at ${t.at}" aria-pressed="false">${DAYS[t.day]}<small>${t.at}</small></button>`).join('') || 'No other time yet. Add one under My times.'}</div>
+      <div class="field"><label for="m-${k.id}">A line for ${esc(k.who)}</label><input class="inp" id="m-${k.id}" value="That time is tight for me, this one works better."></div>
+      <div><button class="btn" data-act="send">Send suggestion</button></div></div></div></div>`}
+  </article>`;
+}
+function paneHTML(){
+  if (H.tab === 'knocks') {
+    if (!H.knocks.length) return `<p class="empty">No requests right now. Add more times so visitors can find a slot.</p>`;
+    return slotsOf(H.knocks).map(s => { const ks = H.knocks.filter(k => sameSlot(k, s)).sort((a, b) => !!a.sent - !!b.sent || a.hrs - b.hrs);
+      const twin = H.walks[s.w].priv && !taken(s) && ks.filter(k => !k.sent).length > 1;
+      return `<section class="slot">${slotHead(s)}${twin ? `<p class="warn">${ks.length} requests for one private time. Only one group can come: accept one and suggest another time to the other.</p>` : ''}${ks.map(reqHTML).join('')}</section>`; }).join('');
+  }
+  if (H.tab === 'guests') {
+    if (!H.guests.length) return `<p class="empty">Nothing agreed yet. When you accept a request it lands here with the guest's phone number.</p>`;
+    return slotsOf(H.guests).map((s, i) => { const w = H.walks[s.w], n = taken(s);
+      return `<section class="slot ${i ? '' : 'next'}">${slotHead(s, i ? '' : 'Next up')}
+        ${H.guests.filter(g => sameSlot(g, s)).map(g => `<div class="req ${g.fresh ? 'fresh' : ''}">${personHTML(g, w)}<a class="link" href="tel:${g.tel.replace(/\s/g, '')}">Call ${g.tel}</a></div>`).join('')}
+        <footer class="slotft">You meet at ${esc(byId('milica').meet)}. ${people(n)} in total, €${n * w.p} in cash.</footer></section>`; }).join('');
+  }
+  if (H.tab === 'page') { const me = byId('milica');
+    return `<form class="pagef" id="pagef">
+      <div class="field"><span class="lab">Photos of you</span><div class="pics">${[face(me.img), place(me.id, 1), place(me.id, 2), place(me.id, 3)].map(p => img(p)).join('')}<button type="button" data-act="addpic">Add a photo</button></div><p class="hint">Faces work best. Visitors pick a person, not a route.</p></div>
+      <div class="field"><label for="p-line">Your first line</label><input class="inp" id="p-line" maxlength="80" value="${esc(me.line)}"><p class="hint">Shown large at the top of your page.</p></div>
+      <div class="field"><label for="p-bio">About you</label><textarea class="inp" id="p-bio" rows="7">${esc(me.bio.join('\n\n'))}</textarea></div>
+      ${PROMPTS.map((q, i) => `<div class="field"><label for="p-q${i}">${q}</label><input class="inp" id="p-q${i}" value="${esc(me.qa[i] || '')}"></div>`).join('')}
+      <div class="field"><label for="p-here">Your tie to this place</label><input class="inp" id="p-here" value="${esc(me.here)}"></div>
+      <div class="field"><label for="p-langs">Languages you speak</label><input class="inp" id="p-langs" value="${esc(me.langs)}"></div>
+      <div class="acts"><button class="btn" type="button" data-act="savepage">Save my page</button><a class="link" href="#/in/milica">See it as a visitor</a></div></form>`;
+  }
+  return `<form class="addtime" id="addtime"><strong>Add a time</strong>
+      <div class="field"><label for="aw">Walk</label><select class="inp" id="aw">${H.walks.map((w, i) => `<option value="${i}">${esc(w.t)}</option>`).join('')}</select></div>
+      <div class="field"><label for="ad">Day</label><select class="inp" id="ad">${DAYS.map((d, i) => `<option value="${i}">${d}</option>`).join('')}</select></div>
+      <div class="field"><label for="at">Starts at</label><input class="inp" id="at" type="time" value="19:00" step="1800"></div>
+      <button class="btn" data-act="addtime" type="button">Add time</button><p class="err" id="adderr" hidden></p></form>
+    <div class="week">${DAYS.map((d, i) => `<div class="wday"><strong>${d}</strong><div class="wslots">${H.times.filter(t => t.day === i).sort(byTime).map(t => { const w = H.walks[t.w], n = taken(t), k = H.knocks.filter(o => !o.sent && sameSlot(o, t)).length;
+        const st = (w.priv ? (n ? `Agreed with ${H.guests.find(g => sameSlot(g, t)).who}` : 'Free') : `${n} of ${w.cap} places taken`) + (k ? `, ${k} ${k > 1 ? 'requests' : 'request'}` : '');
+        return `<div class="wslot ${n ? 'has' : ''} ${t.fresh ? 'fresh' : ''}"><time>${t.at} to ${hhmm(mins(t.at) + w.min)}</time><span>${esc(w.t)}</span><span class="st">${st}</span></div>`; }).join('') || '<span class="none">No times</span>'}</div></div>`).join('')}</div>`;
+}
+function leadText(){
+  if (H.tab === 'knocks') { const open = H.knocks.filter(k => !k.sent).sort((a, b) => a.hrs - b.hrs);
+    return open.length ? `${open.length} ${open.length > 1 ? 'requests are' : 'request is'} waiting for your answer. ${open[0].who}'s runs out first, in ${open[0].hrs} hours.` : 'Nothing to answer right now. You get an email when someone asks.'; }
+  if (H.tab === 'guests') { const n = H.guests.reduce((s, g) => s + g.n, 0), cash = H.guests.reduce((s, g) => s + g.n * H.walks[g.w].p, 0), tours = slotsOf(H.guests).length;
+    return n ? `${people(n)} on ${tours} ${tours > 1 ? 'tours' : 'tour'} this week. You collect €${cash} in cash.` : 'Your agreed tours and the guests\' phone numbers show up here.'; }
+  if (H.tab === 'page') return 'This is what visitors read before they ask. The more of you is in it, the easier the yes.';
+  return `${H.times.length} times are open this week. Leave 30 minutes between two walks.`;
+}
+function hostHTML(){
+  const me = byId('milica');
+  return `<section class="hosting">
+    <aside class="side">
+      <div class="me">${img(face(me.img), 'Milica')}<div><strong>Milica</strong><span>${esc(me.role)}, ${esc(me.region)}</span><span class="ok">✓ ${esc(me.trust)}</span></div></div>
+      <nav class="hnav" id="tabs" aria-label="Hosting">
+        <button data-act="tab" data-v="knocks">Requests <b id="n-knocks"></b></button>
+        <button data-act="tab" data-v="guests">Agreed tours <b id="n-guests"></b></button>
+        <button data-act="tab" data-v="times">My times <b id="n-times"></b></button>
+        <button data-act="tab" data-v="page">My page</button></nav>
+      <div class="planbox"><strong>Standard plan, active</strong><span>€3 a month as a founding host. Next payment 5 Jan.</span></div>
+      <a class="link" href="#/in/milica">See my page as a visitor</a>
+    </aside>
+    <div class="hmain"><h1 id="htitle"></h1><p class="hlead" id="hlead"></p><div id="pane"></div></div></section>`;
+}
+function drawHost(){
+  const pane = $('#pane'); if (!pane) return;
+  $('#htitle').textContent = {knocks:'Requests', guests:'Agreed tours', times:'My times', page:'My page'}[H.tab]; $('#hlead').textContent = leadText();
+  pane.innerHTML = `<div class="view">${paneHTML()}</div>`;
+  H.guests.forEach(g => delete g.fresh); H.times.forEach(t => delete t.fresh);
+  const set = (id, n) => { const el = $(id); if (el.textContent !== String(n)) { el.textContent = n; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } };
+  set('#n-knocks', H.knocks.filter(k => !k.sent).length); set('#n-guests', H.guests.length); set('#n-times', H.times.length);
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-current', b.dataset.v === H.tab));
+}
+function leave(el, dx, done){
+  if (reduced) return done();
+  const h = el.offsetHeight; el.style.overflow = 'hidden';
+  el.animate([{height:h + 'px', opacity:1, transform:'translateX(0) scale(1)'}, {height:h + 'px', opacity:0, transform:`translateX(${dx}px) scale(.96)`, offset:.55}, {height:'0px', opacity:0, transform:`translateX(${dx}px) scale(.96)`, paddingTop:'0px', paddingBottom:'0px'}], {duration:560, easing:'ease-in'}).onfinish = done;
+}
+let toastTimer = 0;
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 3200); }
+
+/* ---------- actions ---------- */
+// theme: one switch for every screen and role, remembered on this device
+const store = {get(k){ try { return localStorage.getItem(k); } catch { return null; } }, set(k, v){ try { localStorage.setItem(k, v); } catch {} }};
+function setTheme(light){
+  document.body.classList.toggle('light', light); store.set('insidrs-theme', light ? 'light' : 'dark');
+  document.querySelectorAll('.mode button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'light') === light));
+}
+const cur = () => byId((location.hash.match(/^#\/in\/([\w-]+)/) || [])[1]);
+const knockOf = el => H.knocks.find(k => k.id === el.closest('.req').dataset.id);
+const ACT = {
+  role(t){ location.hash = t.dataset.v === 'host' ? '#/host' : '#/'; },
+  trips(){ toast('Your knocks and agreed walks will live here.'); },
+  like(t){ const v = t.dataset.v; S.likes.has(v) ? S.likes.delete(v) : S.likes.add(v); t.setAttribute('aria-pressed', S.likes.has(v)); applyFilter(); },
+  region(t){ setRegion(t.dataset.v); },
+  card(t){ enter(t.dataset.id, t); },
+  ppl(t){ const n = Math.max(1, Math.min(8, S.people + +t.dataset.d)); if (n === S.people) return; S.people = n;
+    const el = $('#sp'); el.textContent = n; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); applyFilter(); },
+  back(){ location.hash = '#/'; },
+  thumb(t){
+    const big = $('#big'); document.querySelectorAll('.thumbs button').forEach(b => b.setAttribute('aria-current', b === t));
+    $('#pcount').textContent = `${+t.dataset.i + 1} of ${t.parentElement.children.length}`;
+    if (!big) return; big.classList.add('out'); setTimeout(() => { big.src = t.dataset.src; big.onload = () => big.classList.remove('out'); }, 220);
+  },
+  walk(t){ const h = cur(); F.walk = +t.dataset.i; F.time = pickTime(h.walks[F.walk]); F.people = Math.min(F.people, cap(h.walks[F.walk]));
+    document.querySelectorAll('.walk').forEach(b => b.setAttribute('aria-pressed', b === t)); clearTimeout(waitTimer); K = 'form'; drawKnock(h); },
+  time(t){ F.time = +t.dataset.i; document.querySelectorAll('#knock .opt').forEach(b => b.setAttribute('aria-pressed', b === t)); },
+  step(t){ const w = cur().walks[F.walk], max = w.times[F.time].left || cap(w);
+    const n = Math.max(1, Math.min(max, F.people + +t.dataset.d)); if (n === F.people) return; F.people = n;
+    for (const [id, v] of [['#ppl', n], ['#tot', '€' + w.p * n]]) { const el = $(id); el.textContent = v; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } },
+  knock(t){
+    const nm = $('#nm'), em = $('#em'); let ok = true;
+    for (const [el, good] of [[nm, nm.value.trim().length > 1], [em, /^\S+@\S+\.\S+$/.test(em.value)]]) { el.classList.toggle('bad', !good); if (!good && ok) { el.focus(); ok = false; } }
+    if (!ok) return; F.name = nm.value.trim(); F.email = em.value.trim();
+    t.textContent = 'Knock, knock…'; t.classList.add('knocking');
+    setTimeout(() => { K = 'mail'; drawKnock(cur()); }, reduced ? 0 : 880);
+  },
+  mail(){ const h = cur(); K = 'wait'; drawKnock(h); waitTimer = setTimeout(() => cur() === h && answer(h), 2400); },
+  take(){ F.took = true; K = 'in'; drawKnock(cur()); toast(`You're in. The meeting point is in your panel.`); },
+  nothanks(){ K = 'back'; drawKnock(cur()); },
+  again(){ K = 'form'; drawKnock(cur()); },
+  star(t){ R.stars = +t.dataset.v; document.querySelectorAll('.starpick button').forEach(b => { b.classList.toggle('on', +b.dataset.v <= R.stars); b.setAttribute('aria-pressed', +b.dataset.v === R.stars); }); },
+  review(){ const h = cur(), rv = $('#rv'), text = rv.value.trim();
+    if (!R.stars) { const p = $('.starpick'); p.style.animation = 'none'; void p.offsetWidth; p.style.animation = 'shake .3s'; return toast('Pick your stars first.'); }
+    if (text.length < 3) { rv.classList.add('bad'); return rv.focus(); }
+    h.rating = ((h.rating * h.reviews + R.stars) / (h.reviews + 1)).toFixed(1); h.reviews++;
+    h.says.unshift({who:`${F.name}, just now`, text, stars:R.stars, fresh:true}); R.stars = 0;
+    $('#reviews').innerHTML = reviewsHTML(h); delete h.says[0].fresh; $('#rchip').textContent = `${h.rating} ★ from ${h.reviews} reviews`;
+    toast(`Thank you. ${h.name} sees your review.`); },
+  mode(t){ setTheme(t.dataset.v === 'light'); },
+  tab(t){ H.tab = t.dataset.v; drawHost(); },
+  addpic(){ toast('Photo upload comes with the real app.'); },
+  savepage(){ const me = byId('milica'), v = id => $(id).value.trim();
+    me.line = v('#p-line') || me.line; me.bio = v('#p-bio').split(/\n\s*\n/).filter(Boolean); me.qa = PROMPTS.map((q, i) => v('#p-q' + i));
+    me.here = v('#p-here'); me.langs = v('#p-langs'); toast('Saved. Visitors see your new page now.'); },
+  accept(t){ const k = knockOf(t); leave(t.closest('.req'), 110, () => {
+      H.knocks = H.knocks.filter(o => o !== k); H.guests.push({who:k.who, n:k.n, day:k.day, at:k.at, w:k.w, tel:k.tel, fresh:true}); drawHost();
+      toast(`${k.who} is confirmed. Their phone number is under Agreed tours.`); }); },
+  suggest(t){ t.closest('.req').classList.toggle('suggesting'); },
+  pick(t){ t.parentElement.querySelectorAll('.opt').forEach(b => b.setAttribute('aria-pressed', b === t)); },
+  send(t){ const n = t.closest('.req'), pick = $('.opt[aria-pressed=true]', n);
+    if (!pick) { const o = $('.opts', n); o.style.animation = 'none'; void o.offsetWidth; o.style.animation = 'shake .3s'; return toast('Pick the time you want to suggest.'); }
+    const k = knockOf(t); k.sent = pick.dataset.v; drawHost(); toast(`Sent. ${k.who} can accept it or cancel.`); },
+  decline(t){ const k = knockOf(t); leave(t.closest('.req'), -110, () => { H.knocks = H.knocks.filter(o => o !== k); drawHost(); toast(`${k.who} was told no, kindly.`); }); },
+  addtime(){
+    const w = +$('#aw').value, day = +$('#ad').value, at = $('#at').value, err = $('#adderr'), form = $('#addtime');
+    const s = mins(at || '0:0'), e = s + H.walks[w].min;
+    // same rule as the backend: walks need 30 minutes between them
+    const hit = at && H.times.find(t => t.day === day && s < mins(t.at) + H.walks[t.w].min + 30 && mins(t.at) < e + 30);
+    if (!at || hit) { err.hidden = false; err.textContent = at ? `That overlaps with ${H.walks[hit.w].t} at ${hit.at} on ${DAYS[day]}. Leave 30 minutes between walks.` : 'Choose a start time.';
+      form.classList.remove('bad'); void form.offsetWidth; form.classList.add('bad'); return; }
+    H.times.push({day, at, w, fresh:true}); drawHost(); toast(`${DAYS[day]} at ${at} is now open for requests.`);
+  }
+};
+document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t && !t.disabled && ACT[t.dataset.act]) ACT[t.dataset.act](t, e); });
+document.addEventListener('input', e => { const t = e.target; if (t.id === 'q') suggest(t.value); if (t.id === 'nm') F.name = t.value; if (t.id === 'em') F.email = t.value; t.classList.remove('bad'); });
+document.addEventListener('focusin', e => { if (e.target.id === 'q') { e.target.select(); suggest(''); } });
+document.addEventListener('keydown', e => {
+  if (e.target.id !== 'q' && !e.target.closest?.('#sugg')) return;
+  const opts = [...document.querySelectorAll('#sugg button')], i = opts.indexOf(e.target); // arrows walk the Where list
+  if (e.key === 'ArrowDown') { e.preventDefault(); (opts[i + 1] || opts[0])?.focus(); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); (opts[i - 1] || $('#q')).focus(); }
+  if (e.key === 'Enter' && e.target.id === 'q') { const first = $('#sugg button:not([disabled])'); if (first) setRegion(first.dataset.v); e.target.blur(); }
+  if (e.key === 'Escape') { $('#q').value = S.region; $('#sugg').hidden = true; e.target.blur(); }
+});
+document.addEventListener('pointerdown', e => { const box = $('#sugg'); if (box && !box.hidden && !e.target.closest('.where')) { box.hidden = true; $('#q').value = S.region; } });
+document.addEventListener('change', e => { if (e.target.id === 'day') { S.date = e.target.value; S.day = S.date ? dayLabel(S.date) : ANY; applyFilter(); } });
+document.addEventListener('submit', e => e.preventDefault()); // Enter in a field must not reload the page
+
+function enter(id, card){
+  const go = () => { location.hash = '#/in/' + id; };
+  if (reduced || !card) return go();
+  const r = card.getBoundingClientRect(), h = byId(id), o = document.createElement('div');
+  o.className = 'ovl'; o.style.background = `radial-gradient(circle at 50% 40%,${h.glow},#1a0d06 75%)`; document.body.append(o);
+  const box = (l, t, w, ht, rad) => ({left:l, top:t, width:w, height:ht, borderRadius:rad});
+  o.animate([box(r.left + 'px', r.top + 'px', r.width + 'px', r.height + 'px', '0px'), box('0px', '0px', '100vw', '100vh', '0px')], {duration:460, easing:'cubic-bezier(.6,0,.3,1)', fill:'forwards'}).onfinish = () => { pendingOvl = o; go(); };
+  setTimeout(() => o.remove(), 2500);
+}
+
+/* ---------- routing ---------- */
+const app = $('#app');
+function route(){
+  const hash = location.hash || '#/', m = hash.match(/^#\/in\/([\w-]+)/), h = m && byId(m[1]);
+  clearTimeout(waitTimer);
+  const host = hash.startsWith('#/host');
+  document.querySelectorAll('#roles button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'host') === host));
+  document.querySelectorAll('.dock [data-dock]').forEach(b => b.setAttribute('aria-current', (b.dataset.dock === 'host') === host));
+  slide($('#roles')); document.body.classList.toggle('hostmode', host); R.stars = 0;
+  if (h) { // the day and party size from the search carry over, so the form opens already filled in
+    const wi = Math.max(0, h.walks.findIndex(w => w.times.some(t => okTime(w, t)))), w = h.walks[wi];
+    F = {walk:wi, time:pickTime(w), people:Math.min(S.people, cap(w)), name:'Anna', email:'anna@example.com', alt:-1, took:false}; K = 'form';
+    app.innerHTML = `<div class="view">${insideHTML(h)}</div>`; drawKnock(h);
+  } else if (host) { app.innerHTML = `<div class="view">${hostHTML()}</div>`; drawHost(); }
+  else { app.innerHTML = `<div class="view">${homeHTML()}</div>`; applyFilter(); }
+  scrollTo(0, 0);
+  if (pendingOvl) { const o = pendingOvl; pendingOvl = null; o.animate([{opacity:1}, {opacity:0}], {duration:520, easing:'ease-out', fill:'forwards'}).onfinish = () => o.remove(); }
+  // review hooks for screenshots: ?k=<stage> jumps the knock panel, ?tab=<name> picks a host tab, ?date=<yyyy-mm-dd>&n=<people> presets the search, ?theme=light|dark
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme')) setTheme(q.get('theme') === 'light');
+  if (!h && !host && q.get('where')) suggest('');
+  if (!h && !host && (q.get('date') || q.get('n'))) { S.date = q.get('date') || ''; S.day = S.date ? dayLabel(S.date) : ANY; S.people = +q.get('n') || S.people; $('#day').value = S.date; $('#sp').textContent = S.people; applyFilter(); }
+  if (h && q.get('k')) { K = q.get('k'); F.alt = h.walks[F.walk].times.findIndex((x, i) => i !== F.time && !x.full); F.took = true; drawKnock(h); }
+  if (host && q.get('tab')) { H.tab = q.get('tab'); drawHost(); }
+}
+addEventListener('hashchange', route);
+const ro = new ResizeObserver(es => es.forEach(e => slide(e.target)));
+ro.observe($('#roles'));
+document.documentElement.style.setProperty('--top', $('.top').offsetHeight + 'px');
+setTheme(store.get('insidrs-theme') === 'light');
+route();
+</script>
+</body>
+</html>
