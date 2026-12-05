@@ -15,7 +15,7 @@ export default function LoginPage() {
       <div className="grid justify-items-start gap-2 border-t border-line pt-5">
         <p className="text-soft">New here?</p>
         <Link className="btn-line" href="/host/start">
-          See what hosting on insidrs means
+          See what hosting on insidRS means
         </Link>
       </div>
     </main>
