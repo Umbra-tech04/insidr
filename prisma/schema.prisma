@@ -103,6 +103,14 @@ model Program {
   @@index([locationId])
 }
 
+// An interest a tour can carry and a visitor can filter by (the home page bubbles). Program.tags holds slugs.
+model Category {
+  slug     String  @id
+  label    String
+  photoUrl String?
+  order    Int     @default(0)
+}
+
 model Stop {
   id        String  @id @default(cuid())
   programId String
