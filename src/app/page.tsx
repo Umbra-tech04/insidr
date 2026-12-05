@@ -28,7 +28,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         </div>
         <div className="grid max-w-[660px] gap-[18px] pt-[clamp(30px,6.5vw,104px)]">
           <h1 className="display on-scene text-[clamp(38px,5.6vw,86px)] leading-[0.94] tracking-[-0.02em]">Knock on a local&apos;s door.</h1>
-          <p className="on-scene max-w-[44ch] text-lg text-soft">
+          <p className="on-scene max-w-[44ch] text-lg text-fg">
             Bakers, students, winemakers, fishermen. People who live here and have time for you. Say where, when and how many of you.
           </p>
         </div>
@@ -78,8 +78,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
             today={today}
             places={r.places}
             total={r.total}
-            fewerHref={search.people > 1 ? searchHref(search, { people: search.people - 1 }) : null}
-            moreHref={search.people < PEOPLE_MAX ? searchHref(search, { people: search.people + 1 }) : null}
+            maxPeople={PEOPLE_MAX}
           />
           <nav className="flex flex-wrap gap-2" aria-label="Places and how many locals are free in each">
             {r.places.map(({ location, guides }) => (
@@ -96,12 +95,20 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
               Anywhere
             </Place>
           </nav>
-          <p className="text-sm text-soft">
-            Looking for the village your family came from?{" "}
-            <Link href="/roots" className="link font-bold">
+          <section
+            aria-labelledby="roots-entry"
+            className="mt-3 grid items-center gap-x-5 gap-y-3 border-2 border-amber bg-panel p-4 sm:grid-cols-[minmax(0,1fr)_auto]"
+          >
+            <div className="grid gap-1">
+              <h2 id="roots-entry" className="display text-[22px] leading-tight">
+                Looking for the village your family came from?
+              </h2>
+              <p className="text-soft">Tell us the place. A local who lives nearby can show you around for an afternoon.</p>
+            </div>
+            <Link href="/roots" className="btn-accent">
               Find my family&apos;s village
             </Link>
-          </p>
+          </section>
         </div>
         <nav className="flex max-w-[470px] flex-wrap content-center justify-center gap-1 justify-self-center" aria-label="What you like">
           {TAGS.map((t) => {
@@ -140,7 +147,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
 
       <div className={`${pad} flex flex-wrap items-baseline justify-between gap-3 pb-4`}>
         <h2 className="display text-[clamp(22px,2.4vw,32px)]">{r.where ? `Doors in ${r.where.name}` : "Doors open now"}</h2>
-        <p className="font-semibold text-mute" aria-live="polite">
+        <p className="font-semibold text-soft" aria-live="polite">
           {r.guides.length} {r.guides.length === 1 ? "local" : "locals"} free for {people(search.people)}
           {search.date && ` on ${dayLabel(`${search.date}T12:00:00Z`)}`}
         </p>
@@ -150,12 +157,12 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
           <GuideCard key={g.host.id} g={g} href={`/programs/${g.firstProgramId}?${cardQuery}`} />
         ))}
         {r.guides.length === 0 && (
-          <p className="col-span-full border border-dashed border-edge p-7 font-semibold text-mute">
-            No one is free then. Try another day, fewer people or fewer interests.{" "}
-            <Link href="/" className="link">
+          <div className="col-span-full grid justify-items-start gap-3 border border-dashed border-edge p-7">
+            <p className="font-semibold text-soft">No one is free then. Try another day, fewer people or fewer interests.</p>
+            <Link href="/" className="btn-line">
               Clear filters
             </Link>
-          </p>
+          </div>
         )}
       </section>
     </>

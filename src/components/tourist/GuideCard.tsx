@@ -8,7 +8,7 @@ export function GuideCard({ g, href }: { g: Guide; href: string }) {
   return (
     <Link
       href={href}
-      className={`relative isolate block aspect-[3/4] overflow-hidden bg-card text-[#F6F3EE] lift [&:not(:hover,:focus-visible)]:shadow-[0_0_0_1px_var(--edge)] ${
+      className={`relative isolate block aspect-[3/4] overflow-hidden bg-card text-fg lift [&:not(:hover,:focus-visible)]:shadow-[0_0_0_1px_var(--edge)] ${
         badges.featured ? "sm:col-span-2 sm:aspect-auto sm:min-h-[330px]" : ""
       }`}
     >
@@ -20,19 +20,22 @@ export function GuideCard({ g, href }: { g: Guide; href: string }) {
           {host.name[0]}
         </span>
       )}
-      {/* Fixed dark fade: the text on it is always light, in both themes. */}
-      <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_30%,rgba(9,9,11,0.94)_88%)]" aria-hidden="true" />
+      {/* Page-colour fade under the text, dark enough to read even on a bright sky. */}
+      <span
+        className="absolute inset-0 bg-[linear-gradient(180deg,transparent_26%,color-mix(in_srgb,var(--bg)_74%,transparent)_50%,color-mix(in_srgb,var(--bg)_96%,transparent)_76%)]"
+        aria-hidden="true"
+      />
       {badges.featured && (
         <span className="tag absolute top-3.5 left-3.5 z-10 border-transparent bg-amber text-onamber">Featured</span>
       )}
       <span className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-2">
-        <span className="grid min-w-0 gap-1.5 pb-4 pl-[18px] text-sm leading-snug text-[#DAD5CC]">
-          <b className="display text-[30px] text-[#F6F3EE]">{host.name}</b>
+        <span className="grid min-w-0 gap-1.5 pb-4 pl-[18px] text-sm leading-snug text-soft">
+          <b className="display text-[30px] text-fg">{host.name}</b>
           <span>{g.location.name}</span>
           {badges.verifiedSince ? (
-            <span className="font-bold text-[#C9F26B]">✓ Verified local since {badges.verifiedSince}</span>
+            <span className="font-bold text-ok">✓ Verified local since {badges.verifiedSince}</span>
           ) : badges.licensedGuide ? (
-            <span className="font-bold text-[#C9F26B]">✓ Licensed guide</span>
+            <span className="font-bold text-ok">✓ Licensed guide</span>
           ) : null}
           <span>{g.tags.map(tagLabel).join(", ")}</span>
           <span>

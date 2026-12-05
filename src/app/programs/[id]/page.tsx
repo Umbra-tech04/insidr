@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { BookBar } from "@/components/tourist/BookBar";
 import { BookPanel } from "@/components/tourist/BookPanel";
 import { languageName } from "@/components/tourist/languages";
+import { PhotoViewer } from "@/components/tourist/PhotoViewer";
 import { dayKey, durationLabel, priceModeLabel, tagLabel } from "@/lib/ui/format";
 import { getGuidePage, getProgram, parseSearch, placeText } from "@/lib/ui/guides";
 import { parseLanguages } from "@/lib/ui/roots";
@@ -57,6 +58,8 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
   const answers = host.profile.filter((p) => p.answer.trim());
   // The first photo is the main one, already shown large beside the article.
   const gallery = host.photos.filter((p) => p !== host.photoUrl);
+  const photos = host.photoUrl ? [host.photoUrl, ...gallery] : gallery;
+  const shift = photos.length - gallery.length;
   const tours: (ProgramCardView & { description?: string })[] = [program, ...otherTours];
   const badges = [
     host.verifiedSince && `✓ Verified local since ${host.verifiedSince}`,
@@ -69,8 +72,10 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
     <main className="grid items-start gap-[30px] px-[max(16px,3vw)] pt-[22px] pb-32 lg:grid-cols-[minmax(0,1fr)_364px] lg:pb-20 xl:grid-cols-[minmax(260px,32%)_minmax(0,1fr)_364px]">
       <div className="relative h-[min(60vh,520px)] overflow-hidden bg-card shadow-[0_0_0_1px_var(--edge)] xl:sticky xl:top-[86px] xl:row-span-2 xl:h-[calc(100vh-110px)]">
         {host.photoUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element -- host photos come from any host, no fixed domain for next/image
-          <img src={host.photoUrl} alt={host.name} className="absolute inset-0 size-full object-cover" />
+          <a href={host.photoUrl} data-photo={0} className="absolute inset-0 cursor-zoom-in" aria-label={`Open ${firstName}'s photos`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- host photos come from any host, no fixed domain for next/image */}
+            <img src={host.photoUrl} alt={host.name} className="size-full object-cover" />
+          </a>
         ) : (
           <span aria-hidden="true" className="display absolute inset-0 grid place-items-center text-[30vh] text-amber opacity-40">
             {host.name[0]}
@@ -79,7 +84,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
       </div>
 
       <article className="grid min-w-0 gap-[18px] lg:row-start-2 xl:col-start-2 xl:row-start-1">
-        <Link href={`/?${keep}`} className="link justify-self-start text-sm">
+        <Link href={`/?${keep}`} className="btn-line px-3 py-2 text-sm justify-self-start">
           Back to all doors
         </Link>
         <p className="font-bold text-acc">{program.location.name}</p>
@@ -107,7 +112,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
               <dl className="mt-2 grid max-w-[58ch] gap-4">
                 {answers.map((a) => (
                   <div key={a.question} className="border-l-4 border-amber pl-4">
-                    <dt className="text-sm font-bold text-mute">{a.question}</dt>
+                    <dt className="text-sm font-bold text-soft">{a.question}</dt>
                     <dd className="text-lg leading-relaxed">{a.answer}</dd>
                   </div>
                 ))}
@@ -123,8 +128,10 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {gallery.map((src, i) => (
                 <li key={src} className="aspect-[4/3] overflow-hidden bg-card shadow-[0_0_0_1px_var(--edge)]">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- host uploads or links, no fixed domain for next/image */}
-                  <img src={src} alt={`${firstName}'s photo ${i + 1} of ${gallery.length}`} loading="lazy" className="size-full object-cover" />
+                  <a href={src} data-photo={i + shift} className="block size-full cursor-zoom-in">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- host uploads or links, no fixed domain for next/image */}
+                    <img src={src} alt={`${firstName}'s photo ${i + 1} of ${gallery.length}`} loading="lazy" className="size-full object-cover" />
+                  </a>
                 </li>
               ))}
             </ul>
@@ -152,9 +159,9 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
                 <span className="font-display text-[21px] leading-tight [font-variation-settings:'wdth'_110,'wght'_800]">{t.title}</span>
                 <span className="display row-span-2 text-right text-[30px] text-acc">
                   €{t.priceEur}
-                  <small className="mt-1 block font-body text-xs font-bold text-mute">{priceModeLabel(t.priceMode)}</small>
+                  <small className="mt-1 block font-body text-xs font-bold text-soft">{priceModeLabel(t.priceMode)}</small>
                 </span>
-                <span className="text-sm font-bold text-mute">
+                <span className="text-sm font-bold text-soft">
                   {durationLabel(t.durationMinutes)} ·{" "}
                   {t.groupType === "PRIVATE" ? "Private, just your group" : `Open group, up to ${t.maxGuests}`}
                 </span>
@@ -174,7 +181,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
                 {body}
               </div>
             ) : (
-              <Link key={t.id} href={`/programs/${t.id}?${keep}`} className={`${cls} border-line bg-card hover:border-fg`}>
+              <Link key={t.id} href={`/programs/${t.id}?${keep}`} scroll={false} className={`${cls} border-line bg-card hover:border-fg`}>
                 {body}
               </Link>
             );
@@ -188,7 +195,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
 
         <h2 className="display mt-3 text-[26px]">What guests said</h2>
         {avgRating !== null ? (
-          <div className="flex items-center gap-4 font-semibold text-mute">
+          <div className="flex items-center gap-4 font-semibold text-soft">
             <b className="display text-[60px] text-fg">{avgRating.toFixed(1)}</b>
             <span>
               <Stars n={Math.round(avgRating)} />
@@ -197,18 +204,18 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
             </span>
           </div>
         ) : (
-          <p className="text-mute">No reviews yet.</p>
+          <p className="text-soft">No reviews yet.</p>
         )}
         <div className="grid gap-3">
           {reviews.map((r) => (
             <blockquote key={r.id} className="max-w-[62ch] border border-edge bg-panel px-[18px] py-4">
               <Stars n={r.rating} />
               {r.text && <p className="mt-1.5">{r.text}</p>}
-              <footer className="mt-1.5 text-sm font-bold text-mute">{r.authorName}</footer>
+              <footer className="mt-1.5 text-sm font-bold text-soft">{r.authorName}</footer>
             </blockquote>
           ))}
         </div>
-        <p className="text-[13px] text-mute">Guests rate their host after the tour, from their booking page.</p>
+        <p className="text-[13px] text-soft">Guests rate their host after the tour, from their booking page.</p>
       </article>
 
       <aside
@@ -234,6 +241,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
       </aside>
 
       {program.slots.length > 0 && <BookBar target="book" label={roots ? `Ask ${firstName}` : undefined} />}
+      {photos.length > 0 && <PhotoViewer photos={photos} name={firstName} />}
     </main>
   );
 }
@@ -241,7 +249,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
 function Fact({ term, children }: { term: string; children: React.ReactNode }) {
   return (
     <div className="bg-panel px-4 py-3">
-      <dt className="text-[13px] font-bold text-mute">{term}</dt>
+      <dt className="text-[13px] font-bold text-soft">{term}</dt>
       <dd className="font-bold">{children}</dd>
     </div>
   );

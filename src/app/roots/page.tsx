@@ -24,10 +24,10 @@ export default function RootsPage({ searchParams }: PageProps<"/roots">) {
           <h1 className="display on-scene text-[clamp(38px,5.6vw,80px)] leading-[0.94] tracking-[-0.02em]">
             Find my family&apos;s village
           </h1>
-          <p className="on-scene max-w-[46ch] text-lg text-soft">
+          <p className="on-scene max-w-[46ch] text-lg text-fg">
             Tell us where your family came from. Someone who lives nearby can spend an afternoon showing you the place.
           </p>
-          <p className="on-scene max-w-[60ch] text-sm text-soft">{ROOTS_PROMISE}</p>
+          <p className="on-scene max-w-[60ch] text-sm text-fg">{ROOTS_PROMISE}</p>
         </div>
       </section>
       <Suspense fallback={<p className={`${pad} py-8 text-mute`}>Finding who lives nearby…</p>}>
@@ -146,7 +146,7 @@ function Results({ q, place, locals }: { q: Query } & Awaited<ReturnType<typeof 
           We do not know this place by name yet. These locals live in the region and can tell you if they know it.
         </p>
       )}
-      <p className="font-semibold text-mute" aria-live="polite">
+      <p className="font-semibold text-soft" aria-live="polite">
         {locals.length} {locals.length === 1 ? "local" : "locals"} free for {people}
         {q.date && ` on ${dayLabel(`${q.date}T12:00:00Z`)}`}
       </p>
@@ -157,12 +157,14 @@ function Results({ q, place, locals }: { q: Query } & Awaited<ReturnType<typeof 
           ))}
         </ul>
       ) : (
-        <p className="border border-dashed border-edge p-7 font-semibold text-mute">
-          No local is free then.{" "}
-          <Link href={rootsHref({ ...q, date: undefined })} className="link">
-            Show any day
-          </Link>
-        </p>
+        <div className="grid justify-items-start gap-3 border border-dashed border-edge p-7">
+          <p className="font-semibold text-soft">No local is free then.</p>
+          {q.date && (
+            <Link href={rootsHref({ ...q, date: undefined })} className="btn-line">
+              Show any day
+            </Link>
+          )}
+        </div>
       )}
     </section>
   );
@@ -200,7 +202,7 @@ function LocalRow({ l, q, roots }: { l: Local; q: Query; roots: string }) {
         )}
         {l.bio && <p className="line-clamp-3 text-soft">{l.bio}</p>}
         {l.nextSlot && (
-          <p className="text-sm font-semibold text-mute">
+          <p className="text-sm font-semibold text-soft">
             Next free: {dayLabel(l.nextSlot.startsAt)}, {timeLabel(l.nextSlot.startsAt)}
           </p>
         )}
