@@ -105,3 +105,6 @@ Megjött és bekötés alatt van: belépés, admin, regisztráció, `createProgr
 | a `monthlyPrice` jelentése próbaidő alatt | új alapítónál a próbaidő utáni ár jön, a seedelt alapítónál 0 | Plan |
 | `verification.ts`: dinamikus fájlrendszer-elérés | a build 8× figyelmeztet („Dynamic filesystem access causes tracing of the whole project”) | `npm run build` |
 | a „Find my family's village” bemutatóhoz (nem kötelező): egy seedelt családi kérés Evánál, Eva ellenajánlatával | a demón kattintás nélkül is látszik a helyi válasza; az üzenet formátuma: `composeRoots` (`src/lib/ui/roots.ts`) | `/b/<token>`, Requests |
+| a házigazda összes értékelése egy lekérdezésben (vagy számlálás nélküli `getProgram`) | a házigazda oldala most a többi túrája `getProgram`-ját is hívja az értékelésekért, ez minden megnyitáskor azok megtekintését is növeli | `src/lib/ui/guides.ts` `getGuidePage` |
+| `bio` és `languages` mentése (`updateHostProfile` vagy a `registerHost`) | most csak a seedelt házigazdáknak van bemutatkozása és nyelve; a My page-ről ezért lekerült a két mező | My page, a házigazda oldala, `/roots` |
+| `HostRequestView`-ba `hostReply` és `priceMode` (vagy a szokásos végösszeg) | az FR2 most közvetlen, csak olvasó Prisma-lekérdezéssel pótolja (`requestExtras`, `src/lib/ui/hostData.ts`) | Requests |
