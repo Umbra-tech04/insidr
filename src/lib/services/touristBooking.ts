@@ -99,7 +99,10 @@ export async function addReview(
   }, TX_OPTIONS);
 }
 
-/** Dev tool: ends the booking's slot at `now` so the booking can be reviewed. */
+/**
+ * Dev tool: moves the booking onto a new slot of the same program that ended at `now`, so the booking
+ * becomes COMPLETED and can be reviewed. The original slot and its other requests stay unchanged.
+ */
 export async function endSlotNow(hostId: string, bookingId: string, now: Date = new Date()): Promise<void> {
   if (process.env.DEV_TOOLS !== "true") throw new BookingError("FORBIDDEN", "Dev tools are disabled");
   await prisma.$transaction(async (tx) => {
@@ -110,9 +113,13 @@ export async function endSlotNow(hostId: string, bookingId: string, now: Date = 
     if (currentStatus(booking, now) !== "CONFIRMED") {
       throw new BookingError("BAD_STATE", "Only a confirmed booking can be ended");
     }
-    await tx.slot.update({
-      where: { id: booking.slotId },
-      data: { startsAt: new Date(now.getTime() - program.durationMinutes * 60_000), endsAt: now },
+    const ended = await tx.slot.create({
+      data: {
+        programId: program.id,
+        startsAt: new Date(now.getTime() - program.durationMinutes * 60_000),
+        endsAt: now,
+      },
     });
+    await tx.booking.update({ where: { id: booking.id }, data: { slotId: ended.id } });
   }, TX_OPTIONS);
 }
