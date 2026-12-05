@@ -1,3 +1,4 @@
+import { createHash, createHmac, scryptSync } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/db";
@@ -21,6 +22,7 @@ const ADMIN_COOKIE = "insidr_admin";
 const HOST_EMAIL = "milena@example.com";
 const HOST_PASSWORD = "host-test-password";
 const ADMIN_PASSWORD = "admin-test-password";
+const ADMIN_PASSWORD_PLACEHOLDER = "change-me";
 const HOUR_MS = 60 * 60 * 1000;
 
 type Cookie = {
@@ -47,6 +49,7 @@ vi.mock("next/navigation", () => ({
 
 afterEach(() => {
   storedCookies.clear();
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });
 
@@ -62,6 +65,21 @@ async function expectForbidden(promise: Promise<unknown>, message: string) {
   const error = await promise.catch((reason: unknown) => reason);
   expect(error).toBeInstanceOf(BookingError);
   expect(error).toMatchObject({ code: "FORBIDDEN", message });
+}
+
+function sessionSigningKey(password: string): Buffer {
+  return scryptSync(password, "insidr-admin-cookie-v1", 32, {
+    N: 2 ** 15,
+    r: 8,
+    p: 1,
+    maxmem: 64 * 1024 * 1024,
+  });
+}
+
+function signedAdminCookie(expires: Date, key: Buffer): string {
+  const expiry = expires.getTime().toString();
+  const signature = createHmac("sha256", key).update(expiry).digest("hex");
+  return `${expiry}.${signature}`;
 }
 
 describe("host authentication", () => {
@@ -91,6 +109,19 @@ describe("host authentication", () => {
     expect(cookieStore.get(HOST_COOKIE)).toBeUndefined();
   });
 
+  it("rolls back the session creation when setting the cookie throws", async () => {
+    await seedHost();
+    const error = new Error("Cookie store is read-only");
+    vi.spyOn(cookieStore, "set").mockImplementationOnce(() => {
+      throw error;
+    });
+
+    await expect(loginHost(HOST_EMAIL, HOST_PASSWORD, NOW)).rejects.toBe(error);
+
+    expect(await prisma.session.count()).toBe(0);
+    expect(cookieStore.get(HOST_COOKIE)).toBeUndefined();
+  });
+
   it("rejects a session at its expiration time", async () => {
     await seedHost();
     const session = await loginHost(HOST_EMAIL, HOST_PASSWORD, NOW);
@@ -107,6 +138,20 @@ describe("host authentication", () => {
 
     expect(await prisma.session.findUnique({ where: { id: session.id } })).toBeNull();
     expect(cookieStore.get(HOST_COOKIE)).toBeUndefined();
+  });
+
+  it("rolls back the session deletion when clearing the cookie throws", async () => {
+    await seedHost();
+    const session = await loginHost(HOST_EMAIL, HOST_PASSWORD, NOW);
+    const error = new Error("Cookie store is read-only");
+    vi.spyOn(cookieStore, "delete").mockImplementationOnce(() => {
+      throw error;
+    });
+
+    await expect(logoutHost()).rejects.toBe(error);
+
+    expect(await prisma.session.findUnique({ where: { id: session.id } })).toEqual(session);
+    expect(cookieStore.get(HOST_COOKIE)?.value).toBe(session.token);
   });
 
   it("handles a session cookie whose row is gone", async () => {
@@ -129,11 +174,35 @@ describe("admin authentication", () => {
     { label: "incorrect", configured: ADMIN_PASSWORD, supplied: "wrong" },
     { label: "missing configuration", configured: undefined, supplied: "" },
     { label: "empty configuration", configured: "", supplied: "" },
+    { label: "placeholder", configured: ADMIN_PASSWORD_PLACEHOLDER, supplied: ADMIN_PASSWORD_PLACEHOLDER },
   ])("rejects $label credentials with the same error", async ({ configured, supplied }) => {
     vi.stubEnv("ADMIN_PASSWORD", configured);
 
     await expectForbidden(adminLogin(supplied, NOW), "Invalid admin password");
     expect(cookieStore.get(ADMIN_COOKIE)).toBeUndefined();
+  });
+
+  it.each([
+    { label: "previous key", derive: (password: string) => createHash("sha256").update(password).digest() },
+    { label: "scrypt key", derive: sessionSigningKey },
+  ])("rejects a cookie signed with the placeholder password's $label", async ({ derive }) => {
+    vi.stubEnv("ADMIN_PASSWORD", ADMIN_PASSWORD_PLACEHOLDER);
+    const expires = new Date(NOW.getTime() + HOUR_MS);
+    cookieStore.set(ADMIN_COOKIE, signedAdminCookie(expires, derive(ADMIN_PASSWORD_PLACEHOLDER)));
+
+    await expect(isAdmin(NOW)).resolves.toBe(false);
+  });
+
+  it("warns once when the admin password is the placeholder", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", ADMIN_PASSWORD_PLACEHOLDER);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.resetModules();
+    const { isAdmin: checkAdmin, adminLogin: logIn } = await import("./auth");
+
+    await expect(checkAdmin(NOW)).resolves.toBe(false);
+    await expect(logIn("wrong", NOW)).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    expect(warn).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("ADMIN_PASSWORD must be set to a real value"));
   });
 
   it("sets a signed, secure cookie in production and clears it on logout", async () => {
@@ -144,7 +213,7 @@ describe("admin authentication", () => {
 
     const expires = new Date(NOW.getTime() + ADMIN_SESSION_HOURS * HOUR_MS);
     expect(cookieStore.get(ADMIN_COOKIE)).toMatchObject({
-      value: expect.any(String),
+      value: signedAdminCookie(expires, sessionSigningKey(ADMIN_PASSWORD)),
       options: { httpOnly: true, sameSite: "lax", secure: true, path: "/", expires },
     });
     await expect(isAdmin(NOW)).resolves.toBe(true);
@@ -191,6 +260,16 @@ describe("admin authentication", () => {
     vi.stubEnv("ADMIN_PASSWORD", "");
 
     await expect(isAdmin(NOW)).resolves.toBe(false);
+  });
+
+  it("rejects a cookie after the configured password changes", async () => {
+    vi.stubEnv("ADMIN_PASSWORD", ADMIN_PASSWORD);
+    await adminLogin(ADMIN_PASSWORD, NOW);
+
+    vi.stubEnv("ADMIN_PASSWORD", "rotated-test-password");
+    await expect(isAdmin(NOW)).resolves.toBe(false);
+    await adminLogin("rotated-test-password", NOW);
+    await expect(isAdmin(NOW)).resolves.toBe(true);
   });
 
   it("redirects to the admin login without valid authentication", async () => {
