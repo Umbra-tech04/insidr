@@ -111,19 +111,6 @@ body:has(.plain)::after {
     line-height: 1;
   }
 
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 12px clamp(16px, 4vw, 52px);
-    background: var(--topbg);
-    border-bottom: 1px solid var(--edge);
-    backdrop-filter: blur(14px);
-  }
   .mark {
     display: inline-flex;
     align-items: center;
@@ -139,29 +126,8 @@ body:has(.plain)::after {
     height: 22px;
     background: linear-gradient(180deg, var(--amber), var(--ember));
   }
-  .topnav {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 700;
-  }
-  .topnav a {
-    padding: 9px 14px;
-    border: 1px solid var(--line);
-    background: var(--card);
-    color: var(--fg);
-  }
-  .topnav a:hover {
-    border-color: var(--fg);
-  }
 
   @media (max-width: 560px) {
-    .topbar {
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 10px 12px;
-    }
     .mark {
       font-size: 19px;
       gap: 7px;
@@ -169,13 +135,6 @@ body:has(.plain)::after {
     .mark::before {
       width: 9px;
       height: 17px;
-    }
-    .topnav {
-      gap: 4px;
-      font-size: 12px;
-    }
-    .topnav a {
-      padding: 7px 8px;
     }
   }
 
@@ -382,10 +341,6 @@ body:has(.plain)::after {
   /* Headline and lede standing on a scene. */
   .on-scene {
     text-shadow: 0 1px 18px color-mix(in srgb, var(--bg) 70%, transparent);
-  }
-  .scene-credit {
-    font-size: 11px;
-    color: var(--mute);
   }
   /* On a phone the text spans the photo, so the whole photo gets the stronger wash. */
   @media (max-width: 640px) {

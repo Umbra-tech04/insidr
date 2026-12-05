@@ -19,10 +19,6 @@ function scoreWithMatches(item: RankInput, matches: number): number {
   return 3 * matches + (item.verified ? 2 : 0) + (item.avgRating ?? 0);
 }
 
-export function organicScore(item: RankInput, selected: Tag[]): number {
-  return scoreWithMatches(item, countMatches(item.tags, new Set(selected)));
-}
-
 /**
  * Splits programs into at most two featured PRO programs and an organic list.
  * Duplicate ids are dropped (first occurrence wins). With selected tags, programs with no

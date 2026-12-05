@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import type { FormState } from "@/app/host/(app)/actions";
 import { dayLabel } from "@/lib/ui/format";
 import { paidUntil } from "@/lib/ui/hostData";
-import { actionErrorText, simulatePayment } from "@/lib/ui/pending";
+import { simulatePayment } from "@/lib/services/subscription";
+import { actionErrorText } from "@/lib/ui/pending";
 import { requireHostId } from "@/lib/ui/session";
 
 export async function pay(_: FormState, form: FormData): Promise<FormState> {

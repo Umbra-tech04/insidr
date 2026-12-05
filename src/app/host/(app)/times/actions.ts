@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/app/host/(app)/actions";
 import { getHostDashboard } from "@/lib/services/queries";
-import { addSlot, actionErrorText } from "@/lib/ui/pending";
+import { addSlot } from "@/lib/services/programs";
+import { actionErrorText } from "@/lib/ui/pending";
 import { requireHostId } from "@/lib/ui/session";
 import { belgradeTime } from "./parse";
 

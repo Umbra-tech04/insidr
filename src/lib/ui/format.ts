@@ -1,6 +1,6 @@
 import { roundEur } from "@/lib/domain/pricing";
 import type { BookingErrorCode } from "@/lib/services/bookings";
-import type { BookingStatus, PriceMode } from "@/lib/views";
+import type { PriceMode } from "@/lib/views";
 
 // Shared display helpers for both the visitor and the host side. Pure, safe in Client Components.
 // Every date is shown in Europe/Belgrade, the same on server and client, so there is no hydration mismatch.
@@ -37,17 +37,6 @@ export function totalPrice(priceEur: number, mode: PriceMode, guests: number): n
   return roundEur(mode === "PER_PERSON" ? priceEur * guests : priceEur);
 }
 
-const STATUS_LABELS: Record<BookingStatus, string> = {
-  EMAIL_PENDING: "Confirm your email",
-  REQUESTED: "Waiting for the host",
-  COUNTER_OFFERED: "New offer from the host",
-  CONFIRMED: "Agreed",
-  COMPLETED: "Done",
-  DECLINED: "Declined",
-  CANCELLED: "Cancelled",
-  EXPIRED: "Expired",
-};
-export const statusLabel = (status: BookingStatus): string => STATUS_LABELS[status];
 
 const ERROR_TEXT: Record<BookingErrorCode, string> = {
   NOT_FOUND: "We could not find that booking or time.",

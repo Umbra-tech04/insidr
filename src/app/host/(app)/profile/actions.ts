@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import type { FormState } from "@/app/host/(app)/actions";
 import { HOSTS_PATH_PREFIX, PROFILE_QUESTIONS } from "@/lib/domain/profile";
 import { formLanguages } from "@/lib/ui/languages";
-import { actionErrorText, saveHostProfile } from "@/lib/ui/pending";
+import { updateHostProfile } from "@/lib/services/profile";
+import { actionErrorText } from "@/lib/ui/pending";
 import { requireHostId } from "@/lib/ui/session";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "");
@@ -23,7 +24,7 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
     return { error: "Upload your photos here. Links to other sites are not accepted." };
   }
   try {
-    await saveHostProfile(hostId, input);
+    await updateHostProfile(hostId, input);
   } catch (e) {
     const message = actionErrorText(e);
     if (message) return { error: message };

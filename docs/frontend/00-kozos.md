@@ -51,7 +51,7 @@ Közös alap (már kész, a `feature/frontend` ágon – **ezeket ne szerkeszd**
 | `src/app/layout.tsx` | betűk (Anybody = display, Manrope = szöveg), fejléc, téma-script |
 | `src/app/loading.tsx` | gyökér `Suspense` határ |
 | `src/components/TopBar.tsx`, `ThemeToggle.tsx`, `InlineScript.tsx` | fejléc: logó, világos/sötét kapcsoló, „I'm visiting” / „I'm hosting” |
-| `src/lib/ui/format.ts` | `dayLabel(iso)` „Sat 12 Dec” · `timeLabel(iso)` „18:00” · `dayKey(iso)` „2026-12-12” (belgrádi nap, a date input értékével összevethető) · `durationLabel(min)` · `tagLabel(tag)` · `priceModeLabel(mode)` · `totalPrice(priceEur, mode, guests)` · `statusLabel(status)` · `errorText(code)` |
+| `src/lib/ui/format.ts` | `dayLabel(iso)` „Sat 12 Dec” · `timeLabel(iso)` „18:00” · `dayKey(iso)` „2026-12-12” (belgrádi nap, a date input értékével összevethető) · `durationLabel(min)` · `tagLabel(tag)` · `priceModeLabel(mode)` · `totalPrice(priceEur, mode, guests)` · `errorText(code)` |
 
 Tailwind színek (token → osztály): `bg` `fg` `on` `mute` `soft` `panel` `card` `line` `strong` `edge` `amber` `ember` `acc` `ok` `bad`
 → pl. `bg-panel text-fg border-line text-mute bg-amber text-acc`. Betű: `font-display`, `font-body`.
@@ -75,7 +75,7 @@ Kész osztályok: `.display` (széles, vastag címbetű) · `.btn` (fő gomb) ·
 
 - A backend **csak szolgáltatás-szintű** (nincs API route). A szolgáltatásokat Server Componentből / Server Actionből / Route Handlerből hívd, **soha kliensből**. Az opcionális `now` paramétert ne add át.
 - Szerződés: `docs/services.md` (foglalási szolgáltatások, hibakódok, demó-adatok), `docs/views.md` + `src/lib/views.ts` (a nézet-típusok). Ezeket olvasd el.
-- **A backend fájljait ne módosítsd:** `src/lib/services/**`, `src/lib/domain/**`, `src/lib/views.ts`, `src/lib/db.ts`, `src/lib/mock/**`, `prisma/**`. Ha hiányzik valami, írd meg az ellenőrző sessionnek, az továbbítja a backendes kollégáknak.
+- **A backend fájljait ne módosítsd:** `src/lib/services/**`, `src/lib/domain/**`, `src/lib/views.ts`, `src/lib/db.ts`, `prisma/**`. Ha hiányzik valami, írd meg az ellenőrző sessionnek, az továbbítja a backendes kollégáknak.
 - **Adatbázisba a frontend kódja nem ír** – csak szolgáltatáson keresztül (egyetlen kivétel az FR2 ideiglenes belépése, ott le van írva). Ha mégis írás kell: `prisma.$transaction`-ben (AGENTS.md „Database rule”).
 - A `hostId` **mindig a munkamenetből** jön a szerveren. Soha ne legyen űrlapmezőben, URL-ben vagy kliens-propban.
 - Hiba: a szolgáltatások `BookingError`-t dobnak `code` mezővel. Az actionben kapd el, és az `errorText(code)` mondatát mutasd az űrlap mellett; más hibát dobj tovább.

@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/app/host/(app)/actions";
 import { getHostDashboard } from "@/lib/services/queries";
-import { actionErrorText, submitVerification } from "@/lib/ui/pending";
+import { submitVerification } from "@/lib/services/verification";
+import { actionErrorText } from "@/lib/ui/pending";
 import { requireHostId } from "@/lib/ui/session";
 
 const MAX_BYTES = 5 * 1024 * 1024;

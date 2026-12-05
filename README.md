@@ -42,7 +42,7 @@ Tesztek futtatása: `npm test` (Vitest). Lint: `npm run lint`.
 
 A foglalási függvények részletes leírása (paraméterek, állapotátmenetek, hibakódok): [`docs/services.md`](docs/services.md).
 
-Minden függvény szerveroldali (Server Component, Server Action, Route Handler), mert Prismát használ. Hiba esetén `BookingError` jön `code` mezővel (`NOT_FOUND`, `FORBIDDEN`, `FULL`, `NOT_BOOKABLE`, `BAD_STATE`, `INVALID_INPUT`); a felület a kódot fordítsa le, a `message` csak naplózásra való. A visszaadott adatok típusai a `src/lib/views.ts`-ben vannak (leírás: [`docs/views.md`](docs/views.md)), a `src/lib/mock` ugyanezekkel a típusokkal ad mock adatot. A házigazda azonosítóját mindig a munkamenetből vedd (`requireHost()`), soha ne a klienstől.
+Minden függvény szerveroldali (Server Component, Server Action, Route Handler), mert Prismát használ. Hiba esetén `BookingError` jön `code` mezővel (`NOT_FOUND`, `FORBIDDEN`, `FULL`, `NOT_BOOKABLE`, `BAD_STATE`, `INVALID_INPUT`); a felület a kódot fordítsa le, a `message` csak naplózásra való. A visszaadott adatok típusai a `src/lib/views.ts`-ben vannak (leírás: [`docs/views.md`](docs/views.md)). A házigazda azonosítóját mindig a munkamenetből vedd (`requireHost()`), soha ne a klienstől.
 
 | Oldal | Függvények | Modul |
 |---|---|---|

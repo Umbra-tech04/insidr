@@ -1,19 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { organicScore, rankPrograms, type RankInput } from "@/lib/domain/ranking";
+import { rankPrograms, type RankInput } from "@/lib/domain/ranking";
 
 function program(id: string, overrides: Partial<Omit<RankInput, "id">> = {}): RankInput {
   return { id, tags: ["food"], plan: "STANDARD", verified: false, avgRating: null, ...overrides };
 }
-
-describe("organicScore", () => {
-  it("adds distinct tag matches, verification, and average rating", () => {
-    const verified = program("verified", { tags: ["food", "wine"], verified: true, avgRating: 4.5 });
-
-    expect(organicScore(verified, ["food", "wine"])).toBe(12.5);
-    expect(organicScore(verified, [])).toBe(6.5);
-    expect(organicScore(program("repeated", { tags: ["food", "food"] }), ["food", "food"])).toBe(3);
-  });
-});
 
 describe("rankPrograms", () => {
   it("features the two highest scoring matching PRO programs", () => {

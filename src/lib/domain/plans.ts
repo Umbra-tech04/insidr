@@ -8,7 +8,3 @@ export const PLAN_LIMITS: Record<Plan, { locations: number; programs: number }> 
 export function canAddProgram(plan: Plan, current: number): boolean {
   return current < PLAN_LIMITS[plan].programs;
 }
-
-export function canAddLocation(plan: Plan, current: number): boolean {
-  return current < PLAN_LIMITS[plan].locations;
-}
