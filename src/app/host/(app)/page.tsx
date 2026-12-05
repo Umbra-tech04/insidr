@@ -4,7 +4,8 @@ import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { Initial } from "@/components/host/Initial";
 import { RequestActions } from "@/components/host/RequestActions";
 import { dayLabel, timeLabel } from "@/lib/ui/format";
-import { getDashboard } from "@/lib/ui/hostData";
+import { getDashboard, requestExtras } from "@/lib/ui/hostData";
+import { parseRoots, ROOTS_LANGUAGES } from "@/lib/ui/roots";
 import type { HostRequestView } from "@/lib/views";
 
 export const metadata: Metadata = { title: "Requests" };
@@ -30,6 +31,8 @@ async function Requests() {
   // The service sorts by start time, so grouping by slot keeps the groups in time order.
   const groups = new Map<string, HostRequestView[]>();
   for (const r of d.requests) groups.set(r.slot.id, [...(groups.get(r.slot.id) ?? []), r]);
+  // d.host.id is the signed-in host: the dashboard was loaded for the session.
+  const extras = await requestExtras(d.host.id, d.requests.map((r) => r.id));
 
   return (
     <>
@@ -61,7 +64,10 @@ async function Requests() {
             {requests.length > 1 && (
               <p className="px-5 pt-3 text-sm font-semibold text-mute">{requests.length} requests for this time.</p>
             )}
-            {requests.map((r) => (
+            {requests.map((r) => {
+              const roots = parseRoots(r.message);
+              const extra = extras.get(r.id);
+              return (
               <article key={r.id} className="grid gap-3 border-b border-edge px-5 py-[18px] last:border-b-0">
                 <div className="flex items-center gap-3.5">
                   <Initial name={r.touristName} />
@@ -70,10 +76,30 @@ async function Requests() {
                     <span className="text-sm font-semibold text-mute">{people(r.guests)}</span>
                   </div>
                 </div>
-                {r.message && (
-                  <blockquote className="max-w-[64ch] border-l-[3px] border-mute bg-card px-3.5 py-2.5 text-soft">
-                    {r.message}
-                  </blockquote>
+                {roots ? (
+                  <div className="grid gap-2">
+                    <span className="tag w-fit border-acc text-acc">Family village request</span>
+                    <dl className="grid gap-x-3 gap-y-0.5 sm:grid-cols-[110px_minmax(0,1fr)]">
+                      <dt className="text-mute">Place</dt>
+                      <dd className="font-bold">{roots.place}</dd>
+                      <dt className="text-mute">They speak</dt>
+                      <dd>{roots.languages.map((l) => ROOTS_LANGUAGES[l]).join(", ") || "Not given"}</dd>
+                    </dl>
+                    {roots.story && (
+                      <blockquote className="max-w-[64ch] whitespace-pre-wrap border-l-[3px] border-mute bg-card px-3.5 py-2.5 text-soft">
+                        {roots.story}
+                      </blockquote>
+                    )}
+                    <p className="text-sm text-mute">
+                      {people(r.guests)} · asked for {at(slot.startsAt)} · Asked through: {program.title}
+                    </p>
+                  </div>
+                ) : (
+                  r.message && (
+                    <blockquote className="max-w-[64ch] border-l-[3px] border-mute bg-card px-3.5 py-2.5 text-soft">
+                      {r.message}
+                    </blockquote>
+                  )
                 )}
                 <p className="text-sm text-mute">
                   Asked on {dayLabel(r.createdAt)}, {timeLabel(r.createdAt)}
@@ -85,9 +111,12 @@ async function Requests() {
                     .filter((s) => s.id !== slot.id && s.spotsLeft >= r.guests)
                     .map((s) => ({ id: s.id, label: `${at(s.startsAt)} · ${s.spotsLeft} left` }))}
                   suggested={r.counterOffer && offerText(r.counterOffer)}
+                  sentReply={roots && r.status === "COUNTER_OFFERED" ? extra?.hostReply : null}
+                  family={roots && extra ? { usualTotal: extra.usualTotal } : null}
                 />
               </article>
-            ))}
+              );
+            })}
           </section>
         );
       })}

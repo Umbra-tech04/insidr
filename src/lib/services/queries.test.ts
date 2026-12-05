@@ -5,11 +5,76 @@ import { at, createBooking, createHost, createProgram, createSlot, NOW } from "@
 import { BookingError } from "./bookingCore";
 import { getHostDashboard, getProgram, searchPrograms } from "./queries";
 
-const ALL_PROGRAMS = { kind: "BOTH", tags: [] } as const;
+const ALL_PROGRAMS = { kind: "BOTH", tags: [] } satisfies Parameters<typeof searchPrograms>[0];
+const EMPTY_HOST_PROFILE = {
+  tagline: "",
+  profile: [
+    { question: "What do you love most about your town?", answer: "" },
+    { question: "A place only locals know?", answer: "" },
+    { question: "What will guests remember?", answer: "" },
+  ],
+  photos: [],
+};
 
 function slotView(slot: { id: string; startsAt: Date; endsAt: Date }): BookingSlot {
   return { id: slot.id, startsAt: slot.startsAt.toISOString(), endsAt: slot.endsAt.toISOString() };
 }
+
+describe("host profile views", () => {
+  function createProgramWithHost() {
+    return prisma.$transaction((tx) => tx.program.create({
+      data: {
+        host: { create: {
+          email: "profile-views@example.com",
+          name: "Profile Host",
+          passwordHash: "test-hash",
+          subscriptions: { create: {
+            plan: "STANDARD", pricePaid: 5, startsAt: at("07:00"), endsAt: at("18:00"),
+          } },
+        } },
+        location: { create: { slug: "novi-sad", name: "Novi Sad", kind: "CITY" } },
+        title: "Market walk",
+        description: "A walk through the market.",
+        priceEur: 20,
+        priceMode: "PER_PERSON",
+        groupType: "OPEN",
+        maxGuests: 4,
+        durationMinutes: 120,
+        meetingPoint: "Liberty Square",
+      },
+    }));
+  }
+
+  it("maps an unanswered profile and empty gallery in both views", async () => {
+    const program = await createProgramWithHost();
+    expect(await getProgram(program.id, NOW)).toMatchObject({ host: EMPTY_HOST_PROFILE });
+    expect(await getHostDashboard(program.hostId, NOW)).toMatchObject({ host: EMPTY_HOST_PROFILE });
+    const host = await prisma.host.findUniqueOrThrow({ where: { id: program.hostId } });
+    expect(host).toMatchObject({ answers: "[]" });
+  });
+
+  it("maps stored answers by question and gallery rows by order in both views", async () => {
+    const { id, hostId } = await createProgramWithHost();
+    const tagline = "See the town from the river.";
+    const answers = ["The riverbanks.", "", "The market vendors."];
+    const photos = ["/uploads/river.jpg", "/uploads/market.jpg"];
+    await prisma.$transaction(async (tx) => {
+      await tx.host.update({ where: { id: hostId }, data: { tagline, answers: JSON.stringify(answers) } });
+      await tx.hostPhoto.createMany({ data: [
+        { hostId, url: photos[1], order: 1 },
+        { hostId, url: photos[0], order: 0 },
+      ] });
+    });
+
+    const host = {
+      tagline,
+      profile: EMPTY_HOST_PROFILE.profile.map(({ question }, i) => ({ question, answer: answers[i] })),
+      photos,
+    };
+    expect(await getProgram(id, NOW)).toMatchObject({ host });
+    expect(await getHostDashboard(hostId, NOW)).toMatchObject({ host });
+  });
+});
 
 describe("public program queries", () => {
   it("hides hosts at the exclusive end of their subscription and leaves views untouched", async () => {
@@ -97,6 +162,94 @@ describe("public program queries", () => {
     expect((await getProgram(rated.id, NOW))?.badges.featured).toBe(false);
   });
 
+  it("filters by the Belgrade start day across midnight during daylight saving time", async () => {
+    const host = await createHost();
+    const eveningProgram = await createProgram(host.id);
+    const overnightProgram = await createProgram(host.id);
+    const evening = await createSlot(
+      eveningProgram.id, new Date("2027-03-28T21:30:00Z"), new Date("2027-03-28T22:30:00Z"),
+    );
+    const overnight = await createSlot(
+      overnightProgram.id, new Date("2027-03-28T22:30:00Z"), new Date("2027-03-28T23:30:00Z"),
+    );
+
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: "2027-03-28" }, NOW)).resolves.toMatchObject({
+      featured: [], organic: [{ id: eveningProgram.id, nextSlot: slotView(evening) }],
+    });
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: "2027-03-29" }, NOW)).resolves.toMatchObject({
+      featured: [], organic: [{ id: overnightProgram.id, nextSlot: slotView(overnight) }],
+    });
+  });
+
+  it("matches a 23:30 winter slot on its Belgrade date and not on the next day", async () => {
+    const host = await createHost();
+    const program = await createProgram(host.id);
+    const late = await createSlot(program.id, at("23:30", "2026-12-11"), at("23:59", "2026-12-11"));
+
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: "2026-12-11" }, NOW)).resolves.toMatchObject({
+      featured: [], organic: [{ id: program.id, nextSlot: slotView(late) }],
+    });
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: "2026-12-12" }, NOW)).resolves.toEqual({
+      featured: [], organic: [],
+    });
+  });
+
+  it("uses remaining capacity and picks the first slot matching both filters", async () => {
+    const host = await createHost();
+    const program = await createProgram(host.id);
+    const split = await createProgram(host.id);
+    const privateProgram = await createProgram(host.id, { groupType: "PRIVATE" });
+    const day = "2026-12-11";
+
+    const earlier = await createSlot(program.id, at("10:00"), at("11:00"));
+    const eligible = await createSlot(program.id, at("14:00", day), at("15:00", day));
+    await createSlot(program.id, at("16:00", day), at("17:00", day));
+    const partial = await createSlot(split.id, at("10:00", day), at("11:00", day));
+    const otherDay = await createSlot(split.id, at("10:00", "2026-12-12"), at("11:00", "2026-12-12"));
+    const occupied = await createSlot(privateProgram.id, at("10:00", day), at("11:00", day));
+    await createBooking(partial.id, { status: "CONFIRMED", guests: 2 });
+    await createBooking(occupied.id, { status: "CONFIRMED", guests: 1 });
+
+    const byGuests = await searchPrograms({ ...ALL_PROGRAMS, guests: 4 }, NOW);
+    expect(byGuests.organic).toHaveLength(2);
+    expect(byGuests.organic).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: program.id, nextSlot: { ...slotView(earlier), spotsLeft: 4 } }),
+      expect.objectContaining({ id: split.id, nextSlot: { ...slotView(otherDay), spotsLeft: 4 } }),
+    ]));
+
+    const byDate = await searchPrograms({ ...ALL_PROGRAMS, date: day }, NOW);
+    expect(byDate.organic).toHaveLength(2);
+    expect(byDate.organic).toContainEqual(expect.objectContaining({
+      id: split.id, nextSlot: { ...slotView(partial), spotsLeft: 2 },
+    }));
+
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: day, guests: 4 }, NOW)).resolves.toMatchObject({
+      featured: [], organic: [{ id: program.id, nextSlot: { ...slotView(eligible), spotsLeft: 4 } }],
+    });
+    const unfiltered = await searchPrograms({ ...ALL_PROGRAMS, date: undefined, guests: undefined }, NOW);
+    expect(unfiltered).toEqual(await searchPrograms(ALL_PROGRAMS, NOW));
+    expect(unfiltered.organic).toContainEqual(expect.objectContaining({ id: privateProgram.id, nextSlot: null }));
+  });
+
+  it("returns no matches for a valid day whose slots have already started", async () => {
+    const host = await createHost();
+    const program = await createProgram(host.id);
+    const day = "2026-12-09";
+    await createSlot(program.id, at("10:00", day), at("11:00", day));
+
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: day }, NOW)).resolves.toEqual({ featured: [], organic: [] });
+  });
+
+  it.each([
+    { date: "" }, { date: "2026-2-03" }, { date: "2026-02-30" }, { guests: 0 }, { guests: -1 }, { guests: 1.5 },
+  ])("rejects invalid search filters %j", async (filter) => {
+    const result = searchPrograms({ ...ALL_PROGRAMS, ...filter }, NOW);
+    await expect(result).rejects.toBeInstanceOf(BookingError);
+    await expect(result).rejects.toMatchObject({
+      code: "INVALID_INPUT", message: expect.any(String),
+    });
+  });
+
   it("maps the complete public views, shares sorted availability and increments each detail view atomically", async () => {
     const host = await createHost({ name: "Milena" });
     const program = await createProgram(host.id, { title: "Market walk" });
@@ -153,7 +306,11 @@ describe("public program queries", () => {
     };
     const detail: ProgramDetailView = {
       ...card,
-      host: { ...card.host, bio: "Local guide", languages: ["en", "sr", "hu"], isFounder: true, licensedGuide: true, verifiedSince: 2010 },
+      host: {
+        ...card.host,
+        bio: "Local guide", languages: ["en", "sr", "hu"], isFounder: true, licensedGuide: true, verifiedSince: 2010,
+        ...EMPTY_HOST_PROFILE, photos: [photoUrl],
+      },
       description: "A test program.",
       meetingPoint: "Liberty Square",
       stops: [
@@ -233,7 +390,10 @@ describe("getHostDashboard", () => {
       ].sort((a, b) => a.booking.id.localeCompare(b.booking.id)),
     ];
     const expected: HostDashboardView = {
-      host: { id: host.id, name: "Milena", photoUrl, email: host.email, plan: "STANDARD", isFounder: false, licensedGuide: true },
+      host: {
+        id: host.id, name: "Milena", photoUrl, email: host.email, plan: "STANDARD", isFounder: false, licensedGuide: true,
+        ...EMPTY_HOST_PROFILE, photos: [photoUrl],
+      },
       subscription: { plan: "STANDARD", active: true, monthlyPrice: 5, currentPeriodEndsAt: currentEnd.toISOString(), isFounder: false },
       limits: { programs: { used: 1, max: 3 }, locations: { used: 2, max: 1 } },
       requests: [{

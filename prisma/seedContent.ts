@@ -4,14 +4,13 @@
 import type { Plan } from "../src/lib/domain/plans";
 import type { Tag } from "../src/lib/domain/tags";
 
-export type LocationSlug = "novi-sad" | "fruska-gora-villages";
+type LocationSlug = "novi-sad" | "fruska-gora-villages";
 
 export const LOCATIONS = [
   { slug: "novi-sad", name: "Novi Sad", kind: "CITY" },
   { slug: "fruska-gora-villages", name: "Fruška Gora villages", kind: "REGION" },
 ] as const;
 
-/** Verified OSM coordinates, reused by the program stops. */
 const PLACES = {
   libertySquare: { name: "Liberty Square (Trg slobode)", lat: 45.25552, lng: 19.8458 },
   dunavska: { name: "Dunavska Street", lat: 45.25653, lng: 19.84923 },
@@ -19,7 +18,6 @@ const PLACES = {
   lazeTeleckog: { name: "Laze Telečkog Street", lat: 45.25662, lng: 19.84564 },
   synagogue: { name: "Novi Sad Synagogue", lat: 45.25306, lng: 19.8408 },
   futogMarket: { name: "Futog Market (Futoška pijaca)", lat: 45.25289, lng: 19.83711 },
-  danubePark: { name: "Danube Park", lat: 45.2552, lng: 19.85106 },
   strand: { name: "Štrand beach", lat: 45.23631, lng: 19.84654 },
   chineseQuarter: { name: "Chinese Quarter (Kineska četvrt)", lat: 45.23711, lng: 19.84255 },
   danubeQuay: { name: "Danube quay (Kej žrtava racije)", lat: 45.25187, lng: 19.85559 },
@@ -62,7 +60,7 @@ export type ProgramContent = {
   days: number[];
 };
 
-export type HostContent = {
+type HostContent = {
   key: string;
   email: string;
   name: string;
@@ -446,9 +444,9 @@ export const HOSTS: HostContent[] = [
   },
 ];
 
-export type ReviewContent = { rating: number; text: string };
+type ReviewContent = { rating: number; text: string };
 
-export type BookingContent = {
+type BookingContent = {
   /** Unique per seeded booking: re-runs find the booking by this e-mail and keep its token. */
   touristEmail: string;
   touristName: string;

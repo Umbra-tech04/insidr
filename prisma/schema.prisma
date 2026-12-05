@@ -27,6 +27,8 @@ model Host {
   name          String
   phone         String?
   bio           String               @default("")
+  tagline       String               @default("")
+  answers       String               @default("[]")
   languages     String               @default("") // comma-separated, e.g. "en,sr,hu"
   photoUrl      String?
   bufferMinutes Int                  @default(30)
@@ -39,6 +41,17 @@ model Host {
   programs      Program[]
   verifications Verification[]
   sessions      Session[]
+  photos        HostPhoto[]
+}
+
+model HostPhoto {
+  id     String @id @default(cuid())
+  hostId String
+  url    String
+  order  Int
+  host   Host   @relation(fields: [hostId], references: [id], onDelete: Cascade)
+
+  @@index([hostId, order])
 }
 
 model HostLocation {

@@ -4,7 +4,9 @@ import { effectiveStatus, type BookingStatus } from "@/lib/domain/bookingStatus"
 import { canConfirm, type GroupType } from "@/lib/domain/capacity";
 import { PLAN_LIMITS, type Plan } from "@/lib/domain/plans";
 import { isActive, monthlyPrice, type Period } from "@/lib/domain/pricing";
+import { buildProfile, hostPhotos, parseStoredAnswers } from "@/lib/domain/profile";
 import { rankPrograms } from "@/lib/domain/ranking";
+import { matchesSlotFilter, slotFilterError, type SlotFilter } from "@/lib/domain/searchFilter";
 import { isBookable, type Interval } from "@/lib/domain/slots";
 import { isTag } from "@/lib/domain/tags";
 import type {
@@ -126,9 +128,13 @@ function programCard(program: PublicProgram, slots: SlotView[], reviews: ReviewV
 }
 
 export async function searchPrograms(
-  f: { kind: "CITY" | "REGION" | "BOTH"; locationSlug?: string; tags: Tag[] },
+  f: { kind: "CITY" | "REGION" | "BOTH"; locationSlug?: string; tags: Tag[] } & SlotFilter,
   now: Date = new Date(),
 ): Promise<{ featured: ProgramCardView[]; organic: ProgramCardView[] }> {
+  const error = slotFilterError(f);
+  if (error !== null) throw new BookingError("INVALID_INPUT", error);
+  const hasSlotFilter = f.date !== undefined || f.guests !== undefined;
+
   return prisma.$transaction(async (tx) => {
     const programs = await tx.program.findMany({
       where: { location: { kind: f.kind === "BOTH" ? undefined : f.kind, slug: f.locationSlug } },
@@ -136,10 +142,15 @@ export async function searchPrograms(
       include: publicProgramInclude(now),
     });
     const active = programs.filter(({ host }) => isActive(subscriptionPeriods(host.subscriptions), now));
-    const reviews = await touristReviewsByProgram(tx, active.map(({ id }) => id));
+    const qualifying = active.flatMap((program) => {
+      const available = availableSlotViews(program, now);
+      const slots = hasSlotFilter ? available.filter((slot) => matchesSlotFilter(slot, f)) : available;
+      return hasSlotFilter && slots.length === 0 ? [] : [{ program, slots }];
+    });
+    const reviews = await touristReviewsByProgram(tx, qualifying.map(({ program }) => program.id));
     const cards = new Map<string, ProgramCardView>();
-    const candidates = active.map((program) => {
-      const card = programCard(program, availableSlotViews(program, now), reviews.get(program.id) ?? []);
+    const candidates = qualifying.map(({ program, slots }) => {
+      const card = programCard(program, slots, reviews.get(program.id) ?? []);
       cards.set(card.id, card);
       return {
         id: card.id,
@@ -163,9 +174,17 @@ export async function searchPrograms(
 
 export async function getProgram(id: string, now: Date = new Date()): Promise<ProgramDetailView | null> {
   return prisma.$transaction(async (tx) => {
+    const include = publicProgramInclude(now);
     const program = await tx.program.findUnique({
       where: { id },
-      include: { ...publicProgramInclude(now), stops: { orderBy: [{ order: "asc" }, { id: "asc" }] } },
+      include: {
+        ...include,
+        host: { include: {
+          ...include.host.include,
+          photos: { orderBy: { order: "asc" }, select: { url: true } },
+        } },
+        stops: { orderBy: [{ order: "asc" }, { id: "asc" }] },
+      },
     });
     if (!program || !isActive(subscriptionPeriods(program.host.subscriptions), now)) return null;
 
@@ -183,6 +202,9 @@ export async function getProgram(id: string, now: Date = new Date()): Promise<Pr
         isFounder: program.host.isFounder,
         licensedGuide: card.badges.licensedGuide,
         verifiedSince: card.badges.verifiedSince,
+        tagline: program.host.tagline,
+        profile: buildProfile(parseStoredAnswers(program.host.answers)),
+        photos: hostPhotos(program.host.photos, program.host.photoUrl),
       },
       description: program.description,
       meetingPoint: program.meetingPoint,
@@ -273,6 +295,9 @@ export async function getHostDashboard(hostId: string, now: Date = new Date()): 
         id: true,
         name: true,
         photoUrl: true,
+        tagline: true,
+        answers: true,
+        photos: { orderBy: { order: "asc" }, select: { url: true } },
         email: true,
         plan: true,
         isFounder: true,
@@ -306,7 +331,12 @@ export async function getHostDashboard(hostId: string, now: Date = new Date()): 
     }
 
     return {
-      host: { id, name, photoUrl, email, plan, isFounder, licensedGuide },
+      host: {
+        id, name, photoUrl, email, plan, isFounder, licensedGuide,
+        tagline: host.tagline,
+        profile: buildProfile(parseStoredAnswers(host.answers)),
+        photos: hostPhotos(host.photos, photoUrl),
+      },
       subscription: {
         plan,
         active: isActive(periods, now),

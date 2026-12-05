@@ -17,7 +17,7 @@ import {
   TX_OPTIONS,
   when,
   type LoadedBooking,
-  type LoadedProgram as Program,
+  type LoadedProgram,
   type Tx,
 } from "./bookingCore";
 import { sendMail } from "./mail";
@@ -32,7 +32,7 @@ export type HostAction =
   | { kind: "COUNTER"; slotId?: string; priceEur?: number; reply?: string };
 
 /** A private slot allows one agreement: decline every other pending request for it, with a mail each. */
-async function declineOthersOnPrivateSlot(tx: Tx, program: Program, slotId: string, keepId: string) {
+async function declineOthersOnPrivateSlot(tx: Tx, program: LoadedProgram, slotId: string, keepId: string) {
   if (program.groupType !== "PRIVATE") return;
   const others = await tx.booking.findMany({
     where: { slotId, id: { not: keepId }, status: { in: PENDING } },
@@ -50,12 +50,11 @@ async function declineOthersOnPrivateSlot(tx: Tx, program: Program, slotId: stri
 }
 
 async function confirm(tx: Tx, b: LoadedBooking, slotId: string, finalPriceEur: number) {
-  const program = b.slot.program;
   await tx.booking.update({
     where: { id: b.id },
     data: { status: "CONFIRMED", slotId, finalPriceEur, counterSlotId: null },
   });
-  await declineOthersOnPrivateSlot(tx, program, slotId, b.id);
+  await declineOthersOnPrivateSlot(tx, b.slot.program, slotId, b.id);
 }
 
 export async function hostRespond(

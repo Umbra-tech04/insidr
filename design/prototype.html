@@ -41,6 +41,8 @@ body[data-pal=red]{--bg:#0D0808;--fg:#F7F1EC;--on:#140A0A;--mute:#B3A39E;--soft:
 body.light[data-pal=red]{--bg:#EDCDC2;--fg:#2A0B0B;--on:#FFF4EE;--mute:#6E4640;--soft:#47201C;--glass:rgba(42,11,11,.06);--glass2:rgba(42,11,11,.12);--edge:rgba(42,11,11,.18);--line:rgba(42,11,11,.3);--strong:rgba(42,11,11,.6);--panel:#F7E4DC;--card:#FFF6F1;--amber:#D21F2B;--ember:#A8121E;--acc:#B3121E;--onacc:#FFFFFF;--lime:#1D6B3A;--bad:#7A0A14;--topbg:rgba(237,205,194,.94);--dockbg:rgba(247,228,220,.96);--ga:rgba(229,37,47,.4);--gb:rgba(255,170,120,.6)}
 body[data-pal=forest]{--bg:#061A14;--fg:#EEF5EF;--on:#062018;--mute:#9DB8AB;--soft:#CFE2D7;--panel:#0B2620;--card:#10342B;--amber:#3FA9FF;--ember:#1F6FE0;--acc:#6CC0FF;--onacc:#04121F;--lime:#7EE7B0;--bad:#FF8A7A;--topbg:rgba(6,26,20,.6);--dockbg:rgba(11,38,32,.88);--ga:rgba(20,140,100,.55);--gb:rgba(30,100,220,.5)}
 body.light[data-pal=forest]{--bg:#BFDCCB;--fg:#082A20;--on:#F1FAF5;--mute:#456B5B;--soft:#1D4033;--glass:rgba(8,42,32,.06);--glass2:rgba(8,42,32,.12);--edge:rgba(8,42,32,.18);--line:rgba(8,42,32,.3);--strong:rgba(8,42,32,.6);--panel:#DCEEE4;--card:#F3FAF2;--amber:#1F6FE0;--ember:#1553B0;--acc:#1553B0;--onacc:#FFFFFF;--lime:#0E6B45;--bad:#B3261E;--topbg:rgba(191,220,203,.94);--dockbg:rgba(220,238,228,.96);--ga:rgba(31,111,224,.35);--gb:rgba(20,150,100,.45)}
+body[data-pal=meadow]{--bg:#0C2114;--fg:#F3F6E8;--on:#0C2114;--mute:#A5BBA0;--soft:#D5E3CC;--panel:#12301D;--card:#193F27;--amber:#F6C945;--ember:#E59A2F;--acc:#C2E66E;--onacc:#16210A;--lime:#9BE28A;--bad:#FF9B85;--topbg:rgba(12,33,20,.6);--dockbg:rgba(18,48,29,.88);--ga:rgba(120,190,70,.5);--gb:rgba(246,201,69,.35);--s1:22%;--s2:50%;--s3:45%}
+body.light[data-pal=meadow]{--bg:#D9E8BF;--fg:#11261A;--on:#FBFDF2;--mute:#4E6650;--soft:#26402E;--glass:rgba(17,38,26,.06);--glass2:rgba(17,38,26,.12);--edge:rgba(17,38,26,.18);--line:rgba(17,38,26,.3);--strong:rgba(17,38,26,.6);--panel:#ECF4DA;--card:#FCFCEE;--amber:#F6C945;--ember:#E59A2F;--acc:#1E6B38;--onacc:#16210A;--lime:#1E6B38;--bad:#B3261E;--topbg:rgba(217,232,191,.94);--dockbg:rgba(236,244,218,.96);--ga:rgba(120,190,70,.45);--gb:rgba(246,201,69,.4);--s1:12%;--s2:40%;--s3:86%}
 body[data-pal=sunset]{--bg:#0A1A2B;--fg:#FBF3E4;--on:#0A1A2B;--mute:#9FB3C8;--soft:#D9E2EC;--panel:#102438;--card:#17304A;--amber:#FF7A45;--ember:#F2495C;--acc:#FFB37A;--onacc:#1A0E05;--lime:#7FE0C3;--bad:#FF8FA3;--topbg:rgba(10,26,43,.6);--dockbg:rgba(16,36,56,.88);--ga:rgba(255,122,69,.5);--gb:rgba(40,120,200,.45)}
 body.light[data-pal=sunset]{--bg:#F1E3CC;--fg:#10263B;--on:#FFF8EC;--mute:#5B6B7A;--soft:#2A4158;--glass:rgba(16,38,59,.06);--glass2:rgba(16,38,59,.12);--edge:rgba(16,38,59,.18);--line:rgba(16,38,59,.3);--strong:rgba(16,38,59,.6);--panel:#FAF1E0;--card:#FFF9EE;--amber:#FF7A45;--ember:#F2495C;--acc:#0E6BA8;--onacc:#1A0E05;--lime:#0E7C66;--bad:#B3261E;--topbg:rgba(241,227,204,.94);--dockbg:rgba(250,241,224,.96);--ga:rgba(255,122,69,.45);--gb:rgba(14,107,168,.35)}
 body[data-pal=plum]{--bg:#120C1A;--fg:#F4EFF6;--on:#150D1E;--mute:#B1A5BD;--soft:#DDD3E6;--panel:#1B1326;--card:#271B36;--amber:#F2C230;--ember:#E08A1E;--acc:#F2C230;--onacc:#1A1206;--lime:#C9F26B;--bad:#FF8A7A;--topbg:rgba(18,12,26,.6);--dockbg:rgba(27,19,38,.88);--ga:rgba(124,58,180,.55);--gb:rgba(200,50,120,.4)}
@@ -94,7 +96,7 @@ body.light .stage{box-shadow:0 0 0 1px var(--line)}
 .scene i{position:absolute;inset:-4%;background-size:cover;background-position:center 45%;opacity:0;transition:opacity .9s ease}
 .scene i.on{opacity:1;animation:pan 28s ease-in-out infinite alternate}
 @keyframes pan{to{scale:1.07;translate:-1.5% -1%}}
-.scene::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 30%,transparent) 0%,color-mix(in srgb,var(--bg) 58%,transparent) 48%,var(--bg) 100%)}
+.scene::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,color-mix(in srgb,var(--bg) var(--s3,45%),transparent) 0%,transparent 66%),linear-gradient(180deg,color-mix(in srgb,var(--bg) var(--s1,30%),transparent) 0%,color-mix(in srgb,var(--bg) var(--s2,58%),transparent) 48%,var(--bg) 100%)}
 .credit{position:absolute;right:max(16px,4vw);bottom:6px;margin:0;font-size:11px;color:var(--mute)}
 .hero .shout,.hero .lede{text-shadow:0 1px 18px color-mix(in srgb,var(--bg) 70%,transparent)}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
@@ -431,7 +433,7 @@ body.light.hostmode::before,body.light.hostmode::after{opacity:0}
 <body>
 <header class="top">
   <a class="mark" href="#/" aria-label="insidrs, home">insidrs</a>
-  <div class="topr"><div class="pal" role="group" aria-label="Colour palette"><button data-act="pal" data-v="sunset" style="--a:#0A1A2B;--b:#FF7A45" aria-pressed="false" aria-label="sunset palette" title="sunset"></button><button data-act="pal" data-v="ember" style="--a:#09090B;--b:#FFB627" aria-pressed="false" aria-label="ember palette" title="ember"></button><button data-act="pal" data-v="wine" style="--a:#0B1022;--b:#C81E4A" aria-pressed="false" aria-label="wine palette" title="wine"></button><button data-act="pal" data-v="red" style="--a:#0D0808;--b:#E5252F" aria-pressed="false" aria-label="red palette" title="red"></button><button data-act="pal" data-v="forest" style="--a:#061A14;--b:#3FA9FF" aria-pressed="false" aria-label="forest palette" title="forest"></button><button data-act="pal" data-v="plum" style="--a:#120C1A;--b:#F2C230" aria-pressed="false" aria-label="plum palette" title="plum"></button></div><div class="mode" role="group" aria-label="Colours"><button data-act="mode" data-v="light" aria-pressed="false">Light</button><button data-act="mode" data-v="dark" aria-pressed="true">Dark</button></div>
+  <div class="topr"><div class="pal" role="group" aria-label="Colour palette"><button data-act="pal" data-v="meadow" style="--a:#0C2114;--b:#F6C945" aria-pressed="false" aria-label="meadow palette" title="meadow"></button><button data-act="pal" data-v="sunset" style="--a:#0A1A2B;--b:#FF7A45" aria-pressed="false" aria-label="sunset palette" title="sunset"></button><button data-act="pal" data-v="ember" style="--a:#09090B;--b:#FFB627" aria-pressed="false" aria-label="ember palette" title="ember"></button><button data-act="pal" data-v="wine" style="--a:#0B1022;--b:#C81E4A" aria-pressed="false" aria-label="wine palette" title="wine"></button><button data-act="pal" data-v="red" style="--a:#0D0808;--b:#E5252F" aria-pressed="false" aria-label="red palette" title="red"></button><button data-act="pal" data-v="forest" style="--a:#061A14;--b:#3FA9FF" aria-pressed="false" aria-label="forest palette" title="forest"></button><button data-act="pal" data-v="plum" style="--a:#120C1A;--b:#F2C230" aria-pressed="false" aria-label="plum palette" title="plum"></button></div><div class="mode" role="group" aria-label="Colours"><button data-act="mode" data-v="light" aria-pressed="false">Light</button><button data-act="mode" data-v="dark" aria-pressed="true">Dark</button></div>
   <div class="seg glass" id="roles" role="group" aria-label="Who are you">
     <i class="thumb"></i>
     <button data-act="role" data-v="visit" aria-pressed="true">I'm visiting</button>
@@ -809,7 +811,7 @@ function setTheme(light){
   document.body.classList.toggle('light', light); store.set('insidrs-theme', light ? 'light' : 'dark');
   document.querySelectorAll('.mode button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'light') === light));
 }
-const PALS = {sunset:'Sunset over the Danube', ember:'Ember and night', wine:'Wine red and midnight blue', red:'Red', forest:'Dark green and blue', plum:'Plum and mustard'};
+const PALS = {meadow:'Meadow and sunflower', sunset:'Sunset over the Danube', ember:'Ember and night', wine:'Wine red and midnight blue', red:'Red', forest:'Dark green and blue', plum:'Plum and mustard'};
 function setPal(p){
   if (!PALS[p]) p = 'ember';
   if (p === 'ember') delete document.body.dataset.pal; else document.body.dataset.pal = p;
@@ -965,6 +967,7 @@ function route(){
   const q = new URLSearchParams(location.search);
   if (q.get('theme')) setTheme(q.get('theme') === 'light');
   if (q.get('pal')) setPal(q.get('pal'));
+  if (!h && !host && q.get('r')) setRegion(q.get('r'));
   if (!h && !host && q.get('cal')) openCal(true);
   if (!h && !host && q.get('where')) suggest('');
   if (!h && !host && (q.get('date') || q.get('n'))) { S.date = q.get('date') || ''; S.day = S.date ? dayLabel(S.date) : ANY; S.people = +q.get('n') || S.people; $('#day').textContent = S.day; $('#sp').textContent = S.people; applyFilter(); }

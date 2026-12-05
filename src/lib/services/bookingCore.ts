@@ -1,5 +1,4 @@
 // Shared helpers for the booking services (bookings.ts, bookingRequest.ts, touristBooking.ts).
-// Every write runs in prisma.$transaction (see AGENTS.md "Database rule").
 import type { Prisma } from "@/generated/prisma/client";
 import { effectiveStatus, type BookingStatus } from "@/lib/domain/bookingStatus";
 import { canConfirm, type GroupType } from "@/lib/domain/capacity";
