@@ -83,6 +83,11 @@ describe("monthlyPrice", () => {
     expect(monthlyPrice(periods, "STANDARD", true, signupAt, day(151))).toBe(5);
   });
 
+  it("ignores periods that have not started yet", () => {
+    const periods = [period(90, 120, { isFounder: true }), period(151, 181, { isFounder: true })];
+    expect(monthlyPrice(periods, "STANDARD", true, signupAt, day(150))).toBe(3);
+  });
+
   it("ignores period order and does not mutate the input", () => {
     const periods = Object.freeze([period(151, 181), period(90, 120)]) as Period[];
     expect(monthlyPrice(periods, "STANDARD", true, signupAt, day(185))).toBe(5);

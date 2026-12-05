@@ -36,7 +36,10 @@ export function monthlyPrice(
 }
 
 function hasLongGap(periods: Period[], now: Date): boolean {
-  const sorted = [...periods].sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
+  // Only periods that have started by `now` count: a future period must not change today's price.
+  const sorted = periods
+    .filter((p) => p.startsAt.getTime() <= now.getTime())
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
   const graceMs = GRACE_DAYS * DAY_MS;
   let coveredUntil: number | null = null;
   for (const p of sorted) {
