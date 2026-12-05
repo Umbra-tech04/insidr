@@ -102,8 +102,9 @@ Foglalás állapotai: `EMAIL_PENDING → REQUESTED → (COUNTER_OFFERED) → CON
 Csoporttípus: `PRIVATE` (egy időpontra egy megállapodás) / `OPEN` (`spotsLeft` hely maradt). Ár: `PER_PERSON` / `PER_GROUP`.
 Csomagok: Standard 5 € (1 helyszín, 3 túra), Pro 9 € (3 helyszín, korlátlan túra, „Featured” hely); alapító: −2 €, az első 90 nap ingyen.
 
-**Ami a backendben MÉG NINCS meg** (ne várj rá, a feladatlistád megmondja, mit csinálj helyette):
-belépés/munkamenet (`loginHost`, `requireHost`), `registerHost`, `createProgram` + megállók, `addSlot`, `submitVerification` / `decideVerification` / `listPendingVerifications`, `simulatePayment`, `adminLogin`, a házigazda bővebb profilmezői (nyitómondat, kérdés-válaszok, több fotó) és azok mentése, keresés napra és létszámra, megtekintés-számláló növelése.
+**Backend-állapot (2026-12-05 14:45, az `origin/main` beolvasztva):** megjött a belépés és az admin (`services/auth`), a regisztráció (`services/hosts`), a túra és az időpont (`services/programs`), a fizetés-szimuláció (`services/subscription`) és az igazolás (`services/verification`). A README „Backend szolgáltatások oldalanként” táblája a pontos lista.
+
+**Ami még mindig nincs meg:** a házigazda bővebb profilmezői (nyitómondat, kérdés-válaszok, több fotó) és azok mentése, bio/nyelvek megadása regisztrációkor, fotók a seedben, keresés napra és létszámra, számláló nélküli program-olvasás (a `getProgram` minden hívásnál növeli a megtekintést), válaszhatáridő (`expiresAt`) és a `priceMode`/`groupType` a házigazda nézeteiben, helyszínlista-szolgáltatás.
 
 ## 4. Demó-adatok
 

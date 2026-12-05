@@ -82,15 +82,15 @@ Az FR1 és FR2 minden „Jelents” pontjánál ezt futtatom végig az adott ág
 4. Múltbeli időpont, lejárt előfizetésű házigazda → nem jelenik meg, nem foglalható.
 5. Rossz fájl az igazolásnál → elutasítva, még a backend hívása előtt.
 
-## F. Amit a backendes kollégáktól kérünk (a varratok cseréjéhez)
+## F. Amit a backendes kollégáktól még kérünk (2026-12-05 14:45-i állapot)
+
+Megjött és bekötés alatt van: belépés, admin, regisztráció, `createProgram`, `addSlot`, `simulatePayment`, igazolás.
 
 | Kell | Miért | Hol várja a frontend |
 |---|---|---|
-| `loginHost` / munkamenet (`services/auth.ts`) | most ideiglenes belépés van | `src/lib/ui/session.ts` |
-| `addSlot`, `createProgram` (megállókkal) | időpont és túra mentése | `src/lib/ui/pending.ts` |
-| `registerHost`, `simulatePayment`, `submitVerification`, admin-függvények | regisztráció, előfizetés, igazolás, admin | `src/lib/ui/pending.ts`, `/admin` |
-| profilmezők a `Host`-on (nyitómondat, 3 válasz, több fotó) + mentés + megjelenés a `ProgramDetailView.host`-ban | részletes bemutatkozás | `saveHostProfile`, a házigazda oldala |
-| keresés napra és létszámra | most programonként külön lekérdezés megy | `src/lib/ui/guides.ts` |
-| `HostProgramView`-ba `priceMode`, `groupType`, `maxGuests` | a kérésnél a fizetendő összeg és a privát/nyitott jelzés | Requests |
-| megtekintés-számláló növelése | a „views” most nem nő | a házigazda oldala |
+| **fotók a seedben** (`Host.photoUrl`) | a dizájn a nagy arcképekre épül, most mindenhol kezdőbetű van | kereső, házigazda oldala |
+| profilmezők a `Host`-on (nyitómondat, 3 válasz, több fotó) + mentés + megjelenés a `ProgramDetailView.host`-ban; bio és nyelvek a `registerHost`-ban | részletes bemutatkozás – „a házigazda a termék” | `saveHostProfile` (`src/lib/ui/pending.ts`), a házigazda oldala |
+| keresés napra és létszámra, vagy számláló nélküli program-olvasás | most programonként külön `getProgram` megy, és mindegyik növeli a megtekintést | `src/lib/ui/guides.ts` |
+| `HostProgramView`-ba `priceMode`, `groupType`, `maxGuests`; a kérésekhez válaszhatáridő (`expiresAt`) | a kérésnél a fizetendő összeg, a privát/nyitott jelzés és az „Answer within 5 h” | Requests |
 | lezárt foglalások a házigazda nézetében | a házigazda is értékelhesse a vendéget | Agreed tours |
+| helyszínlista-szolgáltatás | a regisztráció most közvetlenül olvassa a `Location` táblát | `src/lib/ui/hostData.ts` |
