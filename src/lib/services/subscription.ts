@@ -28,7 +28,8 @@ export async function simulatePayment(hostId: string, plan: Plan, now = new Date
         plan,
         startsAt,
         endsAt: new Date(startsAt.getTime() + PERIOD_DAYS * DAY_MS),
-        pricePaid: monthlyPrice(periods, plan, host.isFounder, host.createdAt, now),
+        // Priced at its own start: a payment during the founder trial buys the first post-trial month.
+        pricePaid: monthlyPrice(periods, plan, host.isFounder, host.createdAt, startsAt),
         isFounder: host.isFounder,
       },
     });

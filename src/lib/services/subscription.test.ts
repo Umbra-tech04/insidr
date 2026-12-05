@@ -78,12 +78,32 @@ describe("simulatePayment", () => {
     ]);
   });
 
-  it("charges zero during a founder's trial", async () => {
+  it("prices a payment made during the founder trial as the first post-trial month", async () => {
     const host = await seedFounder(60);
+    const trial = await latestPeriod(host.id);
 
     await simulatePayment(host.id, "STANDARD", NOW);
 
-    expect(await latestPeriod(host.id)).toMatchObject({ pricePaid: 0, isFounder: true });
+    expect(await latestPeriod(host.id)).toMatchObject({
+      startsAt: trial.endsAt,
+      pricePaid: 3,
+      isFounder: true,
+    });
+  });
+
+  it("never yields a second free period: repeat founder payments queue at the founder price", async () => {
+    const host = await seedFounder(60);
+    const trial = await latestPeriod(host.id);
+
+    await simulatePayment(host.id, "STANDARD", NOW);
+    await simulatePayment(host.id, "STANDARD", NOW);
+
+    const periods = await prisma.subscriptionPeriod.findMany({
+      where: { hostId: host.id },
+      orderBy: { startsAt: "asc" },
+    });
+    expect(periods.map((p) => p.pricePaid)).toEqual([0, 3, 3]);
+    expect(periods[2].startsAt).toEqual(new Date(trial.endsAt.getTime() + 30 * DAY_MS));
   });
 
   it("charges the retained founder Standard price after the trial within grace", async () => {
@@ -92,6 +112,14 @@ describe("simulatePayment", () => {
     await simulatePayment(host.id, "STANDARD", NOW);
 
     expect(await latestPeriod(host.id)).toMatchObject({ pricePaid: 3, isFounder: true });
+  });
+
+  it("charges the list price once a founder's gap exceeds the grace period", async () => {
+    const host = await seedFounder(130);
+
+    await simulatePayment(host.id, "STANDARD", NOW);
+
+    expect(await latestPeriod(host.id)).toMatchObject({ startsAt: NOW, pricePaid: 5 });
   });
 
   it("reports NOT_FOUND for an unknown host", async () => {
