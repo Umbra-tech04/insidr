@@ -1,0 +1,118 @@
+{
+  "title": "insidRS – speaker notes (6 minutes)",
+  "intro": "About 5:05 of talking, the rest is spare. The GIFs play on their own; talk over them. Bold = say it with emphasis.",
+  "parts": [
+    {
+      "slide": 1,
+      "heading": "1. Title",
+      "time": "0:10",
+      "text": [
+        "Hi, we're insidRS. When you travel, finding information is easy. Finding the right person is hard. We let travellers **knock on a local's door**."
+      ]
+    },
+    {
+      "slide": 2,
+      "heading": "2. Travellers want a person. Locals can't find guests.",
+      "time": "0:30",
+      "text": [
+        "58% of solo travellers want to meet new people, and 37% already use AI to find local experiences. They don't lack information. They lack **someone who fits them and whom they can trust**.",
+        "On the other side, locals who know their city can't find guests. Platforms take **20 to 32 percent** of every booking. We take zero."
+      ]
+    },
+    {
+      "slide": 3,
+      "heading": "3. From search to agreement",
+      "time": "0:15",
+      "text": [
+        "The journey on both sides: the traveller searches without signing up, picks a person and sends a request. The host accepts, counters or declines. At the **agreement**, the meeting point and phone number unlock. Here it is in the product."
+      ]
+    },
+    {
+      "slide": 4,
+      "heading": "4. Find a local, ask",
+      "time": "0:25",
+      "text": [
+        "Tom picks **where, when and how many**, and only locals who are free then show up. He picks **Stevan**, a third-generation winemaker with a verified badge. The page is about the person: his answers, photos, reviews.",
+        "To ask, Tom needs **no account**: a name, an email and a short note. The exact meeting point stays hidden until they agree."
+      ]
+    },
+    {
+      "slide": 5,
+      "heading": "5. Find my family's village",
+      "time": "0:15",
+      "text": [
+        "Our second door: **family village**. Lena's grandfather came from Beočin. She names the village and her languages and gets **locals nearby who speak them**. She asks Ivana and writes what she knows; the story arrives with the request."
+      ]
+    },
+    {
+      "slide": 6,
+      "heading": "6. The host's side",
+      "time": "0:20",
+      "text": [
+        "This is Eva's side. **Requests** come with the guest's story and languages; she replies with a personal offer and a price. **Agreed tours** show the meeting point, the guest's contact and the cash total. In **My times** she sets when she is free, and **My page** is her own words. No product listings, no commission."
+      ]
+    },
+    {
+      "slide": 7,
+      "heading": "7. Under the hood",
+      "time": "0:20",
+      "text": [
+        "It runs on **Next.js, Prisma and SQLite**. Every write is a transaction, the group size is re-checked at booking, and **525 automated tests** pass. Contact details never reach the browser before the agreement. Next comes **escrow payment**."
+      ]
+    },
+    {
+      "slide": 8,
+      "heading": "8. Gemini checks, a person decides",
+      "time": "0:20",
+      "text": [
+        "How a host earns the **verified local** badge. The host uploads a proof of residence. **Gemini** reads it and returns the document type, city, year and how sure it is.",
+        "At **80% or more, with a matching city**, it is approved automatically. Otherwise it lands in this admin queue, pre-filled, and **a person decides**. The file is deleted right after. On the free tier we only send made-up test documents."
+      ]
+    },
+    {
+      "slide": 9,
+      "heading": "9. One card, one person, not a product",
+      "time": "0:30",
+      "text": [
+        "Big platforms sell tour products and take up to a third. On insidRS **one card is one person** who tailors the day, and the local keeps everything the guest pays.",
+        "Trust comes from a **verified local badge**, contact only after agreement, reviews only after a real booking, and public meeting points. And as you saw, no catalogue can answer: who knows my grandmother's village and speaks Hungarian?"
+      ]
+    },
+    {
+      "slide": 10,
+      "heading": "10. Flat monthly fee, zero commission",
+      "time": "0:30",
+      "text": [
+        "Hosts pay a flat fee instead of commission: **5 euros** Standard, **9 euros** Pro. The first 50 founding hosts get three months free, then 3 euros.",
+        "Why 5? A 20% commission on one 40-euro tour is already 8 euros, so we're **cheaper from the first booking** a month."
+      ]
+    },
+    {
+      "slide": 11,
+      "heading": "11. Year one: about 17,000 euros",
+      "time": "0:30",
+      "text": [
+        "Year one costs about **17,000 euros**, mostly a part-time developer. Subscriptions bring about 3,800, the Serbian Innovation Fund mini grant covers up to 70%, about 12,000, and the rest is our own work.",
+        "Honestly, Novi Sad alone won't carry the company: **break-even is about 250 paying hosts**. That's why we grow."
+      ]
+    },
+    {
+      "slide": 12,
+      "heading": "12. Launch in Novi Sad, then grow",
+      "time": "0:30",
+      "text": [
+        "We launch in Novi Sad in spring, matching by hand. Hosts we recruit **in person**: students, wineries, bakeries, the guides' association. Travellers we reach **where they already are**: QR cards in hostels and hotels, the tourist office, the EXIT festival, diaspora groups.",
+        "Then Belgrade for Expo 2027, Subotica for the Hungarian heritage, and Budapest."
+      ]
+    },
+    {
+      "slide": 13,
+      "heading": "13. One metric: bookings per host",
+      "time": "0:30",
+      "text": [
+        "Our one metric: **completed bookings per paying host, per quarter**. Hosts pay a flat fee, so they stay only if guests come. A booking needs both sides: a traveller who found someone and trusted them. Quarterly, because tourism is seasonal. Our target is six per quarter.",
+        "**Thank you.** Happy to take questions."
+      ]
+    }
+  ]
+}

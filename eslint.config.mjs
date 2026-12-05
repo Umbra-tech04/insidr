@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Archived hackathon scripts, not part of the app.
+    "docs/hackathon/**",
   ]),
 ]);
 

@@ -1,0 +1,37 @@
+// Local demo fixture: Eva took part in Stevan's wine tour, which ended an hour ago, so she can review it.
+// Safe to run again: it reuses the booking it made before.
+import { randomBytes } from "node:crypto";
+import { prisma } from "../src/lib/db";
+
+const EMAIL = "eva.molnar@example.com";
+
+async function main() {
+  const token = await prisma.$transaction(async (tx) => {
+    const program = await tx.program.findFirstOrThrow({
+      where: { title: "Karlovci wine cellars and bermet", host: { name: "Stevan Radić" } },
+    });
+    const made = await tx.booking.findFirst({ where: { touristEmail: EMAIL, slot: { programId: program.id } } });
+    if (made) return made.token;
+    const endsAt = new Date(Date.now() - 60 * 60_000);
+    const slot = await tx.slot.create({
+      data: { programId: program.id, startsAt: new Date(endsAt.getTime() - program.durationMinutes * 60_000), endsAt },
+    });
+    const booking = await tx.booking.create({
+      data: {
+        token: randomBytes(32).toString("base64url"),
+        slotId: slot.id,
+        touristName: "Eva Molnár",
+        touristEmail: EMAIL,
+        guests: 2,
+        message: "Looking forward to the bermet.",
+        status: "CONFIRMED",
+        emailVerified: true,
+        finalPriceEur: program.priceMode === "PER_PERSON" ? program.priceEur * 2 : program.priceEur,
+      },
+    });
+    return booking.token;
+  });
+  console.log(`/b/${token}`);
+}
+
+main().finally(() => prisma.$disconnect());
