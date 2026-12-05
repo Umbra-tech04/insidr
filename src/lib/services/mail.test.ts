@@ -1,8 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/db";
-import { sendMail } from "./mail";
-
-type MailDb = NonNullable<Parameters<typeof sendMail>[4]>;
+import { sendMail, type MailDb } from "./mail";
 
 describe("sendMail", () => {
   it("stores the message as a DevMail row", async () => {
@@ -24,18 +22,6 @@ describe("sendMail", () => {
     expect(create).toHaveBeenCalledWith({
       data: { to: "guest@example.com", subject: "Your booking is confirmed", body: "Body text", link: "/b/abc" },
     });
-    expect(await prisma.devMail.count()).toBe(0);
-  });
-
-  // Note: with the better-sqlite3 adapter every query shares one connection, so this rollback
-  // test would also pass if sendMail ignored the client; the test above is the discriminating one.
-  it("sends nothing when the transaction it joined is rolled back", async () => {
-    await expect(
-      prisma.$transaction(async (tx) => {
-        await sendMail("guest@example.com", "Your booking is confirmed", "Body text", "/b/abc", tx);
-        throw new Error("rollback");
-      }),
-    ).rejects.toThrow("rollback");
     expect(await prisma.devMail.count()).toBe(0);
   });
 
