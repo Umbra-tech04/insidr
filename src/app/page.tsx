@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { GuideCard } from "@/components/tourist/GuideCard";
+import { Scene, type ScenePhoto } from "@/components/tourist/Scene";
 import { SearchBar } from "@/components/tourist/SearchBar";
 import { TAGS } from "@/lib/domain/tags";
 import { dayKey, dayLabel, tagLabel } from "@/lib/ui/format";
@@ -14,7 +15,11 @@ export const metadata: Metadata = { title: { absolute: "Explore · insidrs" } };
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
     <main className="overflow-x-clip pb-24">
-      <section className="relative isolate px-[max(16px,4vw)] pt-[clamp(28px,5vw,64px)]">
+      <section className="relative isolate px-[max(16px,4vw)] pt-[clamp(28px,5vw,64px)] pb-10">
+        {/* No DOM of its own, so the scene stays the hero's first child. */}
+        <Suspense>
+          <HeroScene searchParams={searchParams} />
+        </Suspense>
         <div
           aria-hidden="true"
           className="pointer-events-none absolute top-[-2vw] left-[-1.5vw] -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--amber)_50%,transparent),color-mix(in_srgb,var(--ember)_8%,transparent)_78%,transparent)] bg-clip-text font-display text-[15vw] leading-[0.8] tracking-[-0.04em] whitespace-nowrap text-transparent uppercase select-none [font-variation-settings:'wdth'_150,'wght'_900]"
@@ -22,8 +27,8 @@ export default function Home({ searchParams }: PageProps<"/">) {
           insidrs
         </div>
         <div className="grid max-w-[660px] gap-[18px] pt-[clamp(30px,6.5vw,104px)]">
-          <h1 className="display text-[clamp(38px,5.6vw,86px)] leading-[0.94] tracking-[-0.02em]">Knock on a local&apos;s door.</h1>
-          <p className="max-w-[44ch] text-lg text-soft">
+          <h1 className="display on-scene text-[clamp(38px,5.6vw,86px)] leading-[0.94] tracking-[-0.02em]">Knock on a local&apos;s door.</h1>
+          <p className="on-scene max-w-[44ch] text-lg text-soft">
             Bakers, students, winemakers, fishermen. People who live here and have time for you. Say where, when and how many of you.
           </p>
         </div>
@@ -33,6 +38,14 @@ export default function Home({ searchParams }: PageProps<"/">) {
       </Suspense>
     </main>
   );
+}
+
+// The chosen place's photo; Vojvodina when there is none.
+const PHOTOS: Record<string, ScenePhoto> = { "novi-sad": "novi-sad", "fruska-gora-villages": "fruska-gora" };
+
+async function HeroScene({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
+  const where = [(await searchParams).where].flat()[0] ?? "";
+  return <Scene photo={Object.hasOwn(PHOTOS, where) ? PHOTOS[where] : "vojvodina"} />;
 }
 
 const pad = "px-[max(16px,4vw)]";

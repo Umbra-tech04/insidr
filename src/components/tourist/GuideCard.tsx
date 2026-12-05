@@ -8,7 +8,7 @@ export function GuideCard({ g, href }: { g: Guide; href: string }) {
   return (
     <Link
       href={href}
-      className={`relative isolate block aspect-[3/4] overflow-hidden bg-card text-[#F6F3EE] shadow-[0_0_0_1px_var(--edge)] hover:shadow-[0_0_0_2px_var(--fg)] focus-visible:shadow-[0_0_0_2px_var(--fg)] ${
+      className={`relative isolate block aspect-[3/4] overflow-hidden bg-card text-[#F6F3EE] lift [&:not(:hover,:focus-visible)]:shadow-[0_0_0_1px_var(--edge)] ${
         badges.featured ? "sm:col-span-2 sm:aspect-auto sm:min-h-[330px]" : ""
       }`}
     >
