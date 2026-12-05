@@ -12,16 +12,19 @@ export function LanguagePicker({ selected = [] }: { selected?: string[] }) {
   const [codes, setCodes] = useState<LanguageCode[]>(() => [...new Set(selected.filter(isLanguageCode))]);
   const [adding, setAdding] = useState(false);
   const addButton = useRef<HTMLButtonElement>(null);
+  const wasAdding = useRef(false);
   const rest = (Object.keys(LANGUAGES) as LanguageCode[]).filter((c) => !codes.includes(c));
 
+  // Focus follows the step: into the list when it opens, back to "+ Add a language" when it closes.
   useEffect(() => {
     if (adding) document.getElementById("add-language")?.focus();
+    else if (wasAdding.current) addButton.current?.focus();
+    wasAdding.current = adding;
   }, [adding]);
 
   const add = (code: string) => {
     if (isLanguageCode(code)) setCodes((c) => [...c, code]);
     setAdding(false);
-    addButton.current?.focus();
   };
 
   return (
