@@ -43,7 +43,12 @@ async function Verify() {
           );
         })}
       </ul>
-      <ActionForm action={sendForReview} className="panel grid gap-4 p-5">
+      <ActionForm
+        action={sendForReview}
+        className="panel grid gap-4 p-5"
+        maxFileBytes={5 * 1024 * 1024}
+        fileTooBig="Use a JPG, PNG or PDF file up to 5 MB."
+      >
         <h2 className="text-lg font-extrabold">Send a document</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
