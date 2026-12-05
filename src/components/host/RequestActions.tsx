@@ -3,12 +3,17 @@
 import Link from "next/link";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { respond, type FormState } from "@/app/host/(app)/actions";
+import { dayLabel, timeLabel } from "@/lib/ui/format";
+
+type Time = { startsAt: string; spotsLeft: number | null };
 
 type Props = {
   bookingId: string;
   name: string;
+  /** The time the guest asked for; spotsLeft is null when the time is full. */
+  asked: Time;
   /** Other times of the same tour with room for this group. */
-  otherTimes: { id: string; label: string }[];
+  otherTimes: (Time & { id: string })[];
   /** What the host already offered; set while the request is COUNTER_OFFERED. */
   suggested: string | null;
   /** The words the host sent with that offer. */
@@ -17,7 +22,21 @@ type Props = {
   family?: { usualTotal: number } | null;
 };
 
-export function RequestActions({ bookingId, name, otherTimes, suggested, sentReply, family }: Props) {
+const places = (n: number | null) => (!n ? "Full" : `${n} ${n === 1 ? "place" : "places"} left`);
+
+function TimeCard({ value, time, caption, checked = false }: { value: string; time: Time; caption?: string; checked?: boolean }) {
+  return (
+    <label className="relative grid cursor-pointer content-start gap-0.5 border border-line bg-card p-3 pr-9 hover:border-strong has-checked:border-acc has-checked:bg-panel has-checked:ring-2 has-checked:ring-acc has-checked:ring-inset">
+      <input type="radio" name="slotId" value={value} defaultChecked={checked} className="absolute top-3.5 right-3 size-4 accent-[var(--acc)]" />
+      {caption && <span className="text-xs font-bold tracking-wide text-acc uppercase">{caption}</span>}
+      <strong className="leading-tight">{dayLabel(time.startsAt)}</strong>
+      <span className="display text-[26px]">{timeLabel(time.startsAt)}</span>
+      <span className={`text-sm font-semibold ${time.spotsLeft ? "text-soft" : "text-bad"}`}>{places(time.spotsLeft)}</span>
+    </label>
+  );
+}
+
+export function RequestActions({ bookingId, name, asked, otherTimes, suggested, sentReply, family }: Props) {
   const [state, action, pending] = useActionState<FormState, FormData>(respond, { error: null });
   const [open, setOpen] = useState<"suggest" | "decline" | null>(null);
   const toggle = (panel: "suggest" | "decline") => setOpen(open === panel ? null : panel);
@@ -38,24 +57,22 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
       {state.error}
     </p>
   );
-  const times = (sameLabel: string) => (
+  const times = (sameCaption: string) => (
     <fieldset className="grid gap-2">
       <legend className="label">{family ? "Time" : "Another time"}</legend>
-      <label className="flex items-center gap-2">
-        <input type="radio" name="slotId" value="" defaultChecked /> {sameLabel}
-      </label>
-      {otherTimes.map((t) => (
-        <label key={t.id} className="flex items-center gap-2">
-          <input type="radio" name="slotId" value={t.id} /> {t.label}
-        </label>
-      ))}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2">
+        <TimeCard value="" time={asked} caption={sameCaption} checked />
+        {otherTimes.map((t) => (
+          <TimeCard key={t.id} value={t.id} time={t} />
+        ))}
+      </div>
       {otherTimes.length === 0 && (
-        <p className="text-sm text-mute">
-          No other time has room for this group.{" "}
-          <Link className="link" href="/host/times">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-soft">
+          No other time has room for this group.
+          <Link className="btn-line px-3 py-1.5 text-sm" href="/host/times">
             Add one under My times
           </Link>
-        </p>
+        </div>
       )}
     </fieldset>
   );
@@ -79,7 +96,7 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
   if (suggested)
     return (
       <div className="grid gap-3">
-        <p className="text-mute">
+        <p className="text-soft">
           You suggested <strong className="text-fg">{suggested}</strong>. Waiting for {name}.
         </p>
         {sentReply && (
@@ -90,7 +107,7 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
         )}
         <form action={action} onSubmit={submit}>
           {fields("DECLINE")}
-          <button className="link cursor-pointer" disabled={pending}>
+          <button className="btn-line" disabled={pending}>
             Withdraw and decline
           </button>
         </form>
@@ -118,7 +135,7 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
               maxLength={1000}
               aria-describedby={`reply-hint-${bookingId}`}
             />
-            <p id={`reply-hint-${bookingId}`} className="mt-1 text-sm text-mute">
+            <p id={`reply-hint-${bookingId}`} className="mt-1 text-sm text-soft">
               Say what you know about the place, which language you can speak with them, and where you would meet.
             </p>
           </div>
@@ -139,11 +156,11 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
             />
           </div>
           {times("The time they asked for")}
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
+          <div className="flex flex-wrap gap-3">
             <button className="btn" disabled={pending}>
               Send my offer
             </button>
-            <button type="button" className="link cursor-pointer" aria-expanded={open === "decline"} onClick={() => toggle("decline")}>
+            <button type="button" className="btn-line" aria-expanded={open === "decline"} onClick={() => toggle("decline")}>
               Decline
             </button>
           </div>
@@ -155,7 +172,7 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
 
   return (
     <div className="grid gap-3">
-      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2.5">
+      <div className="flex flex-wrap gap-3">
         <form action={action} onSubmit={submit}>
           {fields("ACCEPT")}
           <button className="btn" disabled={pending}>
@@ -165,7 +182,7 @@ export function RequestActions({ bookingId, name, otherTimes, suggested, sentRep
         <button type="button" className="btn-line" aria-expanded={open === "suggest"} onClick={() => toggle("suggest")}>
           Suggest another time
         </button>
-        <button type="button" className="link cursor-pointer" aria-expanded={open === "decline"} onClick={() => toggle("decline")}>
+        <button type="button" className="btn-line" aria-expanded={open === "decline"} onClick={() => toggle("decline")}>
           Decline
         </button>
       </div>

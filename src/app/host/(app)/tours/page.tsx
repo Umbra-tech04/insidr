@@ -34,27 +34,27 @@ async function Tours() {
         </div>
       )}
       {d.programs.length === 0 ? (
-        <p className="text-mute">No tours yet.</p>
+        <p className="text-soft">No tours yet. A tour is what guests find and ask for.</p>
       ) : (
-        <ul className="panel">
+        <ul className="grid gap-3">
           {d.programs.map((p) => (
-            <li key={p.id} className="flex flex-wrap items-center gap-x-5 gap-y-1 border-b border-edge px-5 py-4 last:border-b-0">
-              <div className="min-w-0 flex-1">
-                <strong className="block text-[19px] leading-tight">{p.title}</strong>
-                <span className="text-sm font-semibold text-mute">
-                  {p.location.name} · {p.views} views · {p.upcomingSlots.length} upcoming{" "}
-                  {p.upcomingSlots.length === 1 ? "time" : "times"}
+            <li key={p.id}>
+              <Link
+                href={`/host/tours/${p.id}`}
+                className="panel flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 hover:border-fg focus-visible:border-fg"
+              >
+                <div className="min-w-0 flex-1">
+                  <strong className="block text-[19px] leading-tight">{p.title}</strong>
+                  <span className="text-sm font-semibold text-soft">
+                    {p.location.name} · {p.views} views · {p.upcomingSlots.length} upcoming{" "}
+                    {p.upcomingSlots.length === 1 ? "time" : "times"}
+                  </span>
+                </div>
+                <b className="display text-2xl">€{p.priceEur}</b>
+                <span aria-hidden className="text-xl font-bold">
+                  →
                 </span>
-                <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                  <Link className="link" href={`/programs/${p.id}`}>
-                    See it as guests do
-                  </Link>
-                  <Link className="link" href="/host/times">
-                    Add a time
-                  </Link>
-                </span>
-              </div>
-              <b className="display text-2xl">€{p.priceEur}</b>
+              </Link>
             </li>
           ))}
         </ul>

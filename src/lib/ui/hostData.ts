@@ -33,3 +33,69 @@ export async function requestExtras(hostId: string, bookingIds: string[]) {
     ]),
   );
 }
+
+// shortcut: read-only because HostAgreementView has no message, meeting point or duration; ask the backend to add them
+/** For the host's own agreed bookings: the guest's message and where and how long the tour is. */
+export async function agreementExtras(hostId: string, bookingIds: string[]) {
+  const rows = await prisma.booking.findMany({
+    where: { id: { in: bookingIds }, slot: { program: { hostId } } },
+    select: {
+      id: true,
+      message: true,
+      slot: { select: { endsAt: true, program: { select: { meetingPoint: true, location: { select: { name: true } } } } } },
+    },
+  });
+  return new Map(
+    rows.map((b) => [
+      b.id,
+      { message: b.message, endsAt: b.slot.endsAt.toISOString(), meetingPoint: b.slot.program.meetingPoint, place: b.slot.program.location.name },
+    ]),
+  );
+}
+
+// shortcut: read-only and host-scoped because getProgram counts a view on every read and has no bookings; ask for a host tour view
+/** One of the host's own tours with its route and upcoming times, each with its open and agreed bookings. Null if it is not theirs. */
+export async function hostTour(hostId: string, programId: string, now: Date) {
+  const p = await prisma.program.findFirst({
+    where: { id: programId, hostId },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      priceEur: true,
+      priceMode: true,
+      groupType: true,
+      maxGuests: true,
+      durationMinutes: true,
+      meetingPoint: true,
+      views: true,
+      location: { select: { name: true } },
+      stops: { orderBy: { order: "asc" }, select: { id: true, name: true, lat: true, lng: true, note: true } },
+      slots: {
+        where: { endsAt: { gt: now } },
+        orderBy: { startsAt: "asc" },
+        select: {
+          id: true,
+          startsAt: true,
+          endsAt: true,
+          bookings: {
+            where: { status: { in: ["REQUESTED", "COUNTER_OFFERED", "CONFIRMED"] } },
+            orderBy: { createdAt: "asc" },
+            select: { id: true, touristName: true, guests: true, status: true },
+          },
+        },
+      },
+    },
+  });
+  if (!p) return null;
+  return {
+    ...p,
+    priceMode: p.priceMode as PriceMode,
+    slots: p.slots.map((s) => ({
+      id: s.id,
+      startsAt: s.startsAt.toISOString(),
+      endsAt: s.endsAt.toISOString(),
+      bookings: s.bookings.map((b) => ({ ...b, status: b.status as "REQUESTED" | "COUNTER_OFFERED" | "CONFIRMED" })),
+    })),
+  };
+}

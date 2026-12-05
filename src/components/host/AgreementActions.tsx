@@ -21,7 +21,7 @@ export function AgreementActions({ bookingId, name }: { bookingId: string; name:
           <button className="btn" disabled={pending}>
             Yes, cancel
           </button>
-          <button type="button" className="link cursor-pointer" onClick={() => setConfirming(false)}>
+          <button type="button" className="btn-line" onClick={() => setConfirming(false)}>
             Keep it
           </button>
         </form>

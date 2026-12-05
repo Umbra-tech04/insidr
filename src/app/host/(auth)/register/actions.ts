@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import type { FormState } from "@/app/host/(app)/actions";
 import { listLocations } from "@/lib/ui/hostData";
+import { formLanguages } from "@/lib/ui/languages";
 import { actionErrorText, registerHost, type RegisterInput } from "@/lib/ui/pending";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
@@ -19,7 +20,7 @@ async function parseRegistration(form: FormData): Promise<RegisterInput | string
   if (phone.length > 40) return "Enter a shorter phone number.";
   if (!(await listLocations()).some((l) => l.slug === locationSlug)) return "Pick your place.";
   if (form.get("allowed") !== "on") return "Confirm that you are allowed to host guests under your local rules.";
-  return { name, email, password, phone, locationSlug, isFounder: form.get("isFounder") === "on" };
+  return { name, email, password, phone, locationSlug, isFounder: form.get("isFounder") === "on", languages: formLanguages(form) };
 }
 
 export async function register(_: FormState, form: FormData): Promise<FormState> {

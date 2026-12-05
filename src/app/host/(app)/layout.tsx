@@ -2,8 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { HostNav } from "@/components/host/HostNav";
 import { Initial } from "@/components/host/Initial";
-import { dayLabel } from "@/lib/ui/format";
-import { getDashboard, paidUntil } from "@/lib/ui/hostData";
+import { getDashboard } from "@/lib/ui/hostData";
 import { logOut } from "./actions";
 
 export default function HostLayout({ children }: LayoutProps<"/host">) {
@@ -19,8 +18,7 @@ export default function HostLayout({ children }: LayoutProps<"/host">) {
 
 async function Sidebar() {
   const d = await getDashboard();
-  const { host, subscription: sub } = d;
-  const until = await paidUntil(host.id);
+  const { host } = d;
   const times = d.programs.reduce((n, p) => n + p.upcomingSlots.length, 0);
   const firstProgram = d.programs[0];
   return (
@@ -41,29 +39,17 @@ async function Sidebar() {
           { href: "/host/times", label: "My times", count: times },
           { href: "/host/tours", label: "My tours", count: d.programs.length },
           { href: "/host/profile", label: "My page" },
+          { href: "/host/settings", label: "Settings" },
         ]}
       />
-      <Link href="/host/plan" className="hidden gap-0.5 border border-line px-3.5 py-3 text-sm hover:border-fg md:grid">
-        <strong>
-          {sub.plan === "PRO" ? "Pro" : "Standard"} plan, {sub.active ? "active" : "expired"}
-        </strong>
-        <span className="text-mute">
-          {sub.active
-            ? sub.monthlyPrice === 0
-              ? "Free for now as a founding host."
-              : `€${sub.monthlyPrice} a month${sub.isFounder ? " as a founding host" : ""}.`
-            : "Guests cannot find you."}
-          {sub.active && until && ` Next payment ${dayLabel(until)}.`}
-        </span>
-      </Link>
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
+      <div className="flex flex-wrap gap-2">
         {firstProgram && (
-          <Link className="link" href={`/programs/${firstProgram.id}`}>
+          <Link className="btn-line px-3.5 py-2 text-sm" href={`/programs/${firstProgram.id}`}>
             See my page as a visitor
           </Link>
         )}
         <form action={logOut}>
-          <button className="link cursor-pointer">Log out</button>
+          <button className="btn-line px-3.5 py-2 text-sm">Log out</button>
         </form>
       </div>
     </aside>

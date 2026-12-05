@@ -63,13 +63,13 @@ export function RouteEditor({ name, center }: { name: string; center: [number, n
                   maxLength={300}
                   onChange={(e) => update(s.key, { note: e.target.value })}
                 />
-                <div className="col-start-2 flex flex-wrap gap-x-3 gap-y-1 text-sm">
-                  <button type="button" className="link cursor-pointer disabled:cursor-default disabled:opacity-40" aria-label={`Move stop ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>
+                <div className="col-start-2 flex flex-wrap gap-2">
+                  <button type="button" className="btn-line px-2.5 py-1 text-sm" aria-label={`Move stop ${i + 1} up`} disabled={i === 0} onClick={() => move(i, -1)}>
                     ↑ Up
                   </button>
                   <button
                     type="button"
-                    className="link cursor-pointer disabled:cursor-default disabled:opacity-40"
+                    className="btn-line px-2.5 py-1 text-sm"
                     aria-label={`Move stop ${i + 1} down`}
                     disabled={i === stops.length - 1}
                     onClick={() => move(i, 1)}
@@ -78,7 +78,7 @@ export function RouteEditor({ name, center }: { name: string; center: [number, n
                   </button>
                   <button
                     type="button"
-                    className="link cursor-pointer"
+                    className="btn-line px-2.5 py-1 text-sm"
                     aria-label={`Remove stop ${i + 1}`}
                     onClick={() => setStops((all) => all.filter((x) => x.key !== s.key))}
                   >

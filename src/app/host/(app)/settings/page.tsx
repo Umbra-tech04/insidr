@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/host/ActionForm";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
+import { io } from "next/cache";
+import { requireHost } from "@/lib/services/auth";
 import { dayLabel } from "@/lib/ui/format";
 import { getDashboard, paidUntil } from "@/lib/ui/hostData";
 import { pay } from "./actions";
 
-export const metadata: Metadata = { title: "My plan" };
+export const metadata: Metadata = { title: "Settings" };
 
 const FOUNDER_DISCOUNT = 2;
 const PRO_PRICE = 9;
 
-export default function PlanPage() {
+export default function SettingsPage() {
   return (
     <>
-      <HostTitle>My plan</HostTitle>
-      <Lead>Guests find you while your plan is active. You pay monthly; guests pay you in cash.</Lead>
+      <HostTitle>Settings</HostTitle>
+      <Lead>Your plan and your account. Guests find you while your plan is active; they pay you in cash.</Lead>
       <Suspense fallback={<p className="text-mute">Loading…</p>}>
         <Plan />
       </Suspense>
@@ -35,7 +38,39 @@ export default function PlanPage() {
           </li>
         </ul>
       </section>
+      <Suspense fallback={null}>
+        <Account />
+      </Suspense>
     </>
+  );
+}
+
+async function Account() {
+  await io();
+  const host = await requireHost();
+  return (
+    <section className="panel grid gap-4 p-5" aria-labelledby="account">
+      <h2 id="account" className="text-lg font-extrabold">
+        Your account
+      </h2>
+      <dl className="grid gap-1 sm:grid-cols-[160px_minmax(0,1fr)]">
+        <dt className="text-mute">Name</dt>
+        <dd>{host.name}</dd>
+        <dt className="text-mute">Email</dt>
+        <dd className="[overflow-wrap:anywhere]">{host.email}</dd>
+        <dt className="text-mute">Phone</dt>
+        <dd>{host.phone || "Not given"}</dd>
+      </dl>
+      <p className="text-sm text-mute">Name, email, phone and password stay as you signed up with; changing them is not possible here.</p>
+      <div className="flex flex-wrap gap-3">
+        <Link className="btn-line" href="/host/profile">
+          Edit my page
+        </Link>
+        <Link className="btn-line" href="/host/verify">
+          Verified-local badge
+        </Link>
+      </div>
+    </section>
   );
 }
 

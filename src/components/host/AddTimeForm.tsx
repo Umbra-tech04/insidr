@@ -1,14 +1,17 @@
 "use client";
 
 import { useActionState } from "react";
+import { Select } from "@/components/Select";
 import type { FormState } from "@/app/host/(app)/actions";
 import { addTime } from "@/app/host/(app)/times/actions";
 
-export function AddTimeForm({ programs, today, selected }: { programs: { id: string; title: string }[]; today: string; selected?: string }) {
+type Props = { programs: { id: string; title: string }[]; today: string; selected?: string; /** Prefills the day, from a board column. */ day?: string };
+
+export function AddTimeForm({ programs, today, selected, day }: Props) {
   const [state, action, pending] = useActionState<FormState, FormData>(addTime, { error: null });
   const v = state.values ?? {};
   return (
-    <form action={action} className="panel grid gap-4 p-5">
+    <form id="add" action={action} className="panel grid scroll-mt-24 gap-4 p-5">
       <h2 className="text-lg font-extrabold">Add a time</h2>
       {state.error && (
         <p className="note-bad" role="alert">
@@ -25,19 +28,18 @@ export function AddTimeForm({ programs, today, selected }: { programs: { id: str
           <label className="label" htmlFor="programId">
             Tour
           </label>
-          <select className="inp" id="programId" name="programId" required defaultValue={(v.programId as string | undefined) ?? selected}>
-            {programs.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.title}
-              </option>
-            ))}
-          </select>
+          <Select
+            id="programId"
+            name="programId"
+            defaultValue={(v.programId as string | undefined) ?? selected}
+            options={programs.map((p) => ({ value: p.id, label: p.title }))}
+          />
         </div>
         <div>
           <label className="label" htmlFor="date">
             Day
           </label>
-          <input className="inp" id="date" name="date" type="date" min={today} required defaultValue={v.date as string} />
+          <input className="inp" id="date" name="date" type="date" min={today} required defaultValue={(v.date as string | undefined) || day} key={day} />
         </div>
         <div>
           <label className="label" htmlFor="time">

@@ -1,3 +1,4 @@
+import { Select } from "@/components/Select";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/host/ActionForm";
@@ -55,13 +56,7 @@ async function Verify() {
             <label className="label" htmlFor="locationId">
               Place
             </label>
-            <select className="inp" id="locationId" name="locationId" required>
-              {locations.map((l) => (
-                <option key={l.location.id} value={l.location.id}>
-                  {l.location.name}
-                </option>
-              ))}
-            </select>
+            <Select id="locationId" name="locationId" options={locations.map((l) => ({ value: l.location.id, label: l.location.name }))} />
           </div>
           <div>
             <label className="label" htmlFor="file">

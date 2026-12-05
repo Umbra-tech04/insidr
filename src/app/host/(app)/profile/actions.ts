@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/app/host/(app)/actions";
 import { PROFILE_QUESTIONS } from "@/lib/domain/profile";
+import { formLanguages } from "@/lib/ui/languages";
 import { actionErrorText, saveHostProfile } from "@/lib/ui/pending";
 import { requireHostId } from "@/lib/ui/session";
 
@@ -15,6 +16,7 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
     tagline: text(form, "tagline"),
     answers: PROFILE_QUESTIONS.map((_, i) => text(form, `answer${i}`)),
     photoUrls: text(form, "photos").split(/\r?\n/).map((p) => p.trim()).filter(Boolean),
+    languages: formLanguages(form),
   };
   try {
     await saveHostProfile(hostId, input);

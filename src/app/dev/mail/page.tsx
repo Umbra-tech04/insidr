@@ -43,7 +43,7 @@ async function Mails() {
             <p className="whitespace-pre-wrap text-soft">{m.body}</p>
             {/* Only same-site paths become links: a mail body never sends anyone off the app. */}
             {m.link?.startsWith("/") && !m.link.startsWith("//") && (
-              <Link className="link w-fit max-w-full [overflow-wrap:anywhere]" href={m.link}>
+              <Link className="btn-line w-fit max-w-full justify-start px-3 py-2 text-left text-sm font-bold [overflow-wrap:anywhere]" href={m.link}>
                 {m.link}
               </Link>
             )}

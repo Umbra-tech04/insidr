@@ -9,6 +9,8 @@ import {
   MAX_TAGLINE_LENGTH,
   PROFILE_QUESTIONS,
 } from "@/lib/domain/profile";
+import { LanguagePicker } from "@/components/host/LanguagePicker";
+import { requireHost } from "@/lib/services/auth";
 import { getDashboard } from "@/lib/ui/hostData";
 import { saveProfile } from "./actions";
 
@@ -32,12 +34,14 @@ export default function ProfilePage() {
 async function Profile() {
   const d = await getDashboard();
   const { host } = d;
+  // The Host row holds the languages; the dashboard view does not carry them.
+  const account = await requireHost();
   const first = d.programs[0];
   return (
     <>
       {first ? (
         <a
-          className="link w-fit"
+          className="btn-line w-fit"
           href={`/programs/${first.id}`}
           target="_blank"
           rel="noopener"
@@ -46,12 +50,12 @@ async function Profile() {
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
       ) : (
-        <p className="text-mute">
-          Guests see this page with your tours.{" "}
-          <Link className="link" href="/host/tours/new">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p className="text-soft">Guests see this page with your tours.</p>
+          <Link className="btn-line" href="/host/tours/new">
             Add your first tour
           </Link>
-        </p>
+        </div>
       )}
       <ActionForm action={saveProfile} className="panel grid gap-4 p-5">
         <div>
@@ -84,6 +88,7 @@ async function Profile() {
             />
           </div>
         ))}
+        <LanguagePicker selected={account.languages.split(",")} />
         <div>
           <label className="label" htmlFor="photos">
             Photos of you
@@ -100,9 +105,9 @@ async function Profile() {
             first one is your main photo. Faces work best.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <div className="flex flex-wrap gap-3">
           <button className="btn">Save my page</button>
-          <Link className="link" href="/host/verify">
+          <Link className="btn-line" href="/host/verify">
             Get the verified-local badge
           </Link>
         </div>

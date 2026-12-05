@@ -5,6 +5,7 @@ import type { FormState } from "@/app/host/(app)/actions";
 import { createTour } from "@/app/host/(app)/tours/new/actions";
 import { TAGS } from "@/lib/domain/tags";
 import { tagLabel } from "@/lib/ui/format";
+import { Select } from "@/components/Select";
 import { RouteEditor } from "./RouteEditor";
 
 type Place = { id: string; name: string; center: [number, number] };
@@ -30,20 +31,13 @@ export function NewTourForm({ places }: { places: Place[] }) {
           <textarea className="inp" id="description" name="description" rows={5} required maxLength={3000} defaultValue={v.description} />
         </Field>
         <Field id="locationId" label="Place">
-          <select
-            className="inp"
+          <Select
             id="locationId"
             name="locationId"
-            required
             defaultValue={v.locationId ?? placeId}
-            onChange={(e) => setPlaceId(e.target.value)}
-          >
-            {places.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+            onChange={setPlaceId}
+            options={places.map((p) => ({ value: p.id, label: p.name }))}
+          />
         </Field>
         <fieldset>
           <legend className="label">Interests (pick at least one)</legend>

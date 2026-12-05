@@ -12,12 +12,12 @@ export default function LoginPage() {
         <p className="text-soft">See your requests, agreed tours and times.</p>
       </div>
       <LoginForm />
-      <p>
-        New here?{" "}
-        <Link className="link" href="/host/start">
+      <div className="grid justify-items-start gap-2 border-t border-line pt-5">
+        <p className="text-soft">New here?</p>
+        <Link className="btn-line" href="/host/start">
           See what hosting on insidrs means
         </Link>
-      </p>
+      </div>
     </main>
   );
 }

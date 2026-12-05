@@ -5,6 +5,7 @@ import { addSlot as addSlotService, createProgram as createProgramService } from
 import { simulatePayment as simulatePaymentService } from "@/lib/services/subscription";
 import { submitVerification as submitVerificationService } from "@/lib/services/verification";
 import { errorText } from "@/lib/ui/format";
+import type { RootsLang } from "@/lib/ui/roots";
 import type { GroupType, Plan, PriceMode, Tag } from "@/lib/views";
 
 // Thin adapters from the host pages to the backend services.
@@ -42,7 +43,11 @@ export function createProgram(hostId: string, input: ProgramInput): Promise<stri
   return createProgramService(hostId, { ...input, stops });
 }
 
-export const saveHostProfile = (hostId: string, input: UpdateHostProfileInput): Promise<void> => updateHostProfile(hostId, input);
+export async function saveHostProfile(hostId: string, { languages, ...input }: UpdateHostProfileInput & { languages: RootsLang[] }): Promise<void> {
+  // shortcut: UpdateHostProfileInput has no languages yet (the backend adds them); pass `languages` here once it does
+  void languages;
+  await updateHostProfile(hostId, input);
+}
 
 export const simulatePayment = (hostId: string, plan: Plan): Promise<void> => simulatePaymentService(hostId, plan);
 
@@ -59,7 +64,10 @@ export type RegisterInput = {
   phone: string;
   locationSlug: string;
   isFounder: boolean;
+  languages: RootsLang[];
 };
-export async function registerHost({ phone, ...input }: RegisterInput): Promise<void> {
+export async function registerHost({ phone, languages, ...input }: RegisterInput): Promise<void> {
+  // shortcut: RegisterHostInput has no languages yet (the backend adds them); pass `languages` here once it does
+  void languages;
   await registerHostService({ ...input, ...(phone ? { phone } : {}) });
 }

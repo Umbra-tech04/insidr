@@ -37,12 +37,14 @@ async function Requests() {
 
   if (d.requests.length === 0)
     return (
-      <Lead>
-        No requests yet. Guests find you through your tours and times.{" "}
-        <Link className="link" href="/host/times">
-          Go to My times
-        </Link>
-      </Lead>
+      <>
+        <Lead>No requests yet. Guests find you through your tours and times.</Lead>
+        <div>
+          <Link className="btn-line" href="/host/times">
+            Go to My times
+          </Link>
+        </div>
+      </>
     );
 
   return (
@@ -64,7 +66,7 @@ async function Requests() {
               </time>
               <div className="min-w-[150px] flex-1">
                 <strong className="block leading-tight">{dayLabel(slot.startsAt)}</strong>
-                <span className="text-sm font-semibold text-mute">{program.title}</span>
+                <span className="text-sm font-semibold text-soft">{program.title}</span>
               </div>
               {left !== undefined && (
                 <span className="border border-line px-2.5 py-1 text-[13px] font-bold">
@@ -73,7 +75,7 @@ async function Requests() {
               )}
             </header>
             {requests.length > 1 && (
-              <p className="px-5 pt-3 text-sm font-semibold text-mute">{requests.length} requests for this time.</p>
+              <p className="px-5 pt-3 text-sm font-semibold text-soft">{requests.length} requests for this time.</p>
             )}
             {requests.map((r) => {
               const roots = parseRoots(r.message);
@@ -84,16 +86,16 @@ async function Requests() {
                   <Initial name={r.touristName} />
                   <div>
                     <strong className="block text-[19px] leading-tight">{r.touristName}</strong>
-                    <span className="text-sm font-semibold text-mute">{people(r.guests)}</span>
+                    <span className="text-sm font-semibold text-soft">{people(r.guests)}</span>
                   </div>
                 </div>
                 {roots ? (
                   <div className="grid gap-2">
                     <span className="tag w-fit border-acc text-acc">Family village request</span>
                     <dl className="grid gap-x-3 gap-y-0.5 sm:grid-cols-[110px_minmax(0,1fr)]">
-                      <dt className="text-mute">Place</dt>
+                      <dt className="text-soft">Place</dt>
                       <dd className="font-bold">{roots.place}</dd>
-                      <dt className="text-mute">They speak</dt>
+                      <dt className="text-soft">They speak</dt>
                       <dd>{roots.languages.map((l) => ROOTS_LANGUAGES[l]).join(", ") || "Not given"}</dd>
                     </dl>
                     {roots.story && (
@@ -101,9 +103,6 @@ async function Requests() {
                         {roots.story}
                       </blockquote>
                     )}
-                    <p className="text-sm text-mute">
-                      {people(r.guests)} · asked for {at(slot.startsAt)} · Asked through: {program.title}
-                    </p>
                   </div>
                 ) : (
                   r.message && (
@@ -112,15 +111,20 @@ async function Requests() {
                     </blockquote>
                   )
                 )}
-                <p className="text-sm text-mute">
-                  Asked on {dayLabel(r.createdAt)}, {timeLabel(r.createdAt)}
-                </p>
+                <dl className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px border border-line bg-line">
+                  <Fact label="Asked for">{at(slot.startsAt)}</Fact>
+                  {roots && <Fact label="Asked through">{program.title}</Fact>}
+                  <Fact label="Asked on">
+                    {dayLabel(r.createdAt)}, {timeLabel(r.createdAt)}
+                  </Fact>
+                </dl>
                 <RequestActions
                   bookingId={r.id}
                   name={r.touristName}
+                  asked={{ startsAt: slot.startsAt, spotsLeft: left ?? null }}
                   otherTimes={upcoming
                     .filter((s) => s.id !== slot.id && s.spotsLeft >= r.guests)
-                    .map((s) => ({ id: s.id, label: `${at(s.startsAt)} · ${s.spotsLeft} left` }))}
+                    .map((s) => ({ id: s.id, startsAt: s.startsAt, spotsLeft: s.spotsLeft }))}
                   suggested={r.counterOffer && offerText(r.counterOffer)}
                   sentReply={roots && r.status === "COUNTER_OFFERED" ? extra?.hostReply : null}
                   family={roots && extra ? { usualTotal: extra.usualTotal } : null}
@@ -132,6 +136,15 @@ async function Requests() {
         );
       })}
     </>
+  );
+}
+
+function Fact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-card px-3 py-2">
+      <dt className="text-xs font-bold tracking-wide text-soft uppercase">{label}</dt>
+      <dd className="font-semibold">{children}</dd>
+    </div>
   );
 }
 

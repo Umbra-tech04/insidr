@@ -1,3 +1,5 @@
+import { Select } from "@/components/Select";
+import { LanguagePicker } from "@/components/host/LanguagePicker";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
@@ -18,12 +20,12 @@ export default function RegisterPage() {
       <Suspense fallback={<p className="text-mute">Loading…</p>}>
         <RegisterForm />
       </Suspense>
-      <p>
-        Already hosting?{" "}
-        <Link className="link" href="/host/login">
+      <div className="grid justify-items-start gap-2 border-t border-line pt-5">
+        <p className="text-soft">Already hosting?</p>
+        <Link className="btn-line" href="/host/login">
           Log in
         </Link>
-      </p>
+      </div>
     </main>
   );
 }
@@ -60,14 +62,9 @@ async function RegisterForm() {
         <label className="label" htmlFor="locationSlug">
           Your place
         </label>
-        <select className="inp" id="locationSlug" name="locationSlug" required>
-          {locations.map((l) => (
-            <option key={l.slug} value={l.slug}>
-              {l.name}
-            </option>
-          ))}
-        </select>
+        <Select id="locationSlug" name="locationSlug" options={locations.map((l) => ({ value: l.slug, label: l.name }))} />
       </div>
+      <LanguagePicker />
       <label className="flex items-start gap-2.5">
         <input type="checkbox" name="isFounder" className="mt-1.5" /> I am one of the founding hosts
       </label>
