@@ -11,6 +11,7 @@ const input = {
   name: "Milena",
   phone: "+381 60 111 2222",
   locationSlug: "novi-sad",
+  languages: ["sr", "en"],
 };
 
 function seedLocation() {
@@ -35,6 +36,7 @@ describe("registerHost", () => {
       email: "milena@example.com",
       name: input.name,
       phone: input.phone,
+      languages: "sr,en",
       isFounder: false,
       locations: [{ locationId: location.id }],
       subscriptions: [],
@@ -78,5 +80,26 @@ describe("registerHost", () => {
       startsAt: host.createdAt,
       endsAt: new Date(host.createdAt.getTime() + 90 * DAY_MS),
     }]);
+  });
+
+  it("saves known languages once each, in the order given", async () => {
+    await seedLocation();
+    const id = await registerHost({ ...input, languages: ["hu", "en", "hu", "sr", "en"] });
+
+    expect(await prisma.host.findUniqueOrThrow({ where: { id } })).toMatchObject({ languages: "hu,en,sr" });
+  });
+
+  it.each([
+    { languages: ["hu", "xx"], message: /unknown language "xx"/i },
+    { languages: [], message: /at least one language/i },
+  ])("rejects languages $languages without creating a host", async ({ languages, message }) => {
+    await seedLocation();
+
+    await expect(registerHost({ ...input, languages })).rejects.toMatchObject({
+      name: "BookingError",
+      code: "INVALID_INPUT",
+      message: expect.stringMatching(message),
+    });
+    expect(await prisma.host.count()).toBe(0);
   });
 });

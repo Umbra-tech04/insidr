@@ -46,6 +46,15 @@ A `RequestInput` mezői: `slotId`, `touristName`, `touristEmail`, `guests`, `mes
 | `addReview({ hostId }, bookingId, rating, text)` | `void` | mint a turistánál | A házigazda értékeli a vendéget. |
 | `endSlotNow(hostId, bookingId)` | `void` | FORBIDDEN, NOT_FOUND, BAD_STATE | Fejlesztői „Időpont lezárása most” gomb. Csak `DEV_TOOLS="true"` esetén működik, különben FORBIDDEN. Csak `CONFIRMED` foglalásra. A foglalás egy új, épp most véget ért időpontra kerül ugyanannál a programnál, így `COMPLETED` lesz, és értékelhető. Az eredeti időpont és a rajta lévő többi kérés nem változik. |
 
+## Házigazda-fiók és profil
+
+| Függvény | Modul | Visszatérés | Hibakódok | Megjegyzés |
+|---|---|---|---|---|
+| `registerHost(input: RegisterHostInput)` | `@/lib/services/hosts` | az új `hostId` | INVALID_INPUT, NOT_FOUND | A `languages: string[]` **kötelező**, legalább egy kód kell. |
+| `updateHostProfile(hostId, input: UpdateHostProfileInput)` | `@/lib/services/profile` | `void` | NOT_FOUND, INVALID_INPUT | A `languages?: string[]` opcionális: ha kihagyod, a mentett nyelvek nem változnak. Ha megadod, legalább egy kód kell. |
+
+**Nyelvek.** Az engedett kódok a `HOST_LANGUAGES` (`@/lib/domain/profile`): `hu`, `en`, `sr`, `de`, `ru`, ugyanazok, mint a `ROOTS_LANGUAGES` kulcsai. Ismeretlen kódra INVALID_INPUT jön, a `message` megnevezi a kódot és az engedett kódokat. Az ismétlődő kódok kiesnek, a sorrend megmarad. A `Host.languages` mezőbe vesszővel elválasztva kerülnek (`"hu,en,sr"`), és a programoldal „Speaks:” sora ebből olvas.
+
 ## Demó
 
 - **Belépések:** `demo@insidr.app` / `demo1234` (Mila Kovačević, Újvidék; nála van a függő kérés) és `host2@insidr.app` / `demo1234` (Stevan Radić, Sremski Karlovci). A többi seedelt házigazda jelszava is `demo1234`.
