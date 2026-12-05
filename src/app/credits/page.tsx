@@ -33,7 +33,7 @@ export default function CreditsPage() {
 
       <section aria-labelledby="host-photo-credits" className="mt-12">
         <h2 id="host-photo-credits" className="display text-[26px]">Host photos</h2>
-        <p className="mt-3 text-soft">The demo hosts&apos; photos also come from Wikimedia Commons, resized and cropped.</p>
+        <p className="mt-3 text-soft">The demo hosts&apos; photos also come from Wikimedia Commons, resized and cropped. The portraits are CC0 stock photos of models, not of the hosts themselves.</p>
         <ul className="mt-6 grid gap-3">
           {HOST_PHOTO_CREDITS.map((p) => (
             <li key={p.file} className="panel p-4">
