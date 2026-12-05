@@ -30,7 +30,7 @@ function belgradeOffsetMs(d: Date): number {
 }
 
 /** Belgrade wall-clock `time` ("HH:MM") on the calendar day `dayOffset` days after `now`'s Belgrade date. */
-export function belgradeAt(now: Date, dayOffset: number, time: string): Date {
+function belgradeAt(now: Date, dayOffset: number, time: string): Date {
   const [y, mo, d] = ymd.format(now).split("-").map(Number);
   const [h, mi] = time.split(":").map(Number);
   const guess = Date.UTC(y, mo - 1, d + dayOffset, h, mi);
@@ -56,7 +56,6 @@ async function seedHosts(tx: Tx, now: Date, passwordHash: string) {
     locationIds.set(slug, location.id);
   }
 
-  const hostIds = new Map<string, string>();
   const programIds = new Map<string, string>(); // `${hostKey}/${title}` -> id
   for (const h of HOSTS) {
     const profile = {
@@ -78,7 +77,6 @@ async function seedHosts(tx: Tx, now: Date, passwordHash: string) {
       },
       update: { passwordHash, ...profile },
     });
-    hostIds.set(h.key, host.id);
 
     for (const loc of h.locations) {
       const locationId = locationIds.get(loc.slug)!;
@@ -150,7 +148,7 @@ async function seedHosts(tx: Tx, now: Date, passwordHash: string) {
       for (const day of p.days) await ensureSlot(tx, program.id, p, belgradeAt(now, day, p.time));
     }
   }
-  return { hostIds, programIds };
+  return { programIds };
 }
 
 async function seedBookings(tx: Tx, now: Date, programIds: Map<string, string>): Promise<DemoLinks> {
