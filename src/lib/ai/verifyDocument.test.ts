@@ -113,7 +113,7 @@ describe("verifyDocument", () => {
       const filePath = await writeDocument();
 
       await expect(verifyDocument(filePath, "Novi Sad")).resolves.toEqual({ ...unknown, confidence: clamped });
-      expect(DEFAULT_GEMINI_MODEL).toBe("gemini-2.5-flash-lite");
+      expect(DEFAULT_GEMINI_MODEL).toBe("gemini-3.5-flash-lite");
       expect(generateContent).toHaveBeenCalledWith(expect.objectContaining({ model: DEFAULT_GEMINI_MODEL }));
     },
   );
@@ -135,11 +135,14 @@ describe("verifyDocument", () => {
     await expect(verifyDocument(filePath, "Novi Sad")).resolves.toBeNull();
   });
 
-  it("returns null if Gemini throws", async () => {
+  it("returns null and logs the reason if Gemini throws", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     generateContent.mockRejectedValueOnce(new Error("SDK unavailable"));
     const filePath = await writeDocument();
 
     await expect(verifyDocument(filePath, "Novi Sad")).resolves.toBeNull();
+    expect(log).toHaveBeenCalledWith("Gemini document verification failed:", "SDK unavailable");
+    log.mockRestore();
   });
 
   it("returns null for a missing file without calling Gemini", async () => {
