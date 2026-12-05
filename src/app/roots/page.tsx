@@ -97,7 +97,7 @@ function RootsForm({ q, today, areas }: { q: Query; today: string; areas: { slug
           <Select id="roots-place" name="place" options={options} defaultValue={chosen} />
           <p className="mt-1 text-sm text-soft">
             Only places with a local nearby:{" "}
-            {withLocals.map((a) => `${a.name} ${a.guides} ${a.guides === 1 ? "local" : "locals"}`).join(" · ")}. Old names are in brackets.
+            {withLocals.map((a) => `${a.name} ${a.guides} ${a.guides === 1 ? "local" : "locals"}`).join(" · ")}
           </p>
         </div>
       )}

@@ -68,7 +68,7 @@ describe("placesWithLocals", () => {
       { slug: "subotica", guides: 2 },
     ]);
     expect(new Set(list.map((p) => p.area))).toEqual(new Set(["fruska-gora-villages"]));
-    expect(list[0]).toEqual({ value: "Sremski Karlovci", label: "Sremski Karlovci (Karlóca, Karlowitz)", area: "fruska-gora-villages" });
+    expect(list[0]).toEqual({ value: "Sremski Karlovci", label: "Sremski Karlovci", area: "fruska-gora-villages" });
     expect(list.find((p) => p.value === "Vrdnik")?.label).toBe("Vrdnik");
   });
 
