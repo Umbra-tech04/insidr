@@ -1,20 +1,74 @@
-import { ROOTS_LANGUAGES, type RootsLang } from "@/lib/ui/roots";
+"use client";
 
-/** Pick the languages you speak: bubbles over native checkboxes named `languages`, so it works without JavaScript too. */
+import { useEffect, useRef, useState } from "react";
+import { Select } from "@/components/Select";
+import { isLanguageCode, LANGUAGES, type LanguageCode } from "@/lib/ui/languages";
+
+/**
+ * The languages you speak, as bubbles you can remove, plus "+ Add a language" from the longer list.
+ * Each chosen language travels as a hidden `languages` input, so what is already chosen is sent even without JavaScript.
+ */
 export function LanguagePicker({ selected = [] }: { selected?: string[] }) {
+  const [codes, setCodes] = useState<LanguageCode[]>(() => [...new Set(selected.filter(isLanguageCode))]);
+  const [adding, setAdding] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
+  const wasAdding = useRef(false);
+  const rest = (Object.keys(LANGUAGES) as LanguageCode[]).filter((c) => !codes.includes(c));
+
+  // Focus follows the step: into the list when it opens, back to "+ Add a language" when it closes.
+  useEffect(() => {
+    if (adding) document.getElementById("add-language")?.focus();
+    else if (wasAdding.current) addButton.current?.focus();
+    wasAdding.current = adding;
+  }, [adding]);
+
+  const add = (code: string) => {
+    if (isLanguageCode(code)) setCodes((c) => [...c, code]);
+    setAdding(false);
+  };
+
   return (
     <fieldset>
       <legend className="label">Languages you speak</legend>
-      <div className="flex flex-wrap gap-2.5">
-        {(Object.entries(ROOTS_LANGUAGES) as [RootsLang, string][]).map(([code, label]) => (
-          <label
-            key={code}
-            className="bubble size-[92px] cursor-pointer text-sm has-checked:bg-amber has-checked:text-onamber has-checked:shadow-[inset_0_0_0_2px_var(--amber)] has-focus-visible:outline-2 has-focus-visible:outline-offset-3 has-focus-visible:outline-amber"
-          >
-            <input type="checkbox" name="languages" value={code} defaultChecked={selected.includes(code)} className="sr-only" />
-            {label}
-          </label>
+      <div className="flex flex-wrap items-center gap-2.5">
+        {codes.map((code) => (
+          <span key={code} className="bubble is-on relative size-[96px] text-sm">
+            <input type="hidden" name="languages" value={code} />
+            {LANGUAGES[code]}
+            <button
+              type="button"
+              aria-label={`Remove ${LANGUAGES[code]}`}
+              onClick={() => setCodes((c) => c.filter((x) => x !== code))}
+              className="absolute -top-1 -right-1 grid size-7 cursor-pointer place-items-center rounded-full border border-strong bg-panel text-base leading-none text-fg hover:border-fg"
+            >
+              ×
+            </button>
+          </span>
         ))}
+        {codes.length === 0 && <p className="text-soft">No languages yet.</p>}
+        {rest.length > 0 && !adding && (
+          <button ref={addButton} type="button" className="btn-line" onClick={() => setAdding(true)}>
+            + Add a language
+          </button>
+        )}
+        {adding && (
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor="add-language">
+              Language to add
+            </label>
+            {/* The empty first option keeps any real pick a change; the field name is ignored by the server. */}
+            <Select
+              id="add-language"
+              name="language-to-add"
+              className="w-56"
+              options={[{ value: "", label: "Pick a language" }, ...rest.map((c) => ({ value: c, label: LANGUAGES[c] }))]}
+              onChange={add}
+            />
+            <button type="button" className="btn-line" onClick={() => add("")}>
+              Cancel
+            </button>
+          </div>
+        )}
       </div>
     </fieldset>
   );

@@ -6,7 +6,8 @@ import { Initial } from "@/components/host/Initial";
 import { RequestActions } from "@/components/host/RequestActions";
 import { dayLabel, timeLabel } from "@/lib/ui/format";
 import { getDashboard, requestExtras } from "@/lib/ui/hostData";
-import { parseRoots, ROOTS_LANGUAGES } from "@/lib/ui/roots";
+import { languageName } from "@/lib/ui/languages";
+import { parseRoots } from "@/lib/ui/roots";
 import type { HostRequestView } from "@/lib/views";
 
 export const metadata: Metadata = { title: "Requests" };
@@ -96,7 +97,7 @@ async function Requests() {
                       <dt className="text-soft">Place</dt>
                       <dd className="font-bold">{roots.place}</dd>
                       <dt className="text-soft">They speak</dt>
-                      <dd>{roots.languages.map((l) => ROOTS_LANGUAGES[l]).join(", ") || "Not given"}</dd>
+                      <dd>{roots.languages.map(languageName).join(", ") || "Not given"}</dd>
                     </dl>
                     {roots.story && (
                       <blockquote className="max-w-[64ch] whitespace-pre-wrap border-l-[3px] border-mute bg-card px-3.5 py-2.5 text-soft">

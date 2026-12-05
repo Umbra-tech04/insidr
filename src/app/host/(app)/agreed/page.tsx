@@ -6,7 +6,8 @@ import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { Initial } from "@/components/host/Initial";
 import { dayKey, dayLabel, durationLabel, timeLabel } from "@/lib/ui/format";
 import { agreementExtras, getDashboard } from "@/lib/ui/hostData";
-import { parseRoots, ROOTS_LANGUAGES } from "@/lib/ui/roots";
+import { languageName } from "@/lib/ui/languages";
+import { parseRoots } from "@/lib/ui/roots";
 import type { HostAgreementView } from "@/lib/views";
 
 export const metadata: Metadata = { title: "Agreed tours" };
@@ -108,7 +109,7 @@ function Agreement({ a, extra }: { a: HostAgreementView; extra?: Extra }) {
             <dt className="text-soft">Family village</dt>
             <dd className="font-bold">{roots.place}</dd>
             <dt className="text-soft">They speak</dt>
-            <dd>{roots.languages.map((l) => ROOTS_LANGUAGES[l]).join(", ") || "Not given"}</dd>
+            <dd>{roots.languages.map(languageName).join(", ") || "Not given"}</dd>
           </dl>
         )}
         {message && (
