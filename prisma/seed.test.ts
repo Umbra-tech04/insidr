@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { existsSync, readFileSync, rmSync, statSync } from "node:fs";
 import path from "node:path";
 import bcrypt from "bcryptjs";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import { effectiveStatus, type BookingStatus } from "@/lib/domain/bookingStatus";
 import { PLAN_LIMITS, type Plan } from "@/lib/domain/plans";
@@ -9,9 +10,15 @@ import { isActive, type Period } from "@/lib/domain/pricing";
 import { MAX_ANSWER_LENGTH, MAX_TAGLINE_LENGTH, PROFILE_QUESTIONS, validateProfile } from "@/lib/domain/profile";
 import { findConflict } from "@/lib/domain/slots";
 import { isTag } from "@/lib/domain/tags";
-import { decideVerification, listPendingVerifications } from "@/lib/services/verification";
+import { DOC_TYPES } from "@/app/admin/docTypes";
+import { AI_MIN_CONFIDENCE, decideVerification, listPendingVerifications, readVerificationFile } from "@/lib/services/verification";
 import { HOST_PHOTO_CREDITS } from "@/lib/ui/hostPhotoCredits";
-import { seedDemo } from "./demoSeed";
+import { ensureDemoDocuments, seedDemo } from "./demoSeed";
+import { DEMO_DOCUMENTS } from "./seedContent";
+
+// A private upload folder for this file: a test decision deletes the decided file, never one in the real uploads/.
+process.env.UPLOAD_DIR = path.resolve("tmp", `seed-uploads-${randomUUID()}`);
+afterAll(() => rmSync(process.env.UPLOAD_DIR!, { recursive: true, force: true }));
 
 const NOW = new Date("2026-12-05T12:00:00+01:00");
 const DEMO_EMAIL = "demo@insidr.app";
@@ -606,5 +613,97 @@ describe("seedDemo: content review fixes", () => {
     const ivana = await host(IVANA);
     expect(ivana.locations.map((l) => l.verifiedSince)).toEqual([null]);
     expect(ivana.verifications.map((v) => v.status)).toEqual(["PENDING"]);
+  });
+});
+
+describe("seedDemo: admin demo data", () => {
+  const verificationsOf = async (email: string) =>
+    (await prisma.host.findUniqueOrThrow({ where: { email }, include: { verifications: true } })).verifications;
+
+  it("mixes AI and admin decisions with their confidences, the AI only at or above the bar", async () => {
+    await seedDemo(prisma, NOW);
+    const want: Record<string, [string, number | null]> = {
+      "demo@insidr.app": ["AI", 0.93],
+      "luka.djordjevic@example.com": ["AI", 0.88],
+      "milan.popovic@example.com": ["AI", 0.91],
+      "host2@insidr.app": ["AI", 0.86],
+      "nikola.varga@example.com": ["ADMIN", 0.64],
+      "ana.lukic@example.com": ["ADMIN", 0.72],
+      "eva.molnar@example.com": ["ADMIN", null],
+    };
+    for (const [email, [by, confidence]] of Object.entries(want)) {
+      const [v] = (await verificationsOf(email)).filter((x) => x.status === "APPROVED");
+      expect([v.decidedBy, v.aiConfidence], email).toEqual([by, confidence]);
+    }
+    const approved = await prisma.verification.findMany({ where: { status: "APPROVED" } });
+    for (const v of approved.filter((x) => x.decidedBy === "AI")) expect(v.aiConfidence).toBeGreaterThanOrEqual(AI_MIN_CONFIDENCE);
+    // Spread over the past month, so "Recent decisions" is not one date.
+    expect(new Set(approved.map((v) => v.createdAt.toISOString().slice(0, 10))).size).toBe(approved.length);
+    expect(approved.every((v) => v.createdAt < NOW)).toBe(true);
+  });
+
+  it("queues Ivana and Zoran with an AI suggestion below the bar and a fake sample file", async () => {
+    await seedDemo(prisma, NOW);
+    const pending = await listPendingVerifications();
+    const byHost = new Map(pending.map((v) => [v.hostName, v]));
+    expect(byHost.get("Ivana Šarić")).toMatchObject({ docType: "UTILITY_BILL", sinceYear: 2019, aiConfidence: 0.58, filePath: "demo-utility-bill.png" });
+    expect(byHost.get("Zoran Horvat")).toMatchObject({ docType: "RENTAL_CONTRACT", sinceYear: 2015, aiConfidence: 0.74, filePath: "demo-rental-contract.png" });
+    for (const v of pending) {
+      expect(Object.keys(DOC_TYPES)).toContain(v.docType);
+      expect(v.aiConfidence!).toBeLessThan(AI_MIN_CONFIDENCE);
+      expect(DEMO_DOCUMENTS).toContain(v.filePath);
+    }
+  });
+
+  it("copies the sample documents to the upload folder, where the admin can open them", async () => {
+    await seedDemo(prisma, NOW);
+    await ensureDemoDocuments(process.env.UPLOAD_DIR!);
+    await ensureDemoDocuments(process.env.UPLOAD_DIR!); // a second run keeps the files
+    for (const v of await listPendingVerifications()) {
+      const file = await readVerificationFile(v.id);
+      expect(file?.contentType, v.hostName).toBe("image/png");
+    }
+  });
+
+  it("has one guest no-show on Luka's tour and one host no-show on Zoran's, reported after the start, without reviews", async () => {
+    await seedDemo(prisma, NOW);
+    const missed = await prisma.booking.findMany({
+      where: { OR: [{ guestNoShowAt: { not: null } }, { hostNoShowAt: { not: null } }] },
+      include: { slot: { include: { program: { include: { host: true } } } }, reviews: true },
+    });
+    expect(missed.map((b) => [b.slot.program.host.email, b.guestNoShowAt ? "GUEST" : "HOST"]).sort()).toEqual([
+      ["luka.djordjevic@example.com", "GUEST"],
+      ["zoran.horvat@example.com", "HOST"],
+    ]);
+    for (const b of missed) {
+      expect(b.status).toBe("CONFIRMED");
+      expect(b.slot.endsAt < NOW).toBe(true);
+      expect(b.reviews).toEqual([]);
+      expect((b.guestNoShowAt ?? b.hostNoShowAt)!.getTime() - b.slot.startsAt.getTime()).toBe(3 * 60 * 60 * 1000);
+    }
+  });
+
+  it("lets the guest who missed a tour ask Stevan again, so his request card shows the missed tour", async () => {
+    await seedDemo(prisma, NOW);
+    const later = await prisma.booking.findMany({
+      where: { touristEmail: "jonas.brandt@example.com" },
+      include: { slot: { include: { program: { include: { host: true } } } } },
+    });
+    const request = later.find((b) => b.status === "REQUESTED");
+    expect(later).toHaveLength(2);
+    expect(request?.slot.program.host.email).toBe("host2@insidr.app");
+    expect(request!.slot.startsAt > NOW).toBe(true);
+  });
+
+  it("changes nothing when run a second time", async () => {
+    await seedDemo(prisma, NOW);
+    const snapshot = async () => ({
+      verifications: await prisma.verification.findMany({ orderBy: { id: "asc" } }),
+      bookings: await prisma.booking.findMany({ orderBy: { id: "asc" }, omit: { updatedAt: true } }),
+      counts: await counts(),
+    });
+    const first = await snapshot();
+    await seedDemo(prisma, NOW);
+    expect(await snapshot()).toEqual(first);
   });
 });
