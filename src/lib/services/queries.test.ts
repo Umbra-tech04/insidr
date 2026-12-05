@@ -116,7 +116,7 @@ describe("public program queries", () => {
     });
   });
 
-  it("counts a 23:30 winter-time slot on its Belgrade day, not the next UTC day", async () => {
+  it("matches a 23:30 winter slot on its Belgrade date and not on the next day", async () => {
     const host = await createHost();
     const program = await createProgram(host.id);
     const late = await createSlot(program.id, at("23:30", "2026-12-11"), at("23:59", "2026-12-11"));
