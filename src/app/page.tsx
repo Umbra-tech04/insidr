@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
+import { FAMILY_ROOTS_TAG } from "@/lib/domain/tags";
 import { CategoryBubble } from "@/components/tourist/CategoryBubble";
 import { GuideCard } from "@/components/tourist/GuideCard";
 import { Scene, type ScenePhoto } from "@/components/tourist/Scene";
@@ -65,6 +66,8 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
   const cardQuery = new URLSearchParams({
     ...(search.date && { date: search.date }),
     people: String(search.people),
+    // A visitor who searched for family-roots visits lands on the tour page with that mode already on.
+    ...(search.tags.includes(FAMILY_ROOTS_TAG) && { tags: FAMILY_ROOTS_TAG }),
   });
 
   return (

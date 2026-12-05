@@ -18,7 +18,7 @@ type Props = {
   /** From the search: preselected day and group size. */
   date?: string;
   people: number;
-  /** Family-village mode: the visitor asks about this place; the price is agreed in the host's reply. */
+  /** Family-roots mode: the visitor asks about a place; the price is agreed in the host's reply. Given: the mode starts on. */
   roots?: { place: string; languages: RootsLang[] };
 };
 
@@ -39,12 +39,16 @@ export function BookPanel(p: Props) {
   const guests = Math.min(Math.max(1, want), max);
   const [state, action, pending] = useActionState(requestBooking, EMPTY);
   const f = state.fields;
+  // Any tour can turn into a family-roots visit: the guest names the village and tells the story instead of a plain message.
+  const [rootsOn, setRootsOn] = useState(p.roots !== undefined);
+  const [place, setPlace] = useState(p.roots?.place ?? "");
+  const [langs, setLangs] = useState<RootsLang[]>(p.roots?.languages ?? []);
 
   if (!p.slots.length)
     return (
       <div className="grid justify-items-start gap-3">
         <p className="text-soft">{p.firstName} has no free times right now.</p>
-        <Link href={p.roots ? "/roots" : "/"} className="btn-line">
+        <Link href="/" className="btn-line">
           Find another local
         </Link>
       </div>
@@ -66,8 +70,19 @@ export function BookPanel(p: Props) {
           {state.error}
         </p>
       )}
+      <button
+        type="button"
+        aria-pressed={rootsOn}
+        onClick={() => setRootsOn(!rootsOn)}
+        className={`${tile} ${rootsOn ? on : off}`}
+      >
+        I&apos;m here for my family&apos;s roots
+        <small className="block text-xs font-semibold opacity-80">
+          {rootsOn ? "On: tell us the village and your story below" : `Ask ${p.firstName} to show you the place your family came from`}
+        </small>
+      </button>
       <fieldset className="grid gap-2">
-        <legend className="label">{p.roots ? `A time ${p.firstName} is free` : "When"}</legend>
+        <legend className="label">{rootsOn ? `A time ${p.firstName} is free` : "When"}</legend>
         <div className="flex flex-wrap gap-1.5">
           {days.map((d) => (
             <button key={d} type="button" aria-pressed={d === day} className={`${tile} ${d === day ? on : off}`} onClick={() => pickDay(d)}>
@@ -119,7 +134,7 @@ export function BookPanel(p: Props) {
             </p>
           )}
         </div>
-        {p.roots ? (
+        {rootsOn ? (
           <p className="max-w-[30ch] text-sm font-bold text-soft">
             You agree on the price in {p.firstName}&apos;s reply. {p.firstName}
             &apos;s usual price is €{p.priceEur} {priceModeLabel(p.priceMode)}.
@@ -148,10 +163,44 @@ export function BookPanel(p: Props) {
         autoComplete="tel"
         hint={`${p.firstName} only sees it after you both agree.`}
       />
-      {p.roots ? (
-        <div>
-          <input type="hidden" name="rootsPlace" value={p.roots.place} />
-          <input type="hidden" name="rootsLang" value={p.roots.languages.join(",")} />
+      {rootsOn ? (
+        <div className="grid gap-4">
+          <div>
+            <label className="label" htmlFor="bk-place">
+              Town or village<span aria-hidden="true"> *</span>
+            </label>
+            <input
+              id="bk-place"
+              name="rootsPlace"
+              className="inp"
+              required
+              maxLength={80}
+              value={place}
+              onChange={(e) => setPlace(e.target.value)}
+              aria-describedby="bk-place-hint"
+            />
+            <p id="bk-place-hint" className="mt-1 text-[13px] text-soft">
+              The name your family used is fine, also an old one.
+            </p>
+          </div>
+          <fieldset>
+            <legend className="label">Languages you speak</legend>
+            <div className="flex flex-wrap gap-1.5">
+              {(Object.keys(ROOTS_LANGUAGES) as RootsLang[]).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  aria-pressed={langs.includes(l)}
+                  onClick={() => setLangs(langs.includes(l) ? langs.filter((x) => x !== l) : [...langs, l])}
+                  className={`${tile} ${langs.includes(l) ? on : off}`}
+                >
+                  {ROOTS_LANGUAGES[l]}
+                </button>
+              ))}
+            </div>
+            <input type="hidden" name="rootsLang" value={langs.join(",")} />
+          </fieldset>
+          <div>
           <label className="label" htmlFor="bk-story">
             What do you know?<span aria-hidden="true"> *</span>
           </label>
@@ -163,13 +212,14 @@ export function BookPanel(p: Props) {
             className="inp"
             defaultValue={f.story}
             aria-describedby="bk-story-hint"
-            placeholder={`My grandmother grew up near ${p.roots.place}. We have one afternoon${
-              p.roots.languages.length ? ` and speak ${andList(p.roots.languages.map((l) => ROOTS_LANGUAGES[l]))}` : ""
+            placeholder={`My grandmother grew up near ${place || "this place"}. We have one afternoon${
+              langs.length ? ` and speak ${andList(langs.map((l) => ROOTS_LANGUAGES[l]))}` : ""
             }.`}
           />
           <p id="bk-story-hint" className="mt-1 text-[13px] text-soft">
             {ROOTS_PROMISE}
           </p>
+          </div>
         </div>
       ) : (
         <div>
@@ -188,7 +238,7 @@ export function BookPanel(p: Props) {
       )}
 
       <button type="submit" className="btn-accent w-full" disabled={pending || !slot}>
-        {pending ? "Sending…" : p.roots ? "Send my request" : "Request to book"}
+        {pending ? "Sending…" : rootsOn ? "Send my request" : "Request to book"}
       </button>
       <p className="text-[13px] text-soft">No payment now. {p.firstName} answers first.</p>
     </form>

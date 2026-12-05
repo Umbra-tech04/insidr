@@ -9,4 +9,5 @@ export const CATEGORY_PHOTO_CREDITS = [
   { slug: "art-music", category: "Art and music", file: "/categories/art-music.jpg", subject: "Street art in Novi Sad", title: "Grafit Tolerancija u Novom Sadu.jpg", author: "Miluša Snidová", licence: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Grafit_Tolerancija_u_Novom_Sadu.jpg" },
   { slug: "wine", category: "Wine", file: "/categories/wine.jpg", subject: "A bottle of bermet", title: "Vino Bermet.jpg", author: "Mar.S0711", licence: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Vino_Bermet.jpg" },
   { slug: "sport", category: "Sport", file: "/categories/sport.jpg", subject: "Running path on the Danube quay", title: "Sunčani kej, Novi Sad (1).JPG", author: "Micki", licence: "CC BY-SA 3.0", url: "https://commons.wikimedia.org/wiki/File:Sun%C4%8Dani_kej,_Novi_Sad_(1).JPG" },
+  { slug: "family-roots", category: "Family roots", file: "/categories/family-roots.jpg", subject: "Sremski Karlovci", title: "Sremski Karlovci Srbija.jpg", author: "Redondoli", licence: "CC BY-SA 3.0", url: "https://commons.wikimedia.org/wiki/File:Sremski_Karlovci_Srbija.jpg" },
 ];

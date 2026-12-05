@@ -2,9 +2,9 @@ import { describe, it, expect } from "vitest";
 import { categorySlug, isCategoryPhoto, isTag, TAGS } from "@/lib/domain/tags";
 
 describe("tags", () => {
-  it("lists the eight supported tags in order", () => {
+  it("lists the nine supported tags in order", () => {
     expect(TAGS).toEqual([
-      "food", "nightlife", "history", "nature", "hidden-gems", "art-music", "wine", "sport",
+      "food", "nightlife", "history", "nature", "hidden-gems", "art-music", "wine", "sport", "family-roots",
     ]);
   });
 

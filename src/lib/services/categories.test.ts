@@ -8,9 +8,9 @@ import { createProgram as createProgramService } from "./programs";
 const code = (p: Promise<unknown>) => p.then(() => null, (e: unknown) => (e instanceof BookingError ? e.code : e));
 
 describe("categories", () => {
-  it("starts with the eight built-in categories, in order, each with its photo", async () => {
+  it("starts with the nine built-in categories, in order, each with its photo", async () => {
     const list = await listCategories();
-    expect(list.map((c) => c.slug)).toEqual(["food", "nightlife", "history", "nature", "hidden-gems", "art-music", "wine", "sport"]);
+    expect(list.map((c) => c.slug)).toEqual(["food", "nightlife", "history", "nature", "hidden-gems", "art-music", "wine", "sport", "family-roots"]);
     expect(list[4]).toEqual({ slug: "hidden-gems", label: "Hidden gems", photoUrl: "/categories/hidden-gems.jpg" });
   });
 

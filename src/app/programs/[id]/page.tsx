@@ -9,6 +9,7 @@ import { languageName } from "@/components/tourist/languages";
 import { PhotoViewer } from "@/components/tourist/PhotoViewer";
 import { dayKey, durationLabel, priceModeLabel } from "@/lib/ui/format";
 import { getCategories, getGuidePage, getProgram, parseSearch, placeText } from "@/lib/ui/guides";
+import { FAMILY_ROOTS_TAG } from "@/lib/domain/tags";
 import { parseLanguages } from "@/lib/ui/roots";
 import { currentHostId } from "@/lib/ui/session";
 import type { ProgramCardView } from "@/lib/views";
@@ -45,17 +46,20 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
   const [opening, ...restOfBio] = host.bio.split(/(?<=[.!?])\s+/);
   // From /roots: the family's place (today's name) and languages; the panel then asks instead of booking.
   const rootsPlace = placeText(sp.roots);
-  const roots = rootsPlace
-    ? {
-        place: rootsPlace,
-        languages: parseLanguages([sp.lang].flat().join(",")),
-      }
-    : undefined;
+  // Coming from the family-roots interest on the home search also opens the panel in that mode, with the place still to type.
+  const fromRootsSearch = [sp.tags].flat().join(",").split(",").includes(FAMILY_ROOTS_TAG);
+  const roots =
+    rootsPlace || fromRootsSearch
+      ? {
+          place: rootsPlace,
+          languages: parseLanguages([sp.lang].flat().join(",")),
+        }
+      : undefined;
   const keep = new URLSearchParams({
     ...(search.date && { date: search.date }),
     people: String(search.people),
   });
-  if (roots) {
+  if (roots?.place) {
     keep.set("roots", roots.place);
     if (roots.languages.length) keep.set("lang", roots.languages.join(","));
   }
@@ -244,7 +248,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
         className="panel grid scroll-mt-24 gap-4 p-[22px] lg:sticky lg:top-[86px] lg:max-h-[calc(100dvh-106px)] lg:overflow-y-auto lg:overscroll-contain lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3"
       >
         <h2 className="display text-[25px] leading-[1.05]">
-          {roots ? `Ask ${firstName} about ${roots.place}` : <>Knock on {firstName}&apos;s door</>}
+          {roots?.place ? `Ask ${firstName} about ${roots.place}` : <>Knock on {firstName}&apos;s door</>}
         </h2>
         <p className="font-bold">{program.title}</p>
         {own ? (
