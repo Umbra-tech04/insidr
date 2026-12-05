@@ -3,6 +3,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BookBar } from "@/components/tourist/BookBar";
 import { BookPanel } from "@/components/tourist/BookPanel";
 import { dayKey, durationLabel, priceModeLabel, tagLabel } from "@/lib/ui/format";
 import { getGuidePage, getProgram, parseSearch } from "@/lib/ui/guides";
@@ -185,9 +186,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
       </aside>
 
       {program.slots.length > 0 && (
-        <a href="#book" className="btn-accent fixed inset-x-3 bottom-3 z-30 lg:hidden">
-          Request to book
-        </a>
+        <BookBar target="book" />
       )}
     </main>
   );
