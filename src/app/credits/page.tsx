@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CATEGORY_PHOTO_CREDITS } from "@/lib/ui/categoryPhotoCredits";
 import { HOST_PHOTO_CREDITS } from "@/lib/ui/hostPhotoCredits";
 
 export const metadata: Metadata = { title: "Photo credits" };
@@ -38,6 +39,24 @@ export default function CreditsPage() {
           {HOST_PHOTO_CREDITS.map((p) => (
             <li key={p.file} className="panel p-4">
               <p className="font-bold">{p.host} · {p.subject}</p>
+              <p className="text-soft">
+                “{p.title}” by {p.author}, {p.licence}.{" "}
+                <a href={p.url} className="link" target="_blank" rel="noopener noreferrer">
+                  Source<span className="sr-only"> (opens in a new tab)</span>
+                </a>
+              </p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="category-photo-credits" className="mt-12">
+        <h2 id="category-photo-credits" className="display text-[26px]">Interest photos</h2>
+        <p className="mt-3 text-soft">The photos behind the interests on the home page are square crops of host photos from Wikimedia Commons.</p>
+        <ul className="mt-6 grid gap-3">
+          {CATEGORY_PHOTO_CREDITS.map((p) => (
+            <li key={p.file} className="panel p-4">
+              <p className="font-bold">{p.category} · {p.subject}</p>
               <p className="text-soft">
                 “{p.title}” by {p.author}, {p.licence}.{" "}
                 <a href={p.url} className="link" target="_blank" rel="noopener noreferrer">

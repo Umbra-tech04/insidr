@@ -71,7 +71,7 @@ describe("parseSearch", () => {
     expect(parseSearch({}, today)).toEqual({ where: undefined, date: undefined, people: 2, tags: [] });
   });
   it("clamps people, drops unknown tags and past dates", () => {
-    expect(parseSearch({ people: "40", tags: "food,nope,wine,food", date: "2026-12-04" }, today)).toEqual({
+    expect(parseSearch({ people: "40", tags: "food,nope,wine,food", date: "2026-12-04" }, today, ["food", "wine", "sport"])).toEqual({
       where: undefined,
       date: undefined,
       people: 12,

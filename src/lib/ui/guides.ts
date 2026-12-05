@@ -1,7 +1,7 @@
 import { slotFilterError } from "@/lib/domain/searchFilter";
-import { TAGS, isTag } from "@/lib/domain/tags";
 import { cache } from "react";
 import { prisma } from "@/lib/db";
+import { listCategories } from "@/lib/services/categories";
 import { getProgram as loadProgram, searchPrograms } from "@/lib/services/queries";
 import type {
   BadgesView,
@@ -20,6 +20,9 @@ import { findPlace, rankLocals, type RootsLang } from "./roots";
 
 /** One lookup per tour per request (page + metadata share it), so a visit is counted once. */
 export const getProgram = cache((id: string) => loadProgram(id));
+
+/** The interest categories in display order, read once per request. */
+export const getCategories = cache(() => listCategories());
 
 export type GuideCard = {
   host: HostSummaryView;
@@ -96,8 +99,12 @@ export const placeText = (v: unknown) =>
     .trim()
     .slice(0, 80);
 
-/** URL query → SearchInput. Bad people values are clamped, unknown tags and past or malformed dates dropped. */
-export function parseSearch(sp: Record<string, string | string[] | undefined>, today: string): SearchInput {
+/** URL query → SearchInput. Bad people values are clamped, past or malformed dates dropped, and tags not in tagSlugs (the categories) dropped. */
+export function parseSearch(
+  sp: Record<string, string | string[] | undefined>,
+  today: string,
+  tagSlugs: readonly string[] = [],
+): SearchInput {
   const people = Number.parseInt(first(sp.people) ?? "", 10);
   const date = first(sp.date);
   return {
@@ -105,7 +112,7 @@ export function parseSearch(sp: Record<string, string | string[] | undefined>, t
     // A real calendar day: the search service rejects "2026-02-30".
     date: date && slotFilterError({ date }) === null && date >= today ? date : undefined,
     people: Number.isNaN(people) ? PEOPLE_DEFAULT : Math.min(PEOPLE_MAX, Math.max(1, people)),
-    tags: [...new Set((first(sp.tags) ?? "").split(",").filter(isTag))],
+    tags: [...new Set((first(sp.tags) ?? "").split(",").filter((t) => tagSlugs.includes(t)))],
   };
 }
 
@@ -123,7 +130,8 @@ export function searchHref(s: SearchInput, patch: Partial<SearchInput> = {}): st
 const distinctHosts = (cards: ProgramCardView[]) => new Set(cards.map((c) => c.host.id)).size;
 const flat = (r: { featured: ProgramCardView[]; organic: ProgramCardView[] }) => [...r.featured, ...r.organic];
 
-export async function searchGuides(input: SearchInput): Promise<SearchResult> {
+/** tagSlugs: the categories to count free locals for (the bubbles). */
+export async function searchGuides(input: SearchInput, tagSlugs: readonly string[] = []): Promise<SearchResult> {
   // The backend keeps tours with a time free for the whole group (on the chosen day); nextSlot is that time.
   const free = { date: input.date, guests: input.people };
   const [all, freeAll, freeTagged] = await Promise.all([
@@ -147,10 +155,7 @@ export async function searchGuides(input: SearchInput): Promise<SearchResult> {
       })),
     total: distinctHosts(freeTagged),
     // Counted inside the chosen place too, so a bubble never promises hosts the list will not show.
-    tagCounts: Object.fromEntries(TAGS.map((t) => [t, distinctHosts(freeAll.filter((c) => inWhere(c) && c.tags.includes(t)))])) as Record<
-      Tag,
-      number
-    >,
+    tagCounts: Object.fromEntries(tagSlugs.map((t) => [t, distinctHosts(freeAll.filter((c) => inWhere(c) && c.tags.includes(t)))])),
     where,
   };
 }
