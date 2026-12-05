@@ -1,27 +1,28 @@
 @import "tailwindcss";
 
-/* Design tokens, ported from design/prototype.html. Dark is the default; html.light is the green and yellow light theme. */
+/* Design tokens, ported from design/prototype.html ("meadow" palette). Dark is the default: forest green and sunflower yellow.
+   html.light is the green and yellow light theme. */
 :root {
   color-scheme: dark;
-  --bg: #09090b;
-  --fg: #f6f3ee;
-  --on: #111111;
-  --mute: #a9a49c;
-  --soft: #d9d4cb;
-  --panel: #151517;
-  --card: #1d1c21;
+  --bg: #0c2114;
+  --fg: #f3f6e8;
+  --on: #0c2114;
+  --mute: #a5bba0;
+  --soft: #d5e3cc;
+  --panel: #12301d;
+  --card: #193f27;
   --line: rgba(255, 255, 255, 0.22);
   --strong: rgba(255, 255, 255, 0.45);
   --edge: rgba(255, 255, 255, 0.14);
-  --amber: #ffb627;
-  --ember: #ff6a1a;
-  --acc: #ffb627;
-  --onamber: #111111;
-  --ok: #c9f26b;
-  --bad: #ff7b6b;
-  --glow-a: rgba(255, 106, 26, 0.55);
-  --glow-b: rgba(194, 38, 10, 0.5);
-  --topbg: rgba(9, 9, 11, 0.55);
+  --amber: #f6c945;
+  --ember: #e59a2f;
+  --acc: #f6c945;
+  --onamber: #16210a;
+  --ok: #9be28a;
+  --bad: #ff9b85;
+  --glow-a: rgba(120, 190, 70, 0.5);
+  --glow-b: rgba(246, 201, 69, 0.35);
+  --topbg: rgba(12, 33, 20, 0.6);
 }
 
 html.light {
@@ -372,12 +373,15 @@ html.light :focus-visible {
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--bg) 30%, transparent) 0%,
-      color-mix(in srgb, var(--bg) 58%, transparent) 48%,
-      var(--bg) 100%
-    );
+    /* Two washes: the left side, where the text stands, and top to bottom into the page. */
+    background:
+      linear-gradient(90deg, color-mix(in srgb, var(--bg) 62%, transparent) 0%, transparent 66%),
+      linear-gradient(
+        180deg,
+        color-mix(in srgb, var(--bg) 26%, transparent) 0%,
+        color-mix(in srgb, var(--bg) 54%, transparent) 48%,
+        var(--bg) 100%
+      );
   }
   /* Headline and lede standing on a scene. */
   .on-scene {
@@ -386,6 +390,12 @@ html.light :focus-visible {
   .scene-credit {
     font-size: 11px;
     color: var(--mute);
+  }
+  /* On a phone the text spans the photo, so the whole photo gets the stronger wash. */
+  @media (max-width: 640px) {
+    .scene::after {
+      background: linear-gradient(180deg, color-mix(in srgb, var(--bg) 66%, transparent) 0%, var(--bg) 100%);
+    }
   }
   @media (prefers-reduced-motion: no-preference) {
     .scene img {
