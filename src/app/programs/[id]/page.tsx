@@ -56,6 +56,9 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
     keep.set("roots", roots.place);
     if (roots.languages.length) keep.set("lang", roots.languages.join(","));
   }
+  const answers = host.profile.filter((p) => p.answer.trim());
+  // The first photo is the main one, already shown large beside the article.
+  const gallery = host.photos.filter((p) => p !== host.photoUrl);
   const tours: (ProgramCardView & { description?: string })[] = [program, ...otherTours];
   const badges = [
     host.verifiedSince && `✓ Verified local since ${host.verifiedSince}`,
@@ -83,6 +86,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
         </Link>
         <p className="font-bold text-acc">{program.location.name}</p>
         <h1 className="display text-[clamp(44px,5.6vw,96px)] leading-[0.9] tracking-[-0.02em] break-words">{host.name}</h1>
+        {host.tagline && <p className="max-w-[40ch] text-xl font-bold text-soft">{host.tagline}</p>}
         {badges.length > 0 && (
           <ul className="flex flex-wrap gap-2">
             {badges.map((b) => (
@@ -97,10 +101,35 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
             “{opening}”
           </blockquote>
         )}
-        {restOfBio.length > 0 && (
+        {(restOfBio.length > 0 || answers.length > 0) && (
           <section className="grid gap-2">
             <h2 className="display text-[26px]">About {firstName}</h2>
-            <p className="max-w-[58ch] text-lg leading-relaxed text-soft">{restOfBio.join(" ")}</p>
+            {restOfBio.length > 0 && <p className="max-w-[58ch] text-lg leading-relaxed text-soft">{restOfBio.join(" ")}</p>}
+            {answers.length > 0 && (
+              <dl className="mt-2 grid max-w-[58ch] gap-4">
+                {answers.map((a) => (
+                  <div key={a.question} className="border-l-4 border-amber pl-4">
+                    <dt className="text-sm font-bold text-mute">{a.question}</dt>
+                    <dd className="text-lg leading-relaxed">{a.answer}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </section>
+        )}
+        {gallery.length > 0 && (
+          <section className="grid gap-2" aria-labelledby="host-photos">
+            <h2 id="host-photos" className="display text-[26px]">
+              {firstName}&apos;s photos
+            </h2>
+            <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {gallery.map((src, i) => (
+                <li key={src} className="aspect-[4/3] overflow-hidden bg-card shadow-[0_0_0_1px_var(--edge)]">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- host uploads or links, no fixed domain for next/image */}
+                  <img src={src} alt={`${firstName}'s photo ${i + 1} of ${gallery.length}`} loading="lazy" className="size-full object-cover" />
+                </li>
+              ))}
+            </ul>
           </section>
         )}
         <dl className="grid gap-px sm:grid-cols-3 border border-line bg-line">
@@ -205,7 +234,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
         />
       </aside>
 
-      {program.slots.length > 0 && <BookBar target="book" />}
+      {program.slots.length > 0 && <BookBar target="book" label={roots ? `Ask ${firstName}` : undefined} />}
     </main>
   );
 }

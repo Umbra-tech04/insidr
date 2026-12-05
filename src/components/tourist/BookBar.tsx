@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 
-/** Mobile "Request to book" bar: jumps to the panel, and steps aside while the panel itself is on screen. */
-export function BookBar({ target }: { target: string }) {
+/** Mobile bar ("Request to book" by default): jumps to the panel, and steps aside while the panel itself is on screen. */
+export function BookBar({ target, label = "Request to book" }: { target: string; label?: string }) {
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
     const panel = document.getElementById(target);
@@ -14,7 +14,7 @@ export function BookBar({ target }: { target: string }) {
   }, [target]);
   return (
     <a href={`#${target}`} className={`btn-accent fixed inset-x-3 bottom-3 z-30 lg:hidden ${hidden ? "hidden" : ""}`}>
-      Request to book
+      {label}
     </a>
   );
 }
