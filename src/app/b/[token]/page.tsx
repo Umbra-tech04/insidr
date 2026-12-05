@@ -4,8 +4,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm, Submit } from "@/components/tourist/ActionForm";
+import { MeetingMap } from "@/components/tourist/MeetingMap";
 import { BookingError, getBookingForTourist } from "@/lib/services/bookings";
 import { dayKey, dayLabel, timeLabel, totalPrice } from "@/lib/ui/format";
+import { meetingSpot } from "@/lib/ui/guides";
 import { parseRoots, ROOTS_LANGUAGES, ROOTS_PROMISE, type RootsRequest } from "@/lib/ui/roots";
 import type { BookingSlot, BookingView } from "@/lib/views";
 import { acceptOffer, cancelBooking, sendReview } from "./actions";
@@ -40,6 +42,8 @@ async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
   const closed = b.status === "DECLINED" || b.status === "CANCELLED" || b.status === "EXPIRED";
   const roots = b.message ? parseRoots(b.message) : null;
   const open = b.status === "EMAIL_PENDING" || b.status === "REQUESTED" || b.status === "COUNTER_OFFERED";
+  // The place is read only once the meeting is agreed (contact is filled only then), so no other state can leak it.
+  const spot = b.status === "CONFIRMED" && b.contact ? await meetingSpot(b.program.id) : null;
 
   return (
     <>
@@ -82,7 +86,7 @@ async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
             <blockquote className="text-lg whitespace-pre-line">{b.hostReply}</blockquote>
           </figure>
         )}
-        <State b={b} host={host} token={token} fullClosed={sp.closed === "full"} roots={roots} />
+        <State b={b} host={host} token={token} fullClosed={sp.closed === "full"} roots={roots} spot={spot} />
         {roots && <Told roots={roots} host={host} />}
         {roots && open && <p className="text-[13px] text-soft">{ROOTS_PROMISE}</p>}
       </section>
@@ -127,12 +131,14 @@ function State({
   token,
   fullClosed,
   roots,
+  spot,
 }: {
   b: BookingView;
   host: string;
   token: string;
   fullClosed: boolean;
   roots: RootsRequest | null;
+  spot: { lat: number; lng: number } | null;
 }) {
   const h2 = "display text-[clamp(26px,4vw,36px)] leading-tight";
   // Cancelling cannot be undone, so it asks once more (works without JavaScript too).
@@ -221,15 +227,21 @@ function State({
           <dl className="panel grid gap-px sm:grid-cols-2">
             <Fact term="Meet at">
               {b.program.meetingPoint}
-              <br />
-              <a
-                className="btn-line px-3 py-2 text-sm mt-2"
-                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.program.meetingPoint)}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Open in maps
-              </a>
+              <div className="mt-2 grid gap-2">
+                {spot && <MeetingMap lat={spot.lat} lng={spot.lng} name={b.program.meetingPoint} />}
+                <a
+                  className="btn-line justify-self-start px-3 py-2 text-sm"
+                  href={
+                    spot
+                      ? `https://www.openstreetmap.org/?mlat=${spot.lat}&mlon=${spot.lng}#map=17/${spot.lat}/${spot.lng}`
+                      : `https://www.openstreetmap.org/search?query=${encodeURIComponent(b.program.meetingPoint)}`
+                  }
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open in maps
+                </a>
+              </div>
             </Fact>
             <Fact term="When">{when(b.slot)}</Fact>
             <Fact term="Who">{people(b.guests)}</Fact>
