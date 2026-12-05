@@ -1,6 +1,6 @@
 # Nézeti szerződések
 
-A frontend közös TypeScript-típusai a `src/lib/views.ts` fájlban vannak. A klienskomponensek is ISO 8601 szövegként kapják a dátumokat. A pénzösszegek euróban értendő számok. A hiányzó értékeket `null` jelöli, ahogy a korlátlan darabszámot is a dashboard `max` mezőiben. A `Tag` és a `Plan` a `src/lib/domain/tags.ts`, illetve `plans.ts` típusa, a `views.ts` csak továbbexportálja őket, így az `@/lib/views` importok nem változnak.
+A frontend közös TypeScript-típusai a `src/lib/views.ts` fájlban vannak. A klienskomponensek is ISO 8601 szövegként kapják a dátumokat. A pénzösszegek euróban értendő számok. A hiányzó értékeket `null` jelöli, ahogy a korlátlan darabszámot is a dashboard `max` mezőiben. A `Tag` (`src/lib/domain/tags.ts`), a `Plan` (`plans.ts`), a `BookingStatus` (`bookingStatus.ts`) és a `GroupType` (`capacity.ts`) a domain modulok típusa, a `views.ts` csak továbbexportálja őket, így az `@/lib/views` importok nem változnak.
 
 | Felület | Típus | Mock az `@/lib/mock` modulból | Tervezett szolgáltatás |
 | --- | --- | --- | --- |
