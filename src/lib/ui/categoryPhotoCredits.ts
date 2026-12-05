@@ -1,19 +1,12 @@
-import { HOST_PHOTO_CREDITS } from "./hostPhotoCredits";
-
-// The built-in category photos (public/categories) are square crops of seeded host photos, so they carry those credits.
-const SOURCES: { slug: string; category: string; from: string }[] = [
-  { slug: "food", category: "Food", from: "/hosts/mila-kovacevic/1.jpg" },
-  { slug: "nightlife", category: "Nightlife", from: "/hosts/luka-djordjevic/2.jpg" },
-  { slug: "history", category: "History", from: "/hosts/nikola-varga/1.jpg" },
-  { slug: "nature", category: "Nature", from: "/hosts/ivana-saric/1.jpg" },
-  { slug: "hidden-gems", category: "Hidden gems", from: "/hosts/nikola-varga/3.jpg" },
-  { slug: "art-music", category: "Art and music", from: "/hosts/ana-lukic/2.jpg" },
-  { slug: "wine", category: "Wine", from: "/hosts/stevan-radic/3.jpg" },
-  { slug: "sport", category: "Sport", from: "/hosts/ana-lukic/1.jpg" },
+// The built-in category photos (public/categories) are square crops of Wikimedia Commons photos.
+// The licence asks us to name the author and link the source.
+export const CATEGORY_PHOTO_CREDITS = [
+  { slug: "food", category: "Food", file: "/categories/food.jpg", subject: "Sarma in a clay pot", title: "Serbian Sarma.jpg", author: "Goran Andjelic", licence: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Serbian_Sarma.jpg" },
+  { slug: "nightlife", category: "Nightlife", file: "/categories/nightlife.jpg", subject: "Café terrace on Laze Telečkog", title: "Башта сљезове боје - panoramio.jpg", author: "Саша Шљукић", licence: "CC BY 3.0", url: "https://commons.wikimedia.org/wiki/File:%D0%91%D0%B0%D1%88%D1%82%D0%B0_%D1%81%D1%99%D0%B5%D0%B7%D0%BE%D0%B2%D0%B5_%D0%B1%D0%BE%D1%98%D0%B5_-_panoramio.jpg" },
+  { slug: "history", category: "History", file: "/categories/history.jpg", subject: "Petrovaradin clock tower", title: "Clock tower at Petrovaradin Fortress 2.jpg", author: "Miluša Snidová", licence: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Clock_tower_at_Petrovaradin_Fortress_2.jpg" },
+  { slug: "nature", category: "Nature", file: "/categories/nature.jpg", subject: "Forest path on Fruška Gora", title: "Fruška gora - šumska staza u proleće.jpg", author: "Goonie Bagheera", licence: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Fru%C5%A1ka_gora_-_%C5%A1umska_staza_u_prole%C4%87e.jpg" },
+  { slug: "hidden-gems", category: "Hidden gems", file: "/categories/hidden-gems.jpg", subject: "Tunnel of Petrovaradin Fortress", title: "Serbia-0333 - Tunnel to the Petrovaradin Fortress (7170042269).jpg", author: "Dennis G. Jarvis", licence: "CC BY-SA 2.0", url: "https://commons.wikimedia.org/wiki/File:Serbia-0333_-_Tunnel_to_the_Petrovaradin_Fortress_(7170042269).jpg" },
+  { slug: "art-music", category: "Art and music", file: "/categories/art-music.jpg", subject: "Street art in Novi Sad", title: "Grafit Tolerancija u Novom Sadu.jpg", author: "Miluša Snidová", licence: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Grafit_Tolerancija_u_Novom_Sadu.jpg" },
+  { slug: "wine", category: "Wine", file: "/categories/wine.jpg", subject: "A bottle of bermet", title: "Vino Bermet.jpg", author: "Mar.S0711", licence: "CC BY-SA 4.0", url: "https://commons.wikimedia.org/wiki/File:Vino_Bermet.jpg" },
+  { slug: "sport", category: "Sport", file: "/categories/sport.jpg", subject: "Running path on the Danube quay", title: "Sunčani kej, Novi Sad (1).JPG", author: "Micki", licence: "CC BY-SA 3.0", url: "https://commons.wikimedia.org/wiki/File:Sun%C4%8Dani_kej,_Novi_Sad_(1).JPG" },
 ];
-
-export const CATEGORY_PHOTO_CREDITS = SOURCES.map(({ slug, category, from }) => {
-  const c = HOST_PHOTO_CREDITS.find((h) => h.file === from);
-  if (!c) throw new Error(`No credit for ${from}`);
-  return { slug, category, file: `/categories/${slug}.jpg`, subject: c.subject, title: c.title, author: c.author, licence: c.licence, url: c.url };
-});
