@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { composeRoots, findPlace, parseLanguages, parseRoots, rankLocals } from "./roots";
+import { composeRoots, findPlace, parseLanguages, parseRoots, placesWithLocals, rankLocals } from "./roots";
 
 const request = {
   place: "Sremski Karlovci",
@@ -57,5 +57,29 @@ describe("roots", () => {
     expect(ranked.map((l) => l.id)).toEqual(["c", "a", "b"]);
     expect(ranked[0].shared).toEqual(["hu", "en"]);
     expect(ranked[2].shared).toEqual([]);
+  });
+});
+
+describe("placesWithLocals", () => {
+  it("lists only places in areas with locals, grouped in the given area order", () => {
+    const list = placesWithLocals([
+      { slug: "fruska-gora-villages", guides: 3 },
+      { slug: "novi-sad", guides: 0 },
+      { slug: "subotica", guides: 2 },
+    ]);
+    expect(new Set(list.map((p) => p.area))).toEqual(new Set(["fruska-gora-villages"]));
+    expect(list[0]).toEqual({ value: "Sremski Karlovci", label: "Sremski Karlovci (Karlóca, Karlowitz)", area: "fruska-gora-villages" });
+    expect(list.find((p) => p.value === "Vrdnik")?.label).toBe("Vrdnik");
+  });
+
+  it("lists nothing when no area has a local", () => {
+    expect(placesWithLocals([{ slug: "novi-sad", guides: 0 }])).toEqual([]);
+    expect(placesWithLocals([])).toEqual([]);
+  });
+
+  it("gives values that findPlace resolves", () => {
+    for (const p of placesWithLocals([{ slug: "novi-sad", guides: 1 }, { slug: "fruska-gora-villages", guides: 1 }])) {
+      expect(findPlace(p.value)?.name).toBe(p.value);
+    }
   });
 });
