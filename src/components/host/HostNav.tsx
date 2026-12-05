@@ -2,13 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 export type NavItem = { href: string; label: string; count?: number };
 
 export function HostNav({ items }: { items: NavItem[] }) {
   const path = usePathname();
+  const nav = useRef<HTMLElement>(null);
+  // On phones the menu is a sideways strip: bring the current page into view so people see where they are.
+  useEffect(() => {
+    const active = nav.current?.querySelector<HTMLElement>("[aria-current=page]");
+    if (nav.current && active) nav.current.scrollLeft = active.offsetLeft - 16;
+  }, [path]);
   return (
-    <nav aria-label="Hosting" className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:grid md:px-0">
+    <nav ref={nav} aria-label="Hosting" className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:grid md:px-0">
       {items.map(({ href, label, count }) => {
         const active = href === "/host" ? path === href : path.startsWith(href);
         return (

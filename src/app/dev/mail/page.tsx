@@ -32,7 +32,7 @@ async function Mails() {
       {mails.map((m) => {
         const sent = m.createdAt.toISOString();
         return (
-          <li key={m.id} className="panel grid gap-2 p-5">
+          <li key={m.id} className="panel grid min-w-0 gap-2 p-5 wrap-anywhere">
             <div className="flex flex-wrap justify-between gap-x-4 text-sm text-mute">
               <span>To {m.to}</span>
               <time dateTime={sent}>
