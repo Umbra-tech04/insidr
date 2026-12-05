@@ -9,6 +9,9 @@ export const MAX_ANSWER_LENGTH = 300;
 export const MAX_PHOTOS = 6;
 export const ALLOWED_PHOTO_PROTOCOLS = ["http:", "https:"] as const;
 export const UPLOADS_PATH_PREFIX = "/uploads/";
+/** Seeded host photos shipped in public/hosts (prisma/seedContent.ts). */
+export const HOSTS_PATH_PREFIX = "/hosts/";
+const LOCAL_PATH_PREFIXES = [UPLOADS_PATH_PREFIX, HOSTS_PATH_PREFIX] as const;
 export const ALLOW_DUPLICATE_PHOTO_URLS = false;
 export const PHOTO_URL_FALLBACK = true;
 
@@ -42,9 +45,9 @@ function trimText(value: unknown, field: string, maxLength?: number): string {
 const UNSAFE_URL_CHARACTERS = /[\s\\\u0000-\u001f\u007f]/;
 const URL_PARSE_BASE = "http://localhost";
 
-function isUploadPath(url: string): boolean {
+function isLocalPath(url: string, prefix: string): boolean {
   const [path] = url.split(/[?#]/, 1);
-  const segments = path.slice(UPLOADS_PATH_PREFIX.length).split("/");
+  const segments = path.slice(prefix.length).split("/");
   for (const segment of segments) {
     let decoded: string;
     try {
@@ -54,13 +57,14 @@ function isUploadPath(url: string): boolean {
     }
     if (decoded === "" || decoded === "." || decoded === ".." || /[/\\]/.test(decoded)) return false;
   }
-  // Double-check with a real parser that the resolved path stays under the uploads folder.
-  return new URL(url, URL_PARSE_BASE).pathname.startsWith(UPLOADS_PATH_PREFIX);
+  // Double-check with a real parser that the resolved path stays under the same folder.
+  return new URL(url, URL_PARSE_BASE).pathname.startsWith(prefix);
 }
 
 function isPhotoUrl(url: string): boolean {
   if (!url || UNSAFE_URL_CHARACTERS.test(url)) return false;
-  if (url.startsWith(UPLOADS_PATH_PREFIX)) return isUploadPath(url);
+  const prefix = LOCAL_PATH_PREFIXES.find((p) => url.startsWith(p));
+  if (prefix) return isLocalPath(url, prefix);
   const lowercaseUrl = url.toLowerCase();
   return ALLOWED_PHOTO_PROTOCOLS.some((protocol) => lowercaseUrl.startsWith(`${protocol}//`)) && URL.canParse(url);
 }
@@ -88,7 +92,7 @@ export function validateProfile(input: { tagline: unknown; answers: unknown; pho
     const url = trimText(value, field);
     if (!isPhotoUrl(url)) {
       const protocols = ALLOWED_PHOTO_PROTOCOLS.join(" or ");
-      throw new Error(`${field} must be an absolute ${protocols} URL or a path under ${UPLOADS_PATH_PREFIX}.`);
+      throw new Error(`${field} must be an absolute ${protocols} URL or a path under ${LOCAL_PATH_PREFIXES.join(" or ")}.`);
     }
     return url;
   });

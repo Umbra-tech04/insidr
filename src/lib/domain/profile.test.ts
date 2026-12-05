@@ -85,6 +85,35 @@ describe("validateProfile", () => {
     },
   );
 
+  it.each(["/hosts/mila-kovacevic/1.jpg", "/hosts/eva-molnar/3.jpg?v=2"])(
+    "accepts seeded host photo path %j",
+    (url) => {
+      expect(validateProfile({ ...emptyProfile, photoUrls: [url] }).photoUrls).toEqual([url]);
+    },
+  );
+
+  it.each([
+    "/hosts/../photo.jpg",
+    "/hosts/%2e%2e/photo.jpg",
+    "/hosts/a/../../photo.jpg",
+    "/hosts/folder\\photo.jpg",
+    "/hosts/folder%5cphoto.jpg",
+    "/hosts/.\t./photo.jpg",
+    "/hosts/.\n./photo.jpg",
+    "/hosts/a b.jpg",
+    "/hosts/..",
+    "/hosts/",
+    "/hosts/../uploads/photo.jpg",
+    "/uploads/../hosts/photo.jpg",
+  ])("rejects host photo path %j that leaves its folder or hides characters", (url) => {
+    expect(() => validateProfile({ ...emptyProfile, photoUrls: [url] })).toThrow(/photo.*url/i);
+  });
+
+  it("names both local folders in the error message", () => {
+    expect(() => validateProfile({ ...emptyProfile, photoUrls: ["/other/photo.jpg"] }))
+      .toThrow(/\/uploads\/ or \/hosts\//);
+  });
+
   it("rejects duplicate URLs after trimming", () => {
     expect(() => validateProfile({ ...emptyProfile, photoUrls: ["/uploads/one.jpg", " /uploads/one.jpg "] }))
       .toThrow(/duplicate/i);
