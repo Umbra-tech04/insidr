@@ -116,6 +116,19 @@ describe("public program queries", () => {
     });
   });
 
+  it("counts a 23:30 winter-time slot on its Belgrade day, not the next UTC day", async () => {
+    const host = await createHost();
+    const program = await createProgram(host.id);
+    const late = await createSlot(program.id, at("23:30", "2026-12-11"), at("23:59", "2026-12-11"));
+
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: "2026-12-11" }, NOW)).resolves.toMatchObject({
+      featured: [], organic: [{ id: program.id, nextSlot: slotView(late) }],
+    });
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: "2026-12-12" }, NOW)).resolves.toEqual({
+      featured: [], organic: [],
+    });
+  });
+
   it("uses remaining capacity and picks the first slot matching both filters", async () => {
     const host = await createHost();
     const program = await createProgram(host.id);

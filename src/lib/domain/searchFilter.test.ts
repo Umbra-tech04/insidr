@@ -10,6 +10,11 @@ describe("slot search filters", () => {
     expect(appDay(new Date(afterMidnight))).toBe("2027-03-29");
   });
 
+  it("formats the Belgrade start day across midnight in winter time (UTC+1)", () => {
+    expect(appDay(new Date("2026-12-08T22:30:00Z"))).toBe("2026-12-08");
+    expect(appDay(new Date("2026-12-08T23:30:00Z"))).toBe("2026-12-09");
+  });
+
   it("accepts an omitted date, a real leap day, and positive integer guest counts", () => {
     expect(slotFilterError({ date: undefined, guests: undefined })).toBeNull();
     expect(slotFilterError({ date: "2028-02-29", guests: 1 })).toBeNull();
