@@ -35,6 +35,10 @@ export async function createRequest(i: RequestInput, now = new Date()): Promise<
     if (!slot) throw new BookingError("NOT_FOUND", "Slot not found");
     const { program } = slot;
 
+    const normalizeEmail = (email: string) => email.trim().toLowerCase();
+    if (normalizeEmail(i.touristEmail) === normalizeEmail(program.host.email)) {
+      throw new BookingError("INVALID_INPUT", "You cannot book your own tour.");
+    }
     validate(i, program.maxGuests);
 
     const periods = program.host.subscriptions as Period[];

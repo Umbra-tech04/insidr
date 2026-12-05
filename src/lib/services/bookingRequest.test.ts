@@ -175,6 +175,26 @@ describe("createRequest", () => {
     await expectRejectedWithoutTrace(createRequest(input(X.id, over), NOW), "INVALID_INPUT");
   });
 
+  it.each(["milena@example.com", "  MILENA@Example.COM  "])(
+    "rejects the program's own host booking with %j without a booking or mail",
+    async (touristEmail) => {
+      const { X } = await setup();
+      const request = createRequest(input(X.id, { touristEmail }), NOW);
+      await expect(request).rejects.toMatchObject({ code: "INVALID_INPUT", message: "You cannot book your own tour." });
+      await expectRejectedWithoutTrace(request, "INVALID_INPUT");
+    },
+  );
+
+  it("lets another host book the program", async () => {
+    const { X } = await setup();
+    await createHost({ email: "stevan@example.com", name: "Stevan" });
+    const { token } = await createRequest(input(X.id, { touristEmail: "stevan@example.com" }), NOW);
+    expect(await prisma.booking.findUniqueOrThrow({ where: { token } })).toMatchObject({
+      status: "EMAIL_PENDING",
+      touristEmail: "stevan@example.com",
+    });
+  });
+
   it("creates both bookings when the same e-mail requests the same slot twice", async () => {
     const { X } = await setup();
     await createRequest(input(X.id), NOW);
