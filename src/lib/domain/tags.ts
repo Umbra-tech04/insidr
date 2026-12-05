@@ -1,7 +1,7 @@
 /** An interest slug. The list lives in the Category table (services/categories.ts), so the admin can add more. */
 export type Tag = string;
 
-// shortcut: the eight slugs the site started with, for pages that do not read the Category table yet; delete with their last use
+// The eight slugs the category migration creates. The seed test checks the seeded tours against them.
 export const TAGS = ["food", "nightlife", "history", "nature", "hidden-gems", "art-music", "wine", "sport"] as const;
 export const isTag = (value: string): value is Tag => TAGS.some((tag) => tag === value);
 
