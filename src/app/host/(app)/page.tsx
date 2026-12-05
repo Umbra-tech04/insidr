@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { Initial } from "@/components/host/Initial";
@@ -33,6 +34,16 @@ async function Requests() {
   for (const r of d.requests) groups.set(r.slot.id, [...(groups.get(r.slot.id) ?? []), r]);
   // d.host.id is the signed-in host: the dashboard was loaded for the session.
   const extras = await requestExtras(d.host.id, d.requests.map((r) => r.id));
+
+  if (d.requests.length === 0)
+    return (
+      <Lead>
+        No requests yet. Guests find you through your tours and times.{" "}
+        <Link className="link" href="/host/times">
+          Go to My times
+        </Link>
+      </Lead>
+    );
 
   return (
     <>
