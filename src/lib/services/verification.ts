@@ -31,7 +31,7 @@ export type PendingVerificationView = {
 };
 
 function uploadRoot(): string {
-  return path.resolve(process.env.UPLOAD_DIR || UPLOAD_DIR);
+  return path.resolve(/* turbopackIgnore: true */ process.env.UPLOAD_DIR || UPLOAD_DIR);
 }
 
 function isWithin(root: string, candidate: string): boolean {
@@ -300,7 +300,7 @@ export async function readVerificationFile(id: string): Promise<{ bytes: Buffer;
 
   try {
     const canonicalRoot = await realpath(root);
-    const canonicalFile = await realpath(candidate);
+    const canonicalFile = await realpath(/* turbopackIgnore: true */ candidate);
     if (!isWithin(canonicalRoot, canonicalFile) || !(await stat(canonicalFile)).isFile()) return null;
 
     const bytes = await readFile(canonicalFile);
