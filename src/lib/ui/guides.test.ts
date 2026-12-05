@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { ProgramCardView } from "@/lib/views";
-import { groupByGuide, parseSearch, searchHref } from "./guides";
+import type { ProgramCardView, ProgramDetailView } from "@/lib/views";
+import { groupByGuide, parseSearch, searchHref, toPublicProgram } from "./guides";
 
 const card = (id: string, hostId: string, over: Partial<ProgramCardView> = {}): ProgramCardView => ({
   id,
@@ -91,5 +91,27 @@ describe("searchHref", () => {
     const s = { where: "novi-sad", date: "2026-12-12", people: 3, tags: ["food" as const] };
     expect(searchHref(s, { where: undefined, tags: [] })).toBe("/?date=2026-12-12&people=3");
     expect(searchHref(s)).toBe("/?where=novi-sad&date=2026-12-12&people=3&tags=food");
+  });
+});
+
+describe("toPublicProgram", () => {
+  it("drops the route and the meeting point, keeps the rest", () => {
+    const base = card("p1", "h1");
+    const detail: ProgramDetailView = {
+      ...base,
+      host: { ...base.host, bio: "Hi.", languages: ["English"], isFounder: false, licensedGuide: false, verifiedSince: null },
+      description: "A walk.",
+      meetingPoint: "Secret corner",
+      stops: [{ id: "s1", order: 1, name: "Secret stop", lat: 45, lng: 19, note: null }],
+      reviews: [],
+      slots: [],
+    };
+    const r = toPublicProgram(detail);
+    expect("stops" in r).toBe(false);
+    expect("meetingPoint" in r).toBe(false);
+    const { stops, meetingPoint, ...rest } = detail;
+    void stops;
+    void meetingPoint;
+    expect(r).toEqual(rest);
   });
 });
