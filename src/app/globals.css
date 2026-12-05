@@ -4,26 +4,55 @@
 */
 :root {
   color-scheme: light;
-  /* Lake Palić: fresh green ground, bright green buttons, deep blue for prices and links. */
-  --bg: #ddf3e6;
-  --fg: #0b2a1d;
-  --on: #f6fcf8;
-  --mute: #35594a;
-  --soft: #1d3d30;
-  --panel: #e9f8ef;
-  --card: #f6fcf8;
-  --line: rgba(11, 42, 29, 0.28);
-  --strong: rgba(11, 42, 29, 0.55);
-  --edge: rgba(11, 42, 29, 0.16);
-  --amber: #22c46a;
-  --ember: #109a50;
-  --acc: #1259c9;
-  --onamber: #04230f;
-  --ok: #0f7a3f;
-  --bad: #c0261a;
-  --glow-a: rgba(34, 196, 106, 0.4);
-  --glow-b: rgba(18, 89, 201, 0.3);
-  --topbg: #ddf3e6eb;
+  /* Blue on light grey: white cards with blue edges, strong blue bands and blocks (see .band-strong). */
+  --bg: #f9fafb;
+  --fg: #1f2937;
+  --on: #ffffff;
+  --mute: #4b5563;
+  --soft: #374151;
+  --panel: #eff6ff;
+  --card: #ffffff;
+  --line: rgba(37, 99, 235, 0.3);
+  --strong: rgba(37, 99, 235, 0.6);
+  --edge: rgba(37, 99, 235, 0.18);
+  --amber: #2563eb;
+  --ember: #1e40af;
+  --acc: #2563eb;
+  --onamber: #ffffff;
+  --ok: #15803d;
+  --bad: #b91c1c;
+  --glow-a: transparent;
+  --glow-b: transparent;
+  --topbg: #ffffff;
+}
+
+/* Colour bands. Each one re-sets the tokens, so text, buttons and cards inside stay readable.
+   Strong blue: photo heroes, panels (booking form, family-village block) and .band-strong. */
+.band-strong,
+section:has(> .scene),
+.bg-panel {
+  --bg: #1d4ed8;
+  --fg: #ffffff;
+  --mute: #dbeafe;
+  --soft: #eff6ff;
+  --panel: #1d4ed8;
+  --card: #1e40af;
+  --line: rgba(255, 255, 255, 0.3);
+  --strong: rgba(255, 255, 255, 0.6);
+  --edge: rgba(255, 255, 255, 0.18);
+  --amber: #ffffff;
+  --onamber: #1e40af;
+  --ember: #93c5fd;
+  --acc: #dbeafe;
+  --ok: #bbf7d0;
+  --bad: #fecaca;
+  color: var(--fg);
+}
+/* Soft blue: the search band on the home page. */
+.band-soft {
+  --bg: #dbeafe;
+  --acc: #1d4ed8;
+  background: var(--bg);
 }
 
 
