@@ -10,6 +10,7 @@ Mielőtt bármit módosítasz, olvasd el ezt a két dokumentumot, ebben a sorren
 - A terv `bizkod/` mappája **ennek a repónak a gyökere**. Az alkalmazás a `web/` mappába kerül.
 - A B0 5. lépése (git init, GitHub-repó létrehozása) már kész, hagyd ki.
 - A tervben hivatkozott `research/01–05` és `INSTALLED.md` még nincs a repóban.
+- `.env.example` és `.env.local` még nincs a repóban. A B0 hozza létre a `web/.env.example`-t (kulcsnevek, értékek nélkül). A `web/.env.local`-t mindenki helyben készíti el belőle. A README gyökér `.env` lépése a B0 után ehhez igazodik.
 
 ## Parancsok (a `web/` létrejötte után)
 
