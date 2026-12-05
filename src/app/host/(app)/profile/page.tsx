@@ -10,6 +10,7 @@ import {
   PROFILE_QUESTIONS,
 } from "@/lib/domain/profile";
 import { LanguagePicker } from "@/components/host/LanguagePicker";
+import { PhotoUploader } from "@/components/host/PhotoUploader";
 import { requireHost } from "@/lib/services/auth";
 import { getDashboard } from "@/lib/ui/hostData";
 import { saveProfile } from "./actions";
@@ -89,22 +90,11 @@ async function Profile() {
           </div>
         ))}
         <LanguagePicker selected={account.languages.split(",")} />
-        <div>
-          <label className="label" htmlFor="photos">
-            Photos of you
-          </label>
-          <textarea
-            className="inp"
-            id="photos"
-            name="photos"
-            rows={3}
-            defaultValue={host.photos.join("\n")}
-          />
-          <p className="mt-1 text-sm text-mute">
-            Up to {MAX_PHOTOS} links to pictures (https://…), one per line. The
-            first one is your main photo. Faces work best.
-          </p>
-        </div>
+        <fieldset className="grid gap-2">
+          <legend className="label">Photos of you</legend>
+          <p className="text-sm text-soft">The first one is your main photo. Faces work best.</p>
+          <PhotoUploader initial={host.photos} max={MAX_PHOTOS} />
+        </fieldset>
         <div className="flex flex-wrap gap-3">
           <button className="btn">Save my page</button>
           <Link className="btn-line" href="/host/verify">
