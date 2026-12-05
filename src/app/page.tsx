@@ -67,7 +67,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
 
   return (
     <>
-      <section className={`${pad} grid items-center gap-x-10 gap-y-6 pt-5 pb-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]`}>
+      <section className={`${pad} band-soft mb-8 grid items-center gap-x-10 gap-y-6 pt-8 pb-10 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]`}>
         <div className="grid max-w-[660px] gap-2.5">
           <SearchBar
             key={searchHref(search)}
