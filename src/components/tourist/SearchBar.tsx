@@ -67,7 +67,7 @@ export function SearchBar(p: Props) {
   }
 
   return (
-    <Form action="/" className="grid grid-cols-1 border-2 border-strong bg-card text-fg shadow-[0_18px_50px_-18px_color-mix(in_srgb,var(--bg)_70%,transparent)] sm:grid-cols-[minmax(0,1.2fr)_minmax(170px,1fr)_auto]">
+    <Form action="/" scroll={false} className="grid grid-cols-1 border-2 border-strong bg-card text-fg shadow-[0_18px_50px_-18px_color-mix(in_srgb,var(--bg)_70%,transparent)] sm:grid-cols-[minmax(0,1.2fr)_minmax(170px,1fr)_auto]">
       <input type="hidden" name="where" defaultValue={p.where ?? ""} ref={whereRef} />
       {p.tags.length > 0 && <input type="hidden" name="tags" defaultValue={p.tags.join(",")} />}
 

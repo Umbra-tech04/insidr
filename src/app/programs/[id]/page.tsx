@@ -10,6 +10,7 @@ import { PhotoViewer } from "@/components/tourist/PhotoViewer";
 import { dayKey, durationLabel, priceModeLabel, tagLabel } from "@/lib/ui/format";
 import { getGuidePage, getProgram, parseSearch, placeText } from "@/lib/ui/guides";
 import { parseLanguages } from "@/lib/ui/roots";
+import { currentHostId } from "@/lib/ui/session";
 import type { ProgramCardView } from "@/lib/views";
 
 export async function generateMetadata({ params }: PageProps<"/programs/[id]">): Promise<Metadata> {
@@ -33,10 +34,12 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
   await io(); // the clock is read below
   const search = parseSearch(sp, dayKey(new Date().toISOString()));
   // Only the public view (no stops, no meeting point) leaves this line.
-  const page = await getGuidePage(id);
+  const [page, me] = await Promise.all([getGuidePage(id), currentHostId()]);
   if (!page) notFound();
   const { program, otherTours, reviews, avgRating } = page;
   const { host } = program;
+  // A host cannot book themselves; the backend also refuses a request from the host's own e-mail.
+  const own = me === host.id;
   const firstName = host.name.split(" ")[0];
   const [opening, ...restOfBio] = host.bio.split(/(?<=[.!?])\s+/);
   // From /roots: the family's place (today's name) and languages; the panel then asks instead of booking.
@@ -130,7 +133,12 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
                 <li key={src} className="aspect-[4/3] overflow-hidden bg-card shadow-[0_0_0_1px_var(--edge)]">
                   <a href={src} data-photo={i + shift} className="block size-full cursor-zoom-in">
                     {/* eslint-disable-next-line @next/next/no-img-element -- host uploads or links, no fixed domain for next/image */}
-                    <img src={src} alt={`${firstName}'s photo ${i + 1} of ${gallery.length}`} loading="lazy" className="size-full object-cover" />
+                    <img
+                      src={src}
+                      alt={`${firstName}'s photo ${i + 1} of ${gallery.length}`}
+                      loading="lazy"
+                      className="size-full object-cover"
+                    />
                   </a>
                 </li>
               ))}
@@ -227,20 +235,29 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
           {roots ? `Ask ${firstName} about ${roots.place}` : <>Knock on {firstName}&apos;s door</>}
         </h2>
         <p className="font-bold">{program.title}</p>
-        <BookPanel
-          firstName={firstName}
-          slots={program.slots}
-          groupType={program.groupType}
-          maxGuests={program.maxGuests}
-          priceEur={program.priceEur}
-          priceMode={program.priceMode}
-          date={search.date}
-          people={search.people}
-          roots={roots}
-        />
+        {own ? (
+          <div className="grid justify-items-start gap-3">
+            <p className="text-soft">This is your page. Guests book here.</p>
+            <Link href="/host" className="btn-line">
+              Go to my requests
+            </Link>
+          </div>
+        ) : (
+          <BookPanel
+            firstName={firstName}
+            slots={program.slots}
+            groupType={program.groupType}
+            maxGuests={program.maxGuests}
+            priceEur={program.priceEur}
+            priceMode={program.priceMode}
+            date={search.date}
+            people={search.people}
+            roots={roots}
+          />
+        )}
       </aside>
 
-      {program.slots.length > 0 && <BookBar target="book" label={roots ? `Ask ${firstName}` : undefined} />}
+      {!own && program.slots.length > 0 && <BookBar target="book" label={roots ? `Ask ${firstName}` : undefined} />}
       {photos.length > 0 && <PhotoViewer photos={photos} name={firstName} />}
     </main>
   );
