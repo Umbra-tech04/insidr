@@ -46,6 +46,7 @@ export async function adminHosts(now: Date) {
       locations: { select: { location: { select: { name: true } } } },
       verifications: { where: { status: "APPROVED" }, take: 1, select: { id: true } },
       subscriptions: { orderBy: { endsAt: "desc" }, take: 1, select: { endsAt: true } },
+      programs: { select: { slots: { select: { _count: { select: { bookings: { where: { hostNoShowAt: { not: null } } } } } } } } },
     },
   });
   return rows.map((h) => {
@@ -59,6 +60,7 @@ export async function adminHosts(now: Date) {
       paidUntil: until?.toISOString() ?? null,
       active: until !== null && until > now,
       joined: h.createdAt.toISOString(),
+      missedTours: h.programs.flatMap((p) => p.slots).reduce((n, s) => n + s._count.bookings, 0),
     };
   });
 }
@@ -73,6 +75,8 @@ export async function adminBookings(now: Date) {
       id: true,
       guests: true,
       status: true,
+      guestNoShowAt: true,
+      hostNoShowAt: true,
       slot: { select: { startsAt: true, endsAt: true, program: { select: { title: true, host: { select: { name: true } } } } } },
       counterSlot: { select: { startsAt: true, endsAt: true } },
     },
@@ -88,6 +92,8 @@ export async function adminBookings(now: Date) {
       host: b.slot.program.host.name,
       guests: b.guests,
       status: effectiveStatus(stored, slot, now),
+      guestNoShowAt: b.guestNoShowAt?.toISOString() ?? null,
+      hostNoShowAt: b.hostNoShowAt?.toISOString() ?? null,
     };
   });
 }

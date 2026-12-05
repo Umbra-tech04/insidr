@@ -37,7 +37,26 @@ describe("adminData", () => {
     // Newest tour first; the two on 1 Dec share a time, so their order is not checked.
     expect(rows[0]).toMatchObject({ status: "REQUESTED", program: "Kuglof", host: "Eva", guests: 2 });
     expect(rows.slice(1).map((r) => r.status).sort()).toEqual(["COMPLETED", "COUNTER_OFFERED"]);
-    expect(Object.keys(rows[0]).sort()).toEqual(["guests", "host", "id", "program", "startsAt", "status"]);
+    expect(Object.keys(rows[0]).sort()).toEqual(["guestNoShowAt", "guests", "host", "hostNoShowAt", "id", "program", "startsAt", "status"]);
+  });
+
+  it("shows no-show reports on bookings and counts the tours a host missed", async () => {
+    const host = await createHost({ name: "Eva" });
+    const program = await createProgram(host.id);
+    const slot = await createSlot(program.id, at("10:00", "2026-12-01"), at("12:00", "2026-12-01"));
+    const missed = await createBooking(slot.id, { status: "CONFIRMED" });
+    const both = await createBooking(slot.id, { status: "CONFIRMED" });
+    await createBooking(slot.id, { status: "CONFIRMED" });
+    const reported = at("13:00", "2026-12-01");
+    await prisma.$transaction([
+      prisma.booking.update({ where: { id: missed.id }, data: { hostNoShowAt: reported } }),
+      prisma.booking.update({ where: { id: both.id }, data: { hostNoShowAt: reported, guestNoShowAt: reported } }),
+    ]);
+
+    const byId = new Map((await adminBookings(NOW)).map((b) => [b.id, b]));
+    expect(byId.get(missed.id)).toMatchObject({ hostNoShowAt: reported.toISOString(), guestNoShowAt: null });
+    expect(byId.get(both.id)).toMatchObject({ hostNoShowAt: reported.toISOString(), guestNoShowAt: reported.toISOString() });
+    expect((await adminHosts(NOW))[0].missedTours).toBe(2);
   });
 
   it("lists only decided verifications, newest first, with who decided", async () => {

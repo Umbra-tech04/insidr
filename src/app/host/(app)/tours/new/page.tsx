@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { NewTourForm } from "@/components/host/NewTourForm";
 import { PlanLimit } from "@/components/host/PlanLimit";
+import { listCategories } from "@/lib/services/categories";
 import { getDashboard } from "@/lib/ui/hostData";
 
 export const metadata: Metadata = { title: "New tour" };
@@ -34,6 +35,8 @@ async function Form() {
     name: location.name,
     center: CENTERS[location.slug] ?? CENTERS["novi-sad"],
   }));
-  return <NewTourForm places={places} />;
+  // Read on every visit, so a category the admin just added can be picked right away.
+  const categories = await listCategories();
+  return <NewTourForm places={places} categories={categories} />;
 }
 

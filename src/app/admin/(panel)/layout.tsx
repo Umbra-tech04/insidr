@@ -47,6 +47,7 @@ async function Sidebar() {
             },
             { href: "/admin/hosts", label: "Hosts" },
             { href: "/admin/bookings", label: "Bookings" },
+          { href: "/admin/categories", label: "Categories" },
           ]}
         />
       </div>

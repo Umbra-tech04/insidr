@@ -90,6 +90,11 @@ async function Requests() {
                     <div>
                       <strong className="display block text-[24px] leading-tight">{r.touristName}</strong>
                       <span className="font-semibold text-soft">{people(r.guests)}</span>
+                      {r.guestNoShows > 0 && (
+                        <span className="mt-1 block w-fit border border-bad px-2 py-0.5 text-sm font-bold text-bad">
+                          Missed {r.guestNoShows} agreed {r.guestNoShows === 1 ? "tour" : "tours"} before
+                        </span>
+                      )}
                     </div>
                   </div>
                   {roots && (

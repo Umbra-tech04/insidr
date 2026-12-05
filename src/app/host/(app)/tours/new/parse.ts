@@ -1,4 +1,3 @@
-import { isTag } from "@/lib/domain/tags";
 import type { ProgramInput, StopInput } from "@/lib/ui/pending";
 
 const MAX_STOPS = 20;
@@ -33,8 +32,8 @@ function int(form: FormData, key: string, min: number, max: number): number | nu
   return Number.isInteger(n) && n >= min && n <= max ? n : null;
 }
 
-/** Validates the new-tour form on the server. locationIds: the places this host may use. */
-export function parseProgram(form: FormData, locationIds: string[]): { input: ProgramInput } | { error: string } {
+/** Validates the new-tour form on the server. locationIds: the places this host may use; categories: the slugs that exist now. */
+export function parseProgram(form: FormData, locationIds: string[], categories: string[]): { input: ProgramInput } | { error: string } {
   const title = text(form, "title");
   const description = text(form, "description");
   const meetingPoint = text(form, "meetingPoint");
@@ -43,7 +42,7 @@ export function parseProgram(form: FormData, locationIds: string[]): { input: Pr
   const locationId = text(form, "locationId");
   if (!locationIds.includes(locationId)) return { error: "Pick one of your places." };
   const rawTags = form.getAll("tags").map(String);
-  if (rawTags.length === 0 || !rawTags.every(isTag)) return { error: "Pick at least one interest." };
+  if (rawTags.length === 0 || !rawTags.every((t) => categories.includes(t))) return { error: "Pick at least one interest." };
   const priceEur = Number(text(form, "priceEur"));
   if (!(priceEur > 0 && priceEur <= 10_000)) return { error: "Enter a price in euros, for example 25." };
   const priceMode = text(form, "priceMode");
@@ -62,7 +61,7 @@ export function parseProgram(form: FormData, locationIds: string[]): { input: Pr
       title,
       description,
       locationId,
-      tags: [...new Set(rawTags)].filter(isTag),
+      tags: [...new Set(rawTags)],
       priceEur,
       priceMode,
       groupType,
