@@ -14,7 +14,7 @@ Jelölés: 🔵 kötelező a demóhoz · ⚪ ha marad idő · 🆕 új szerep (r
 | Értékelés: csillag + szám | kártya, profil | `Review` átlag |
 | Állapotcímke foglaláshoz: Email pending · Requested · Counter offer · Agreed · Completed · Declined · Cancelled · Expired | foglalási oldalak | `effectiveStatus` |
 | Üres állapotok, hibaüzenetek (pl. „This slot overlaps with Sat 10:00–12:00”) | mindenhol | service-hibák (`BookingError`) |
-| ~~Térkép: számozott megállók, összekötő vonal~~ – a turista **nem láthatja az útvonalat** (döntés: a házigazda a termék, az útvonal ne legyen kimásolható) | – | – |
+| Térkép (Leaflet): számozott megállók, összekötő vonal – **csak a házigazda útvonal-szerkesztőjében**. A turista **nem láthatja az útvonalat** (döntés: a házigazda a termék, az útvonal ne legyen kimásolható) | új túra | `Stop`, `createProgram` |
 | PWA: telepítés-gomb, ikon, splash | – | `manifest.ts` |
 | **Világos / sötét mód** kapcsoló a fejlécben, minden képernyőn és mindkét szerepnél, az eszközön megjegyezve | minden oldal | – (localStorage) |
 | A termék látható neve: **insidrs** | fejléc, cím | – |
