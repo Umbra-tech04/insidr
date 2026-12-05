@@ -15,7 +15,13 @@ import { matchesSlotFilter, slotFilterError, type SlotFilter } from "@/lib/domai
 import { BookingError } from "@/lib/services/bookingCore";
 
 // Availability and booking flags are a snapshot as of 2026-12-06.
-const host = { id: "milena", name: "Milena Jovanović", photoUrl: null };
+// Host.photoUrl always equals the first gallery photo, as updateHostProfile keeps it.
+const milenaPhotos = [
+  "https://picsum.photos/seed/insidr-milena-river/960/640",
+  "https://picsum.photos/seed/insidr-milena-city/960/640",
+];
+const jelenaPhotos = ["https://picsum.photos/seed/insidr-jelena-village/960/640"];
+const host = { id: "milena", name: "Milena Jovanović", photoUrl: milenaPhotos[0] };
 const milenaProfile: HostProfileView = {
   tagline: "From quiet Danube paths to lively Novi Sad streets.",
   profile: buildProfile([
@@ -23,10 +29,7 @@ const milenaProfile: HostProfileView = {
     "The quiet paths below Petrovaradin Fortress.",
     "The view across the river from the fortress walls.",
   ]),
-  photos: [
-    "https://picsum.photos/seed/insidr-milena-river/960/640",
-    "https://picsum.photos/seed/insidr-milena-city/960/640",
-  ],
+  photos: milenaPhotos,
 };
 const hostProfile = {
   ...host,
@@ -38,7 +41,7 @@ const hostProfile = {
 };
 const hostEmail = "milena@example.com";
 
-const regionalHost = { id: "jelena", name: "Jelena Marković", photoUrl: null };
+const regionalHost = { id: "jelena", name: "Jelena Marković", photoUrl: jelenaPhotos[0] };
 const regionalProfile = {
   ...regionalHost,
   bio: "My family grows grapes near Irig, and I lead walks through the villages of Fruška Gora.",
@@ -52,7 +55,7 @@ const regionalProfile = {
     "The lanes behind the old village cellars.",
     "How quiet it gets when we leave the main road.",
   ]),
-  photos: ["https://picsum.photos/seed/insidr-jelena-village/960/640"],
+  photos: jelenaPhotos,
 };
 const standardHost = { id: "nikola", name: "Nikola Petrović", photoUrl: null };
 const nikolaProfile: HostProfileView = {

@@ -21,14 +21,29 @@ function trimText(value: unknown, field: string, maxLength?: number): string {
   return text;
 }
 
-function isPhotoUrl(url: string): boolean {
-  if (!url || url.includes("\\")) return false;
-  if (url.startsWith(UPLOADS_PATH_PREFIX)) {
-    const [path] = url.split(/[?#]/, 1);
-    // Check encoded dots and backslashes as well as their literal forms.
-    const decodedPath = path.replace(/%2e/gi, ".").replace(/%5c/gi, "\\");
-    return !decodedPath.includes("..") && !decodedPath.includes("\\");
+// URL parsers silently drop tabs and newlines, so "/uploads/.\t./x" would resolve to "/x".
+const UNSAFE_URL_CHARACTERS = /[\s\\\u0000-\u001f\u007f]/;
+const URL_PARSE_BASE = "http://localhost";
+
+function isUploadPath(url: string): boolean {
+  const [path] = url.split(/[?#]/, 1);
+  const segments = path.slice(UPLOADS_PATH_PREFIX.length).split("/");
+  for (const segment of segments) {
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(segment);
+    } catch {
+      return false;
+    }
+    if (decoded === "" || decoded === "." || decoded === ".." || /[/\\]/.test(decoded)) return false;
   }
+  // Double-check with a real parser that the resolved path stays under the uploads folder.
+  return new URL(url, URL_PARSE_BASE).pathname.startsWith(UPLOADS_PATH_PREFIX);
+}
+
+function isPhotoUrl(url: string): boolean {
+  if (!url || UNSAFE_URL_CHARACTERS.test(url)) return false;
+  if (url.startsWith(UPLOADS_PATH_PREFIX)) return isUploadPath(url);
   const lowercaseUrl = url.toLowerCase();
   return ALLOWED_PHOTO_PROTOCOLS.some((protocol) => lowercaseUrl.startsWith(`${protocol}//`)) && URL.canParse(url);
 }

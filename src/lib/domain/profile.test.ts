@@ -36,9 +36,23 @@ describe("validateProfile", () => {
     "/uploads/folder\\photo.jpg",
     "/uploads/folder%5cphoto.jpg",
     "https://example.com\\photo.jpg",
+    "/uploads/.\t./photo.jpg",
+    "/uploads/.\n./photo.jpg",
+    "/uploads/a/.\r./../photo.jpg",
+    "/uploads/a b.jpg",
+    "https://example.com/a\tb.jpg",
+    "/uploads/..",
+    "/uploads/",
   ])("rejects invalid photo URL %j", (url) => {
     expect(() => validateProfile({ ...emptyProfile, photoUrls: [url] })).toThrow(/photo.*url/i);
   });
+
+  it.each(["/uploads/photo..jpg", "/uploads/a/b.jpg", "/uploads/photo.jpg?v=2"])(
+    "accepts upload path %j that stays under the uploads folder",
+    (url) => {
+      expect(validateProfile({ ...emptyProfile, photoUrls: [url] }).photoUrls).toEqual([url]);
+    },
+  );
 
   it("rejects duplicate URLs after trimming", () => {
     expect(() => validateProfile({ ...emptyProfile, photoUrls: ["/uploads/one.jpg", " /uploads/one.jpg "] }))
