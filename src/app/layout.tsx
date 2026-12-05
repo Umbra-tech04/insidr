@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Anybody, Manrope } from "next/font/google";
-import { InlineScript } from "@/components/InlineScript";
+import Link from "next/link";
 import { TopBar } from "@/components/TopBar";
 import "./globals.css";
 
@@ -12,17 +12,18 @@ export const metadata: Metadata = {
   description: "Meet the locals who have time for you. Say where, when and how many of you.",
 };
 
-// Runs before the first paint, so a saved light theme never flashes dark.
-// ?theme=light|dark in the URL sets the saved theme (handy for demos and review screenshots).
-const THEME_SCRIPT = `try{var t=new URLSearchParams(location.search).get("theme");if(t==="light"||t==="dark")localStorage.setItem("insidrs-theme",t);if(localStorage.getItem("insidrs-theme")==="light")document.documentElement.classList.add("light")}catch(e){}`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body>
-        <InlineScript html={THEME_SCRIPT} />
         <TopBar />
         {children}
+        <footer className="mx-auto flex max-w-[1240px] flex-wrap gap-x-6 gap-y-2 px-[clamp(16px,4vw,52px)] pt-16 pb-10 text-sm text-mute">
+          <span>insidrs · Vojvodina</span>
+          <Link href="/credits" className="hover:text-fg">
+            Photo credits
+          </Link>
+        </footer>
       </body>
     </html>
   );
