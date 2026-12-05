@@ -88,6 +88,13 @@ const PEOPLE_DEFAULT = 2;
 export const PEOPLE_MAX = 12;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
+/** A place name from the URL or a form: one line, no control characters, at most 80 characters. */
+export const placeText = (v: unknown) =>
+  String([v].flat()[0] ?? "")
+    .replace(/\p{Cc}+/gu, " ")
+    .trim()
+    .slice(0, 80);
+
 /** URL query → SearchInput. Bad people values are clamped, unknown tags and past or malformed dates dropped. */
 export function parseSearch(sp: Record<string, string | string[] | undefined>, today: string): SearchInput {
   const people = Number.parseInt(first(sp.people) ?? "", 10);

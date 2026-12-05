@@ -8,7 +8,7 @@ import { andList, languageName } from "@/components/tourist/languages";
 import { PeopleStepper } from "@/components/tourist/PeopleStepper";
 import { Scene } from "@/components/tourist/Scene";
 import { dayKey, dayLabel, timeLabel } from "@/lib/ui/format";
-import { findLocals, parseSearch, PEOPLE_MAX, type Local } from "@/lib/ui/guides";
+import { findLocals, parseSearch, PEOPLE_MAX, placeText, type Local } from "@/lib/ui/guides";
 import { parseLanguages, ROOTS_LANGUAGES, ROOTS_PROMISE, type RootsLang } from "@/lib/ui/roots";
 
 export const metadata: Metadata = { title: "Find my family's village" };
@@ -58,9 +58,7 @@ async function Roots({ searchParams }: { searchParams: PageProps<"/roots">["sear
   const today = dayKey(new Date().toISOString());
   const { date, people } = parseSearch(sp, today);
   const q: Query = {
-    place: String([sp.place].flat()[0] ?? "")
-      .trim()
-      .slice(0, 80),
+    place: placeText(sp.place),
     languages: parseLanguages([sp.lang].flat().join(",")),
     date,
     people,

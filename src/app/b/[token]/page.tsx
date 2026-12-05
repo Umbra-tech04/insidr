@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm, Submit } from "@/components/tourist/ActionForm";
 import { BookingError, getBookingForTourist } from "@/lib/services/bookings";
-import { dayLabel, timeLabel, totalPrice } from "@/lib/ui/format";
+import { dayKey, dayLabel, timeLabel, totalPrice } from "@/lib/ui/format";
 import { parseRoots, ROOTS_LANGUAGES, ROOTS_PROMISE, type RootsRequest } from "@/lib/ui/roots";
 import type { BookingSlot, BookingView } from "@/lib/views";
 import { acceptOffer, cancelBooking, sendReview } from "./actions";
@@ -67,6 +67,9 @@ async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
           <p className="text-sm text-soft">
             {when(b.slot)} · {people(b.guests)}
           </p>
+          <Link href={`/programs/${b.program.id}`} className="link justify-self-start text-sm">
+            {host}&apos;s page
+          </Link>
         </div>
       </header>
 
@@ -86,7 +89,7 @@ async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
 
       {closed && (
         <p>
-          <Link href="/" className="link">
+          <Link href={roots ? `/roots?${new URLSearchParams({ place: roots.place })}` : "/"} className="link">
             Find another local
           </Link>
         </p>
@@ -134,12 +137,25 @@ function State({
   roots: RootsRequest | null;
 }) {
   const h2 = "display text-[clamp(26px,4vw,36px)] leading-tight";
-  const cancelForm = (label: string) =>
+  // Cancelling cannot be undone, so it asks once more (works without JavaScript too).
+  const cancelForm = (label: string, confirm: string, consequence: string) =>
     b.canCancel && (
-      <ActionForm action={cancelBooking.bind(null, token)}>
-        <Submit className="btn-line justify-self-start">{label}</Submit>
-      </ActionForm>
+      <details className="justify-self-start">
+        <summary className="btn-line cursor-pointer list-none [&::-webkit-details-marker]:hidden">{label}</summary>
+        <div className="panel mt-2 grid max-w-[46ch] gap-3 p-4">
+          <p>{consequence}</p>
+          <ActionForm action={cancelBooking.bind(null, token)}>
+            <Submit className="btn-line justify-self-start border-bad text-bad">{confirm}</Submit>
+          </ActionForm>
+        </div>
+      </details>
     );
+  // The same host, day and group again, for a new request.
+  const again = new URLSearchParams({ date: dayKey(b.slot.startsAt), people: String(b.guests) });
+  if (roots) {
+    again.set("roots", roots.place);
+    if (roots.languages.length) again.set("lang", roots.languages.join(","));
+  }
 
   switch (b.status) {
     case "EMAIL_PENDING":
@@ -147,13 +163,15 @@ function State({
         <>
           <h2 className={h2}>Check your email.</h2>
           <p className="text-soft">
-            We sent a link to <strong className="text-fg">{b.touristEmail}</strong>. Your request goes to {host} once you open it.
+            We sent a link to <strong className="text-fg">{b.touristEmail}</strong>. Open it to send your request to {host}.
           </p>
-          {process.env.DEV_TOOLS === "true" && (
-            <Link href="/dev/mail" className="link justify-self-start">
-              Demo: open the mailbox
+          <p className="text-sm text-soft">
+            No email after a few minutes? Look in your spam folder. Wrong address?{" "}
+            <Link href={`/programs/${b.program.id}?${again}`} className="link">
+              Send a new request
             </Link>
-          )}
+            . This one never reaches {host} and holds no place.
+          </p>
         </>
       );
     case "REQUESTED":
@@ -162,7 +180,7 @@ function State({
           <h2 className={h2}>{host} has your request.</h2>
           <p className="text-soft">Hosts usually answer within a day.</p>
           {b.message && !roots && <Quote label="Your message">{b.message}</Quote>}
-          {cancelForm("Cancel request")}
+          {cancelForm("Cancel request", "Yes, cancel it", `${host} gets a note that you cancelled.`)}
         </>
       );
     case "COUNTER_OFFERED": {
@@ -189,11 +207,11 @@ function State({
             )}
           </div>
           {b.hostReply && !roots && <Quote label={`${host} says`}>{b.hostReply}</Quote>}
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-wrap items-start gap-3">
             <ActionForm action={acceptOffer.bind(null, token)}>
               <Submit className="btn-accent">Accept</Submit>
             </ActionForm>
-            {cancelForm("No, thanks")}
+            {cancelForm("No, thanks", "Yes, close my request", `This closes your request. ${host} gets a note.`)}
           </div>
         </>
       );
@@ -203,7 +221,18 @@ function State({
         <>
           <h2 className={h2}>You are in.</h2>
           <dl className="panel grid gap-px sm:grid-cols-2">
-            <Fact term="Meet at">{b.program.meetingPoint}</Fact>
+            <Fact term="Meet at">
+              {b.program.meetingPoint}
+              <br />
+              <a
+                className="link text-sm"
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.program.meetingPoint)}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open in maps
+              </a>
+            </Fact>
             <Fact term="When">{when(b.slot)}</Fact>
             <Fact term="Who">{people(b.guests)}</Fact>
             <Fact term="Bring">€{b.finalPriceEur} in cash, on the day</Fact>
@@ -223,7 +252,7 @@ function State({
               </Fact>
             )}
           </dl>
-          {cancelForm("Cancel")}
+          {cancelForm("Cancel booking", "Yes, cancel my booking", `${host} gets a note that you cannot come. Cancel only if you really cannot make it.`)}
         </>
       );
     case "COMPLETED": {

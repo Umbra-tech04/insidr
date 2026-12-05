@@ -7,7 +7,7 @@ import { BookBar } from "@/components/tourist/BookBar";
 import { BookPanel } from "@/components/tourist/BookPanel";
 import { languageName } from "@/components/tourist/languages";
 import { dayKey, durationLabel, priceModeLabel, tagLabel } from "@/lib/ui/format";
-import { getGuidePage, getProgram, parseSearch } from "@/lib/ui/guides";
+import { getGuidePage, getProgram, parseSearch, placeText } from "@/lib/ui/guides";
 import { parseLanguages } from "@/lib/ui/roots";
 import type { ProgramCardView } from "@/lib/views";
 
@@ -39,9 +39,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
   const firstName = host.name.split(" ")[0];
   const [opening, ...restOfBio] = host.bio.split(/(?<=[.!?])\s+/);
   // From /roots: the family's place (today's name) and languages; the panel then asks instead of booking.
-  const rootsPlace = String([sp.roots].flat()[0] ?? "")
-    .trim()
-    .slice(0, 80);
+  const rootsPlace = placeText(sp.roots);
   const roots = rootsPlace
     ? {
         place: rootsPlace,

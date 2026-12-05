@@ -143,3 +143,12 @@ describe("parseSearch dates", () => {
     expect(parseSearch({ date: "2027-02-28" }, "2026-12-05").date).toBe("2027-02-28");
   });
 });
+
+describe("placeText", () => {
+  it("keeps one clean line of at most 80 characters", async () => {
+    const { placeText } = await import("./guides");
+    expect(placeText(["  Kar\u0000ló\nca ", "x"])).toBe("Kar ló ca");
+    expect(placeText(undefined)).toBe("");
+    expect(placeText("a".repeat(100))).toHaveLength(80);
+  });
+});

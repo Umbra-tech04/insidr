@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { requestBooking, type RequestState } from "@/app/programs/[id]/actions";
 import { dayKey, dayLabel, priceModeLabel, timeLabel, totalPrice } from "@/lib/ui/format";
@@ -39,7 +40,15 @@ export function BookPanel(p: Props) {
   const [state, action, pending] = useActionState(requestBooking, EMPTY);
   const f = state.fields;
 
-  if (!p.slots.length) return <p className="text-soft">{p.firstName} has no free times right now.</p>;
+  if (!p.slots.length)
+    return (
+      <p className="text-soft">
+        {p.firstName} has no free times right now.{" "}
+        <Link href={p.roots ? "/roots" : "/"} className="link">
+          Find another local
+        </Link>
+      </p>
+    );
 
   const pickDay = (d: string) => {
     setDay(d);
