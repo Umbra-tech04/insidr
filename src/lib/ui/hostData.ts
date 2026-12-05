@@ -8,4 +8,4 @@ export const getDashboard = cache(async () => getHostDashboard(await requireHost
 
 // shortcut: read-only query because no service lists places yet; switch to the backend's list once registerHost lands
 export const listLocations = () =>
-  prisma.location.findMany({ orderBy: { name: "asc" }, select: { id: true, name: true } });
+  prisma.location.findMany({ orderBy: { name: "asc" }, select: { slug: true, name: true } });

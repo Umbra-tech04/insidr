@@ -35,7 +35,7 @@ async function Sidebar() {
       </div>
       <HostNav
         items={[
-          { href: "/host", label: "Requests", count: d.requests.length },
+          { href: "/host", label: "Requests", count: d.requests.filter((r) => r.status === "REQUESTED").length },
           { href: "/host/agreed", label: "Agreed tours", count: d.agreements.length },
           { href: "/host/times", label: "My times", count: times },
           { href: "/host/tours", label: "My tours", count: d.programs.length },

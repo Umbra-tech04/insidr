@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/app/host/(app)/actions";
 import { getHostDashboard } from "@/lib/services/queries";
-import { addSlot, pendingText } from "@/lib/ui/pending";
+import { addSlot, actionErrorText } from "@/lib/ui/pending";
 import { requireHostId } from "@/lib/ui/session";
 import { belgradeTime } from "./parse";
 
@@ -22,10 +22,10 @@ export async function addTime(_: FormState, form: FormData): Promise<FormState> 
   try {
     await addSlot(hostId, values.programId, startsAt);
   } catch (e) {
-    const text = pendingText(e);
+    const text = actionErrorText(e);
     if (text) return { error: text, values };
     throw e;
   }
   revalidatePath("/host", "layout");
-  return { error: null };
+  return { error: null, ok: "Time added. Guests can ask for it now." };
 }

@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import type { FormState } from "@/app/host/(app)/actions";
 import { addTime } from "@/app/host/(app)/times/actions";
 
-export function AddTimeForm({ programs, today }: { programs: { id: string; title: string }[]; today: string }) {
+export function AddTimeForm({ programs, today, selected }: { programs: { id: string; title: string }[]; today: string; selected?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(addTime, { error: null });
   const v = state.values ?? {};
   return (
@@ -15,12 +15,17 @@ export function AddTimeForm({ programs, today }: { programs: { id: string; title
           {state.error}
         </p>
       )}
+      {state.ok && (
+        <p className="note-ok" role="status">
+          {state.ok}
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div>
           <label className="label" htmlFor="programId">
             Tour
           </label>
-          <select className="inp" id="programId" name="programId" required defaultValue={v.programId as string}>
+          <select className="inp" id="programId" name="programId" required defaultValue={(v.programId as string | undefined) ?? selected}>
             {programs.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.title}

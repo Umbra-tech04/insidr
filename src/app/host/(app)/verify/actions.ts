@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/app/host/(app)/actions";
 import { getHostDashboard } from "@/lib/services/queries";
-import { pendingText, submitVerification } from "@/lib/ui/pending";
+import { actionErrorText, submitVerification } from "@/lib/ui/pending";
 import { requireHostId } from "@/lib/ui/session";
 
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -24,13 +24,14 @@ export async function sendForReview(_: FormState, form: FormData): Promise<FormS
   // Both the declared type and the file name must agree: either alone is easy to get wrong.
   const name = file.name.toLowerCase();
   if (!TYPES[file.type]?.some((ext) => name.endsWith(ext))) return { error: BAD_FILE };
+  let status: "PENDING" | "APPROVED";
   try {
-    await submitVerification(hostId, locationId, file);
+    ({ status } = await submitVerification(hostId, locationId, file));
   } catch (e) {
-    const message = pendingText(e);
+    const message = actionErrorText(e);
     if (message) return { error: message };
     throw e;
   }
   revalidatePath("/host", "layout");
-  return { error: null, ok: "Sent. We usually review documents within a day." };
+  return { error: null, ok: status === "APPROVED" ? "Verified. Your badge is live." : "Sent for review." };
 }

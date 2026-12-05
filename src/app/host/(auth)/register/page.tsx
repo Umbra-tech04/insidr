@@ -33,7 +33,6 @@ const FIELDS = [
   { name: "email", label: "Email", type: "email", auto: "email", required: true },
   { name: "password", label: "Password (at least 8 characters)", type: "password", auto: "new-password", required: true },
   { name: "phone", label: "Phone", type: "tel", auto: "tel", required: false },
-  { name: "languages", label: "Languages you speak (separate with commas)", type: "text", auto: "off", required: true },
 ];
 
 async function RegisterForm() {
@@ -58,18 +57,12 @@ async function RegisterForm() {
         </div>
       ))}
       <div>
-        <label className="label" htmlFor="bio">
-          About you
-        </label>
-        <textarea className="inp" id="bio" name="bio" rows={4} required maxLength={3000} />
-      </div>
-      <div>
-        <label className="label" htmlFor="locationId">
+        <label className="label" htmlFor="locationSlug">
           Your place
         </label>
-        <select className="inp" id="locationId" name="locationId" required>
+        <select className="inp" id="locationSlug" name="locationSlug" required>
           {locations.map((l) => (
-            <option key={l.id} value={l.id}>
+            <option key={l.slug} value={l.slug}>
               {l.name}
             </option>
           ))}

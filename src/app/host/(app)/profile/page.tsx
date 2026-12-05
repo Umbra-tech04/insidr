@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/host/ActionForm";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
-import { getProgram } from "@/lib/services/queries";
+import { requireHost } from "@/lib/services/auth";
 import { getDashboard } from "@/lib/ui/hostData";
 import { saveProfile } from "./actions";
 
@@ -26,8 +26,8 @@ export default function ProfilePage() {
 async function Profile() {
   const d = await getDashboard();
   const first = d.programs[0];
-  // shortcut: the dashboard has no bio or languages, so they come from the first tour's public host data; tagline and answers start empty until the backend stores them
-  const host = first ? (await getProgram(first.id))?.host : undefined;
+  // The session host row has bio and languages; tagline and answers start empty until the backend stores them.
+  const host = await requireHost();
   return (
     <ActionForm action={saveProfile} className="panel grid gap-4 p-5">
       <div>
@@ -41,7 +41,7 @@ async function Profile() {
         <label className="label" htmlFor="bio">
           About you
         </label>
-        <textarea className="inp" id="bio" name="bio" rows={6} required maxLength={3000} defaultValue={host?.bio} />
+        <textarea className="inp" id="bio" name="bio" rows={6} required maxLength={3000} defaultValue={host.bio} />
       </div>
       {QUESTIONS.map((q, i) => (
         <div key={q}>
@@ -55,7 +55,7 @@ async function Profile() {
         <label className="label" htmlFor="languages">
           Languages you speak
         </label>
-        <input className="inp" id="languages" name="languages" defaultValue={host?.languages.join(", ")} />
+        <input className="inp" id="languages" name="languages" defaultValue={host.languages.split(",").filter(Boolean).join(", ")} />
         <p className="mt-1 text-sm text-mute">Separate them with commas.</p>
       </div>
       <div>
