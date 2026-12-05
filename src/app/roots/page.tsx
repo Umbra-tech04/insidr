@@ -3,13 +3,14 @@ import { io } from "next/cache";
 import Form from "next/form";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Select } from "@/components/Select";
 import { DayPicker } from "@/components/tourist/DayPicker";
 import { andList, languageName } from "@/components/tourist/languages";
 import { PeopleStepper } from "@/components/tourist/PeopleStepper";
 import { Scene } from "@/components/tourist/Scene";
 import { dayKey, dayLabel, timeLabel } from "@/lib/ui/format";
-import { findLocals, parseSearch, PEOPLE_MAX, placeText, type Local } from "@/lib/ui/guides";
-import { parseLanguages, ROOTS_LANGUAGES, ROOTS_PROMISE, type RootsLang } from "@/lib/ui/roots";
+import { findLocals, parseSearch, PEOPLE_MAX, placeText, searchGuides, type Local } from "@/lib/ui/guides";
+import { findPlace, parseLanguages, placesWithLocals, ROOTS_LANGUAGES, ROOTS_PROMISE, type RootsLang } from "@/lib/ui/roots";
 
 export const metadata: Metadata = { title: "Find my family's village" };
 
@@ -63,36 +64,43 @@ async function Roots({ searchParams }: { searchParams: PageProps<"/roots">["sear
     date,
     people,
   };
-  const found = q.place ? await findLocals(q) : null;
+  const [found, areas] = await Promise.all([
+    q.place ? findLocals(q) : null,
+    // Areas where a local has any bookable time, for the place list.
+    searchGuides({ people: 1, tags: [] }).then((r) => r.places.map((p) => ({ slug: p.location.slug, name: p.location.name, guides: p.guides }))),
+  ]);
 
   return (
     <>
-      <RootsForm key={rootsHref(q)} q={q} today={today} />
+      <RootsForm key={rootsHref(q)} q={q} today={today} areas={areas} />
       {found && <Results q={q} {...found} />}
     </>
   );
 }
 
-function RootsForm({ q, today }: { q: Query; today: string }) {
+function RootsForm({ q, today, areas }: { q: Query; today: string; areas: { slug: string; name: string; guides: number }[] }) {
   const cap = "label";
+  const options = placesWithLocals(areas);
+  const known = findPlace(q.place)?.name;
+  // A typed or old link value that is not on the list stays chosen, so the results below match the form.
+  const chosen = options.some((o) => o.value === known) ? known : q.place || undefined;
+  if (chosen && chosen !== known) options.unshift({ value: chosen, label: chosen, area: "" });
+  const withLocals = areas.filter((a) => a.guides > 0);
   return (
     <Form action="/roots" className={`${pad} grid max-w-[760px] gap-5 pt-6 pb-10`}>
       <h2 className="display text-[clamp(22px,2.4vw,32px)]">Tell us what you know</h2>
-      <div>
-        <label className={cap} htmlFor="roots-place">
-          Town or village<span aria-hidden="true"> *</span>
-        </label>
-        <input
-          id="roots-place"
-          name="place"
-          required
-          maxLength={80}
-          defaultValue={q.place}
-          placeholder="Sremski Karlovci, Karlóca, Karlowitz…"
-          className="inp"
-          autoComplete="off"
-        />
-      </div>
+      {options.length > 0 && (
+        <div>
+          <label className={cap} htmlFor="roots-place">
+            Town or village
+          </label>
+          <Select id="roots-place" name="place" options={options} defaultValue={chosen} />
+          <p className="mt-1 text-sm text-soft">
+            Only places with a local nearby:{" "}
+            {withLocals.map((a) => `${a.name} ${a.guides} ${a.guides === 1 ? "local" : "locals"}`).join(" · ")}. Old names are in brackets.
+          </p>
+        </div>
+      )}
       <fieldset>
         <legend className={cap}>Languages you speak</legend>
         <div className="flex flex-wrap gap-1.5">
@@ -121,9 +129,13 @@ function RootsForm({ q, today }: { q: Query; today: string }) {
           <PeopleStepper value={q.people} max={PEOPLE_MAX} labelId="roots-people" />
         </div>
       </div>
-      <button type="submit" className="btn-accent justify-self-start">
-        Find locals nearby
-      </button>
+      {options.length > 0 ? (
+        <button type="submit" className="btn-accent justify-self-start">
+          Find locals nearby
+        </button>
+      ) : (
+        <p className="border border-line bg-panel px-4 py-3 font-bold">No locals are registered yet</p>
+      )}
     </Form>
   );
 }

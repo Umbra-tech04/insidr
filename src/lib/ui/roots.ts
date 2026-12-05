@@ -66,6 +66,23 @@ export function findPlace(typed: string): { name: string; area: string } | null 
   return hit ? { name: hit.name, area: hit.area } : null;
 }
 
+export type PlaceOption = { value: string; label: string; area: string };
+
+/**
+ * The places a family can pick: only those whose area has at least one local (areas with guides > 0), grouped by area in the
+ * order given. The label adds the old names that are not part of today's name: "Sremski Karlovci (Karlóca, Karlowitz)".
+ */
+export function placesWithLocals(areas: { slug: string; guides: number }[]): PlaceOption[] {
+  return areas
+    .filter((a) => a.guides > 0)
+    .flatMap((a) =>
+      PLACES.filter((p) => p.area === a.slug).map((p) => {
+        const old = p.also.filter((n) => !plain(p.name).includes(plain(n)));
+        return { value: p.name, label: old.length ? `${p.name} (${old.join(", ")})` : p.name, area: p.area };
+      }),
+    );
+}
+
 /** Locals who share a language with the family first, most shared languages first; the given order otherwise. */
 export function rankLocals<T extends { languages: string[] }>(
   locals: T[],
