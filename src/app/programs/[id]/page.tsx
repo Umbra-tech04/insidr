@@ -1,11 +1,19 @@
+import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BookPanel } from "@/components/tourist/BookPanel";
 import { dayKey, durationLabel, priceModeLabel, tagLabel } from "@/lib/ui/format";
-import { getGuidePage, parseSearch } from "@/lib/ui/guides";
+import { getGuidePage, getProgram, parseSearch } from "@/lib/ui/guides";
 import type { ProgramCardView } from "@/lib/views";
+
+export async function generateMetadata({ params }: PageProps<"/programs/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  await io(); // the service reads the clock
+  const p = await getProgram(id);
+  return { title: p?.host.name ?? "Not found" };
+}
 
 // Own boundary: a client-side navigation to this route needs one inside the page, not only the root loading.tsx.
 export default function GuidePage(props: PageProps<"/programs/[id]">) {

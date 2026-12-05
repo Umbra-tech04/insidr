@@ -1,5 +1,6 @@
 import { TAGS, isTag } from "@/lib/domain/tags";
-import { getProgram, searchPrograms } from "@/lib/services/queries";
+import { cache } from "react";
+import { getProgram as loadProgram, searchPrograms } from "@/lib/services/queries";
 import type {
   BadgesView,
   HostSummaryView,
@@ -14,6 +15,9 @@ import type {
 import { dayKey } from "./format";
 
 // The backend returns one card per tour; the visitor side shows one card per host.
+
+/** One lookup per tour per request (page + metadata share it), so a visit is counted once. */
+export const getProgram = cache((id: string) => loadProgram(id));
 
 export type GuideCard = {
   host: HostSummaryView;
