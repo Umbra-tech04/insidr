@@ -111,16 +111,20 @@ export async function sweepOrphanUploads(now: Date = new Date()): Promise<number
   }
   if (candidates.length === 0) return 0;
 
-  const records = await prisma.verification.findMany({
-    where: { filePath: { not: null } },
-    select: { filePath: true },
-  });
+  // Read through a queued transaction: a plain read on the shared SQLite connection could see another
+  // transaction's uncommitted filePath clear and delete a file that its rollback then restores.
+  const records = await prisma.$transaction(
+    (tx) => tx.verification.findMany({ where: { filePath: { not: null } }, select: { filePath: true } }),
+    TX_OPTIONS,
+  );
+  // Windows paths are case-insensitive, so compare them case-folded there.
+  const identity = (p: string) => (process.platform === "win32" ? p.toLowerCase() : p);
   // Protect existing absolute references to files in this root as well as relative keys.
-  const referenced = new Set(records.map(({ filePath }) => filePath && path.resolve(root, filePath)));
+  const referenced = new Set(records.map(({ filePath }) => filePath && identity(path.resolve(root, filePath))));
 
   let deleted = 0;
   for (const fileKey of candidates) {
-    if (referenced.has(path.join(root, fileKey))) continue;
+    if (referenced.has(identity(path.join(root, fileKey)))) continue;
     try {
       if (await removeStoredFile(fileKey, root)) deleted++;
     } catch (error) {
@@ -178,6 +182,8 @@ export async function submitVerification(
     });
     throw error;
   }
+
+  await sweepQuietly({ after: "submission" });
 
   const { id, location } = submission;
   try {
@@ -247,11 +253,16 @@ export async function decideVerification(
       console.error("Could not delete the verification file after the decision", { verificationId: id, filePath, error });
     }
   }
+  await sweepQuietly({ after: "decision", verificationId: id });
+}
+
+/** Best-effort orphan cleanup; it never fails the operation that triggered it. */
+async function sweepQuietly(context: Record<string, string>): Promise<void> {
   try {
     // Real time on purpose: a fake "now" must never make fresh, still-uncommitted uploads look old.
     await sweepOrphanUploads();
   } catch (error) {
-    console.error("Could not sweep orphaned verification uploads after the decision", { verificationId: id, error });
+    console.error("Could not sweep orphaned verification uploads", { ...context, error });
   }
 }
 

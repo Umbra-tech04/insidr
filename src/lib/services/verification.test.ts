@@ -292,6 +292,43 @@ describe("sweepOrphanUploads", () => {
     }
   });
 
+  it("does not see an uncommitted filePath clear from a decision that rolls back", async () => {
+    const { host, location } = await setup();
+    const { id } = await submitVerification(host.id, location.id, image(), NOW);
+    const { filePath } = await verification(id);
+    const stored = uploadPath(filePath!);
+    await utimes(stored, oldMtime, oldMtime);
+
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const decision = prisma.$transaction(async (tx) => {
+      await tx.verification.update({ where: { id }, data: { filePath: null } });
+      await gate;
+      throw new Error("rollback");
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const sweep = sweepOrphanUploads(NOW);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    release();
+
+    await expect(decision).rejects.toThrow("rollback");
+    await expect(sweep).resolves.toBe(0);
+    expect(await readFile(stored)).toEqual(Buffer.from(PNG));
+    expect(await verification(id)).toMatchObject({ filePath });
+  });
+
+  it.runIf(process.platform === "win32")("matches legacy absolute references case-insensitively on Windows", async () => {
+    const { host, location } = await setup();
+    await mkdir(uploadDir);
+    const legacy = await writeUpload(randomUUID() + ".png", oldMtime);
+    await prisma.$transaction((tx) => tx.verification.create({
+      data: { hostId: host.id, locationId: location.id, filePath: legacy.toUpperCase() },
+    }));
+
+    await expect(sweepOrphanUploads(NOW)).resolves.toBe(0);
+    expect(await readFile(legacy)).toEqual(Buffer.from(PNG));
+  });
+
   it("returns zero when the upload directory does not exist", async () => {
     await expect(sweepOrphanUploads(NOW)).resolves.toBe(0);
   });
