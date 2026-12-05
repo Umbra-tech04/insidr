@@ -9,7 +9,8 @@ import {
   type Schema,
 } from "@google/genai";
 
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash-lite";
+// gemini-2.5-flash-lite was retired for new API keys (404 NOT_FOUND) in late 2026.
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 export const GEMINI_TIMEOUT_MS = 20_000;
 export const DOCUMENT_VERIFICATION_PROMPT = [
   "Extract the document type, the city, and the year the document establishes residence.",
@@ -85,7 +86,10 @@ export async function verifyDocument(
 
     const { text } = await new GoogleGenAI({ apiKey }).models.generateContent(request);
     return text ? parseResult(text) : null;
-  } catch {
+  } catch (error) {
+    // The upload stays PENDING for the admin. Log why (only the message, never the document),
+    // so a wrong key or a retired model does not fail silently.
+    console.error("Gemini document verification failed:", error instanceof Error ? error.message : String(error));
     return null;
   }
 }
