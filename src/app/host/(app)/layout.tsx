@@ -22,7 +22,7 @@ async function Sidebar() {
   const times = d.programs.reduce((n, p) => n + p.upcomingSlots.length, 0);
   const firstProgram = d.programs[0];
   return (
-    <aside className="grid gap-[18px] md:sticky md:top-24">
+    <aside className="panel grid min-w-0 gap-4 p-4 md:sticky md:top-24">
       <div className="flex items-center gap-3 md:grid">
         {host.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- host photos are arbitrary external URLs
