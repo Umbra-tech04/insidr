@@ -215,7 +215,8 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
 
       <aside
         id="book"
-        className="panel grid scroll-mt-24 gap-4 p-[22px] lg:sticky lg:top-[86px] lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3"
+        // Capped to the window while sticky, so the send button never sits below the screen edge.
+        className="panel grid scroll-mt-24 gap-4 p-[22px] lg:sticky lg:top-[86px] lg:max-h-[calc(100dvh-106px)] lg:overflow-y-auto lg:overscroll-contain lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3"
       >
         <h2 className="display text-[25px] leading-[1.05]">
           {roots ? `Ask ${firstName} about ${roots.place}` : <>Knock on {firstName}&apos;s door</>}
