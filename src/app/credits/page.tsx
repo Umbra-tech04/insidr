@@ -67,6 +67,17 @@ export default function CreditsPage() {
           ))}
         </ul>
       </section>
+
+      <section aria-labelledby="flag-credits" className="mt-12">
+        <h2 id="flag-credits" className="display text-[26px]">Flags</h2>
+        <p className="panel mt-6 p-4 text-soft">
+          The flags behind the language bubbles come from flag-icons by Panayiotis Lipiridis, MIT licence (copy in
+          public/flags/LICENSE).{" "}
+          <a href="https://github.com/lipis/flag-icons" className="link" target="_blank" rel="noopener noreferrer">
+            Source<span className="sr-only"> (opens in a new tab)</span>
+          </a>
+        </p>
+      </section>
     </main>
   );
 }
