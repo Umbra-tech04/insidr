@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { FormState } from "@/app/host/(app)/actions";
+import { listCategories } from "@/lib/services/categories";
 import { getHostDashboard } from "@/lib/services/queries";
 import { createProgram, actionErrorText } from "@/lib/ui/pending";
 import { requireHostId } from "@/lib/ui/session";
@@ -16,7 +17,8 @@ export async function createTour(_: FormState, form: FormData): Promise<FormStat
   const d = await getHostDashboard(hostId);
   const { used, max } = d.limits.programs;
   if (max !== null && used >= max) return { error: `Your plan covers ${max} tours. Upgrade to Pro for unlimited tours.`, values };
-  const parsed = parseProgram(form, d.locations.map((l) => l.location.id));
+  const categories = (await listCategories()).map((c) => c.slug);
+  const parsed = parseProgram(form, d.locations.map((l) => l.location.id), categories);
   if ("error" in parsed) return { error: parsed.error, values };
   let id: string;
   try {

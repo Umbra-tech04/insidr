@@ -3,14 +3,12 @@
 import { useActionState, useState } from "react";
 import type { FormState } from "@/app/host/(app)/actions";
 import { createTour } from "@/app/host/(app)/tours/new/actions";
-import { TAGS } from "@/lib/domain/tags";
-import { tagLabel } from "@/lib/ui/format";
 import { Select } from "@/components/Select";
 import { RouteEditor } from "./RouteEditor";
 
 type Place = { id: string; name: string; center: [number, number] };
 
-export function NewTourForm({ places }: { places: Place[] }) {
+export function NewTourForm({ places, categories }: { places: Place[]; categories: { slug: string; label: string }[] }) {
   const [state, action, pending] = useActionState<FormState, FormData>(createTour, { error: null });
   const v = (state.values ?? {}) as Record<string, string | undefined> & { tags?: string[] };
   const [placeId, setPlaceId] = useState(places[0]?.id ?? "");
@@ -42,9 +40,9 @@ export function NewTourForm({ places }: { places: Place[] }) {
         <fieldset>
           <legend className="label">Interests (pick at least one)</legend>
           <div className="flex flex-wrap gap-x-5 gap-y-2">
-            {TAGS.map((t) => (
+            {categories.map(({ slug: t, label }) => (
               <label key={t} className="flex items-center gap-2">
-                <input type="checkbox" name="tags" value={t} defaultChecked={v.tags?.includes(t)} /> {tagLabel(t)}
+                <input type="checkbox" name="tags" value={t} defaultChecked={v.tags?.includes(t)} /> {label}
               </label>
             ))}
           </div>
