@@ -1,4 +1,4 @@
-/** A time span with an absolute start and end. Shared by slots, bookings and conflict checks. */
+/** A time span with an absolute start and end. */
 export type Interval = { startsAt: Date; endsAt: Date };
 
 const MS_PER_MINUTE = 60_000;
