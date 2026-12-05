@@ -38,7 +38,7 @@ const TAG_LABELS: Record<Tag, string> = {
   wine: "Wine",
   sport: "Sport",
 };
-export const tagLabel = (tag: Tag): string => TAG_LABELS[tag];
+export const tagLabel = (tag: Tag): string => TAG_LABELS[tag] ?? tag;
 
 /** "per person" | "per group" */
 export const priceModeLabel = (mode: PriceMode): string => (mode === "PER_PERSON" ? "per person" : "per group");

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { canAddProgram, PLAN_LIMITS, type Plan } from "@/lib/domain/plans";
 import { findConflict } from "@/lib/domain/slots";
-import { isTag, type Tag } from "@/lib/domain/tags";
+import type { Tag } from "@/lib/domain/tags";
 import { BookingError, TX_OPTIONS, when } from "./bookingCore";
 
 const MS_PER_MINUTE = 60_000;
@@ -51,7 +51,8 @@ export function createProgram(hostId: string, i: CreateProgramInput, now = new D
     if (!Number.isInteger(i.durationMinutes) || i.durationMinutes <= 0) {
       throw new BookingError("INVALID_INPUT", "Duration must be a positive integer.");
     }
-    if (!i.tags.every(isTag)) throw new BookingError("INVALID_INPUT", "Program tags must be valid.");
+    const known = new Set((await tx.category.findMany({ select: { slug: true } })).map((c) => c.slug));
+    if (!i.tags.every((tag) => known.has(tag))) throw new BookingError("INVALID_INPUT", "Program tags must be valid.");
 
     const program = await tx.program.create({
       data: {
