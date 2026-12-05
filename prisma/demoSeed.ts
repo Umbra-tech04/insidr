@@ -2,17 +2,21 @@
 // Idempotent: setup may run any number of times. Rows are found by natural keys (host e-mail,
 // host + program title, program + stop order, program + slot start, tourist e-mail) and nothing is
 // ever reset. The only deletion: each seeded host's HostPhoto rows are replaced by the seeded gallery.
+// Bookings are found by tourist e-mail + program, so one made-up guest can have two bookings.
 // Seeded booking tokens are random once and kept on every re-run.
 // All writes run in one prisma.$transaction (AGENTS.md "Database rule").
 import { randomBytes } from "node:crypto";
+import { constants, copyFile, mkdir } from "node:fs/promises";
+import path from "node:path";
 import bcrypt from "bcryptjs";
 import type { Prisma, PrismaClient } from "../src/generated/prisma/client";
-import { BOOKINGS, DEMO_PASSWORD, HOSTS, LOCATIONS, type ProgramContent } from "./seedContent";
+import { BOOKINGS, DEMO_DOCUMENTS, DEMO_PASSWORD, HOSTS, LOCATIONS, type ProgramContent } from "./seedContent";
 
 type Tx = Prisma.TransactionClient;
 
 const BCRYPT_COST = 10;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
 const TZ = "Europe/Belgrade";
 const LIST_PRICE = { STANDARD: 5, PRO: 9 } as const;
 
@@ -68,12 +72,22 @@ async function syncVerification(tx: Tx, now: Date, hostId: string, locationId: s
   if (stale.length > 0) await tx.verification.deleteMany({ where: { id: { in: stale } } });
 
   if (wanted === "APPROVED") {
-    const decision = { decidedBy: "ADMIN", docType: loc.verifiedDocType ?? null, sinceYear: loc.verifiedSince ?? null, filePath: null };
+    const decision = {
+      decidedBy: loc.decidedBy ?? "ADMIN",
+      aiConfidence: loc.aiConfidence ?? null,
+      docType: loc.verifiedDocType ?? null,
+      sinceYear: loc.verifiedSince ?? null,
+      filePath: null,
+      createdAt: new Date(now.getTime() - (loc.decidedDaysAgo ?? 30) * DAY_MS),
+    };
     if (keep) await tx.verification.update({ where: { id: keep.id }, data: decision });
-    else await tx.verification.create({ data: { hostId, locationId, status: "APPROVED", createdAt: new Date(now.getTime() - 30 * DAY_MS), ...decision } });
-  } else if (wanted === "PENDING" && !keep) {
-    // No document file ships with the seed: the admin sees "The file is missing." and can still decide.
-    await tx.verification.create({ data: { hostId, locationId, status: "PENDING", createdAt: new Date(now.getTime() - DAY_MS) } });
+    else await tx.verification.create({ data: { hostId, locationId, status: "APPROVED", ...decision } });
+  } else if (wanted === "PENDING") {
+    // The AI's reading (below the auto-approve bar) and a fake sample file, copied to the upload folder by ensureDemoDocuments.
+    const s = loc.suggestion;
+    const waiting = { docType: s?.docType ?? null, sinceYear: s?.sinceYear ?? null, aiConfidence: s?.aiConfidence ?? null, filePath: s?.file ?? null };
+    if (keep) await tx.verification.update({ where: { id: keep.id }, data: waiting });
+    else await tx.verification.create({ data: { hostId, locationId, status: "PENDING", createdAt: new Date(now.getTime() - DAY_MS), ...waiting } });
   }
 }
 
@@ -205,7 +219,7 @@ async function seedBookings(tx: Tx, now: Date, programIds: Map<string, string>):
     const content = host.programs.find((p) => p.title === b.programTitle)!;
     const programId = programIds.get(`${b.hostKey}/${b.programTitle}`)!;
 
-    let booking = await tx.booking.findFirst({ where: { touristEmail: b.touristEmail }, include: { slot: true } });
+    let booking = await tx.booking.findFirst({ where: { touristEmail: b.touristEmail, slot: { programId } }, include: { slot: true } });
     if (!booking) {
       const slot = await ensureSlot(tx, programId, content, belgradeAt(now, b.day, content.time));
       booking = await tx.booking.create({
@@ -228,6 +242,14 @@ async function seedBookings(tx: Tx, now: Date, programIds: Map<string, string>):
       const slot = await ensureSlot(tx, programId, content, belgradeAt(booking.slot.startsAt, 0, content.time));
       booking = await tx.booking.update({ where: { id: booking.id }, data: { slotId: slot.id }, include: { slot: true } });
       if ((await tx.booking.count({ where: { slotId: oldSlotId } })) === 0) await tx.slot.delete({ where: { id: oldSlotId } });
+    }
+
+    if (b.noShow) {
+      const reportedAt = new Date(booking.slot.startsAt.getTime() + 3 * HOUR_MS);
+      await tx.booking.update({
+        where: { id: booking.id },
+        data: b.noShow === "GUEST" ? { guestNoShowAt: reportedAt, hostNoShowAt: null } : { hostNoShowAt: reportedAt, guestNoShowAt: null },
+      });
     }
 
     if (b.reviews) {
@@ -260,6 +282,21 @@ async function seedBookings(tx: Tx, now: Date, programIds: Map<string, string>):
     }
   }
   return links as DemoLinks;
+}
+
+/**
+ * Copies the fake demo documents (prisma/demo-docs) into the private upload folder, where the seeded pending verifications
+ * point. Their names are not UUIDs, so the orphan-upload sweep never removes them; a file an admin decision deleted comes back.
+ */
+export async function ensureDemoDocuments(uploadRoot: string): Promise<void> {
+  await mkdir(uploadRoot, { recursive: true, mode: 0o700 });
+  for (const name of DEMO_DOCUMENTS) {
+    try {
+      await copyFile(path.resolve("prisma", "demo-docs", name), path.join(uploadRoot, name), constants.COPYFILE_EXCL);
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+    }
+  }
 }
 
 export async function seedDemo(prisma: PrismaClient, now: Date = new Date()): Promise<DemoLinks> {

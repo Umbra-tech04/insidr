@@ -84,9 +84,21 @@ type HostContent = {
   subscription: "active" | "expired";
   /**
    * verifiedSince + verifiedDocType: verified local (badge and an approved verification).
+   *   decidedBy (default ADMIN), aiConfidence and decidedDaysAgo (default 30) shape the admin's "Recent decisions".
+   *   The AI decides only at aiConfidence >= AI_MIN_CONFIDENCE (0.8).
    * pendingVerification: not verified yet, with a document waiting in the admin queue.
+   *   suggestion: what the AI read from it (below 0.8, so the admin decides) and the fake demo file in prisma/demo-docs.
    */
-  locations: { slug: LocationSlug; verifiedSince?: number; verifiedDocType?: string; pendingVerification?: boolean }[];
+  locations: {
+    slug: LocationSlug;
+    verifiedSince?: number;
+    verifiedDocType?: string;
+    decidedBy?: "AI" | "ADMIN";
+    aiConfidence?: number;
+    decidedDaysAgo?: number;
+    pendingVerification?: boolean;
+    suggestion?: { docType: string; sinceYear: number; aiConfidence: number; file: DemoDocument };
+  }[];
   programs: ProgramContent[];
 };
 
@@ -114,7 +126,7 @@ export const HOSTS: HostContent[] = [
     isFounder: true,
     licensedGuide: false,
     subscription: "active",
-    locations: [{ slug: "novi-sad", verifiedSince: 2016, verifiedDocType: "RENTAL_CONTRACT" }],
+    locations: [{ slug: "novi-sad", verifiedSince: 2016, verifiedDocType: "RENTAL_CONTRACT", decidedBy: "AI", aiConfidence: 0.93, decidedDaysAgo: 2 }],
     programs: [
       {
         title: "Old Town food walk",
@@ -171,7 +183,7 @@ export const HOSTS: HostContent[] = [
     isFounder: false,
     licensedGuide: false,
     subscription: "active",
-    locations: [{ slug: "fruska-gora-villages", verifiedSince: 1986, verifiedDocType: "UTILITY_BILL" }],
+    locations: [{ slug: "fruska-gora-villages", verifiedSince: 1986, verifiedDocType: "UTILITY_BILL", decidedBy: "AI", aiConfidence: 0.86, decidedDaysAgo: 21 }],
     programs: [
       {
         title: "Karlovci wine cellars and bermet",
@@ -210,7 +222,8 @@ export const HOSTS: HostContent[] = [
     licensedGuide: true,
     subscription: "active",
     locations: [
-      { slug: "novi-sad", verifiedSince: 2009, verifiedDocType: "GUIDE_LICENCE" },
+      // The AI was unsure (below 0.8), so the admin approved.
+      { slug: "novi-sad", verifiedSince: 2009, verifiedDocType: "GUIDE_LICENCE", decidedBy: "ADMIN", aiConfidence: 0.64, decidedDaysAgo: 5 },
       { slug: "fruska-gora-villages" },
     ],
     programs: [
@@ -266,7 +279,7 @@ export const HOSTS: HostContent[] = [
     isFounder: false,
     licensedGuide: false,
     subscription: "active",
-    locations: [{ slug: "novi-sad", verifiedSince: 2018, verifiedDocType: "EMPLOYER_CERTIFICATE" }],
+    locations: [{ slug: "novi-sad", verifiedSince: 2018, verifiedDocType: "EMPLOYER_CERTIFICATE", decidedBy: "ADMIN", aiConfidence: 0.72, decidedDaysAgo: 12 }],
     programs: [
       {
         title: "Morning run on the Danube quay",
@@ -336,7 +349,7 @@ export const HOSTS: HostContent[] = [
     isFounder: true,
     licensedGuide: false,
     subscription: "active",
-    locations: [{ slug: "fruska-gora-villages", verifiedSince: 2012, verifiedDocType: "UTILITY_BILL" }],
+    locations: [{ slug: "fruska-gora-villages", verifiedSince: 2012, verifiedDocType: "UTILITY_BILL", decidedBy: "AI", aiConfidence: 0.91, decidedDaysAgo: 16 }],
     programs: [
       {
         title: "Fruška Gora monasteries by car",
@@ -374,7 +387,13 @@ export const HOSTS: HostContent[] = [
     isFounder: true,
     licensedGuide: false,
     subscription: "active",
-    locations: [{ slug: "fruska-gora-villages", pendingVerification: true }],
+    locations: [
+      {
+        slug: "fruska-gora-villages",
+        pendingVerification: true,
+        suggestion: { docType: "UTILITY_BILL", sinceYear: 2019, aiConfidence: 0.58, file: "demo-utility-bill.png" },
+      },
+    ],
     programs: [
       {
         title: "Stražilovo forest hike",
@@ -412,7 +431,7 @@ export const HOSTS: HostContent[] = [
     isFounder: false,
     licensedGuide: false,
     subscription: "active",
-    locations: [{ slug: "novi-sad", verifiedSince: 2023, verifiedDocType: "STUDENT_CERTIFICATE" }],
+    locations: [{ slug: "novi-sad", verifiedSince: 2023, verifiedDocType: "STUDENT_CERTIFICATE", decidedBy: "AI", aiConfidence: 0.88, decidedDaysAgo: 9 }],
     programs: [
       {
         title: "Student life and cheap eats",
@@ -466,7 +485,13 @@ export const HOSTS: HostContent[] = [
     isFounder: false,
     licensedGuide: false,
     subscription: "expired",
-    locations: [{ slug: "novi-sad" }],
+    locations: [
+      {
+        slug: "novi-sad",
+        pendingVerification: true,
+        suggestion: { docType: "RENTAL_CONTRACT", sinceYear: 2015, aiConfidence: 0.74, file: "demo-rental-contract.png" },
+      },
+    ],
     programs: [
       {
         title: "Fish paprikash evening on Fisherman's Island",
@@ -505,7 +530,7 @@ export const HOSTS: HostContent[] = [
     isFounder: false,
     licensedGuide: false,
     subscription: "active",
-    locations: [{ slug: "fruska-gora-villages", verifiedSince: 2004, verifiedDocType: "UTILITY_BILL" }],
+    locations: [{ slug: "fruska-gora-villages", verifiedSince: 2004, verifiedDocType: "UTILITY_BILL", decidedBy: "ADMIN", decidedDaysAgo: 30 }],
     programs: [
       {
         title: "Kuglof baking in a Karlovci kitchen",
@@ -527,10 +552,14 @@ export const HOSTS: HostContent[] = [
   },
 ];
 
+/** Fake sample documents (prisma/demo-docs), copied into the private upload folder by npm run setup. */
+export const DEMO_DOCUMENTS = ["demo-utility-bill.png", "demo-rental-contract.png"] as const;
+export type DemoDocument = (typeof DEMO_DOCUMENTS)[number];
+
 type ReviewContent = { rating: number; text: string };
 
 type BookingContent = {
-  /** Unique per seeded booking: re-runs find the booking by this e-mail and keep its token. */
+  /** With the program, the booking's natural key: re-runs find it by e-mail + program and keep its token. */
   touristEmail: string;
   touristName: string;
   hostKey: string;
@@ -541,6 +570,8 @@ type BookingContent = {
   message: string;
   status: "CONFIRMED" | "REQUESTED";
   reviews?: { tourist: ReviewContent; host: ReviewContent };
+  /** A past agreed tour one side missed: the other side reported it a few hours after the start. Never with reviews. */
+  noShow?: "GUEST" | "HOST";
   /** Demo bookings get a dev mail with their link and are printed by npm run setup. */
   demo?: "pastBooking" | "pendingRequest";
 };
@@ -637,5 +668,39 @@ export const BOOKINGS: BookingContent[] = [
       tourist: { rating: 5, text: "Ivana picked the perfect pace and the forest was stunning in the autumn colours." },
       host: { rating: 5, text: "Great company on the trail." },
     },
+  },
+  {
+    // Did not come; the same guest's later request below shows hosts "Missed 1 agreed tour before".
+    touristEmail: "jonas.brandt@example.com",
+    touristName: "Jonas Brandt",
+    hostKey: "luka",
+    programTitle: "Live music and vinyl bars",
+    day: -2,
+    guests: 2,
+    message: "Two of us, big jazz fans.",
+    status: "CONFIRMED",
+    noShow: "GUEST",
+  },
+  {
+    touristEmail: "jonas.brandt@example.com",
+    touristName: "Jonas Brandt",
+    hostKey: "stevan",
+    programTitle: "Karlovci wine cellars and bermet",
+    day: 4,
+    guests: 2,
+    message: "Could we taste bermet from two cellars?",
+    status: "REQUESTED",
+  },
+  {
+    // Zoran's plan has expired and he is hidden from search, so no listed host shows a missed tour.
+    touristEmail: "olivia.brown@example.com",
+    touristName: "Olivia Brown",
+    hostKey: "zoran",
+    programTitle: "Fish paprikash evening on Fisherman's Island",
+    day: -8,
+    guests: 3,
+    message: "",
+    status: "CONFIRMED",
+    noShow: "HOST",
   },
 ];
