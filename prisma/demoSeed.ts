@@ -1,82 +1,224 @@
-// Demo data for npm run setup (T04 skeleton, T15 fills in the final content).
-// Idempotent: setup may run any number of times, so everything is upserted by a unique key
-// and nothing is ever deleted or reset.
+// Demo data for npm run setup (T15). The content lives in seedContent.ts.
+// Idempotent: setup may run any number of times. Rows are found by natural keys (host e-mail,
+// host + program title, program + stop order, program + slot start, tourist e-mail) and nothing is
+// ever deleted or reset. Seeded booking tokens are random once and kept on every re-run.
+// All writes run in one prisma.$transaction (AGENTS.md "Database rule").
+import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
-import type { PrismaClient } from "../src/generated/prisma/client";
+import type { Prisma, PrismaClient } from "../src/generated/prisma/client";
+import { BOOKINGS, DEMO_PASSWORD, HOSTS, LOCATIONS, type ProgramContent } from "./seedContent";
+
+type Tx = Prisma.TransactionClient;
 
 const BCRYPT_COST = 10;
-const PERIOD_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const STANDARD_PRICE_EUR = 5;
+const TZ = "Europe/Belgrade";
+const LIST_PRICE = { STANDARD: 5, PRO: 9 } as const;
 
-const LOCATIONS = [
-  { slug: "novi-sad", name: "Novi Sad", kind: "CITY" },
-  { slug: "fruska-gora-villages", name: "Fruška Gora villages", kind: "REGION" },
-] as const;
+export type DemoLinks = { pastBooking: string; pendingRequest: string };
 
-// Temporary hosts until the P1 content arrives (T15). The first one is the demo login.
-const HOSTS = [
-  {
-    email: "demo@insidr.app",
-    password: "demo1234",
-    name: "Demo Host",
-    phone: "+381 60 000 0001",
-    bio: "Temporary demo host.",
-    languages: "en,sr",
-    locationSlug: "novi-sad",
-  },
-  {
-    email: "host2@insidr.app",
-    password: "demo1234",
-    name: "Second Host",
-    phone: "+381 60 000 0002",
-    bio: "Temporary second host.",
-    languages: "en,sr,hu",
-    locationSlug: "fruska-gora-villages",
-  },
-] as const;
+const ymd = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+const offsetFormat = new Intl.DateTimeFormat("en-US", { timeZone: TZ, timeZoneName: "longOffset" });
+const mailDate = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" });
 
-export async function seedDemo(prisma: PrismaClient, now: Date = new Date()): Promise<void> {
+/** Offset of Europe/Belgrade from UTC at instant `d`, in ms (+1h in winter, +2h in summer). */
+function belgradeOffsetMs(d: Date): number {
+  const name = offsetFormat.formatToParts(d).find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+  const m = /GMT([+-])(\d{2}):(\d{2})/.exec(name);
+  if (!m) return 0;
+  return (m[1] === "+" ? 1 : -1) * (Number(m[2]) * 60 + Number(m[3])) * 60_000;
+}
+
+/** Belgrade wall-clock `time` ("HH:MM") on the calendar day `dayOffset` days after `now`'s Belgrade date. */
+export function belgradeAt(now: Date, dayOffset: number, time: string): Date {
+  const [y, mo, d] = ymd.format(now).split("-").map(Number);
+  const [h, mi] = time.split(":").map(Number);
+  const guess = Date.UTC(y, mo - 1, d + dayOffset, h, mi);
+  const first = new Date(guess - belgradeOffsetMs(new Date(guess)));
+  return new Date(guess - belgradeOffsetMs(first));
+}
+
+function totalPrice(p: ProgramContent, guests: number): number {
+  return p.priceMode === "PER_GROUP" ? p.priceEur : p.priceEur * guests;
+}
+
+async function ensureSlot(tx: Tx, programId: string, p: ProgramContent, startsAt: Date) {
+  const existing = await tx.slot.findFirst({ where: { programId, startsAt } });
+  if (existing) return existing;
+  const endsAt = new Date(startsAt.getTime() + p.durationMinutes * 60_000);
+  return tx.slot.create({ data: { programId, startsAt, endsAt } });
+}
+
+async function seedHosts(tx: Tx, now: Date, passwordHash: string) {
   const locationIds = new Map<string, string>();
   for (const { slug, name, kind } of LOCATIONS) {
-    const location = await prisma.location.upsert({
-      where: { slug },
-      create: { slug, name, kind },
-      update: { name, kind },
-    });
+    const location = await tx.location.upsert({ where: { slug }, create: { slug, name, kind }, update: { name, kind } });
     locationIds.set(slug, location.id);
   }
 
-  for (const { email, password, locationSlug, ...profile } of HOSTS) {
-    const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
-    const host = await prisma.host.upsert({
-      where: { email },
-      create: { email, passwordHash, ...profile },
+  const hostIds = new Map<string, string>();
+  const programIds = new Map<string, string>(); // `${hostKey}/${title}` -> id
+  for (const h of HOSTS) {
+    const profile = {
+      name: h.name,
+      phone: h.phone,
+      bio: h.bio,
+      languages: h.languages,
+      plan: h.plan,
+      isFounder: h.isFounder,
+      licensedGuide: h.licensedGuide,
+    };
+    const host = await tx.host.upsert({
+      where: { email: h.email },
+      create: {
+        email: h.email,
+        passwordHash,
+        ...profile,
+        createdAt: new Date(now.getTime() - (h.isFounder ? 40 : 200) * DAY_MS),
+      },
       update: { passwordHash, ...profile },
     });
+    hostIds.set(h.key, host.id);
 
-    const locationId = locationIds.get(locationSlug)!;
-    await prisma.hostLocation.upsert({
-      where: { hostId_locationId: { hostId: host.id, locationId } },
-      create: { hostId: host.id, locationId },
-      update: {},
-    });
+    for (const loc of h.locations) {
+      const locationId = locationIds.get(loc.slug)!;
+      const badge = { verifiedSince: loc.verifiedSince ?? null, verifiedDocType: loc.verifiedDocType ?? null };
+      await tx.hostLocation.upsert({
+        where: { hostId_locationId: { hostId: host.id, locationId } },
+        create: { hostId: host.id, locationId, ...badge },
+        update: badge,
+      });
+    }
 
-    // A host is listed only with an active subscription: add a period only if none covers now.
-    const covering = await prisma.subscriptionPeriod.findFirst({
-      where: { hostId: host.id, startsAt: { lte: now }, endsAt: { gt: now } },
-    });
-    if (!covering) {
-      await prisma.subscriptionPeriod.create({
+    if (h.subscription === "active") {
+      // Listed only with an active subscription: add a period only if none covers now.
+      const covering = await tx.subscriptionPeriod.findFirst({
+        where: { hostId: host.id, startsAt: { lte: now }, endsAt: { gt: now } },
+      });
+      if (!covering) {
+        await tx.subscriptionPeriod.create({
+          data: {
+            hostId: host.id,
+            plan: h.plan,
+            startsAt: new Date(now.getTime() - 10 * DAY_MS),
+            endsAt: new Date(now.getTime() + 20 * DAY_MS),
+            pricePaid: h.isFounder ? 0 : LIST_PRICE[h.plan], // founders are in their free trial
+            isFounder: h.isFounder,
+          },
+        });
+      }
+    } else if ((await tx.subscriptionPeriod.count({ where: { hostId: host.id } })) === 0) {
+      await tx.subscriptionPeriod.create({
         data: {
           hostId: host.id,
-          plan: "STANDARD",
-          startsAt: now,
-          endsAt: new Date(now.getTime() + PERIOD_DAYS * DAY_MS),
-          pricePaid: STANDARD_PRICE_EUR,
-          isFounder: false,
+          plan: h.plan,
+          startsAt: new Date(now.getTime() - 40 * DAY_MS),
+          endsAt: new Date(now.getTime() - 10 * DAY_MS),
+          pricePaid: LIST_PRICE[h.plan],
+          isFounder: h.isFounder,
         },
       });
     }
+
+    for (const p of h.programs) {
+      const data = {
+        locationId: locationIds.get(p.locationSlug)!,
+        description: p.description,
+        tags: p.tags.join(","),
+        priceEur: p.priceEur,
+        priceMode: p.priceMode,
+        groupType: p.groupType,
+        maxGuests: p.maxGuests,
+        durationMinutes: p.durationMinutes,
+        meetingPoint: p.meetingPoint,
+        views: p.views,
+      };
+      const existing = await tx.program.findFirst({ where: { hostId: host.id, title: p.title } });
+      const program = existing
+        ? await tx.program.update({ where: { id: existing.id }, data })
+        : await tx.program.create({ data: { hostId: host.id, title: p.title, ...data } });
+      programIds.set(`${h.key}/${p.title}`, program.id);
+
+      for (const [i, s] of p.stops.entries()) {
+        const order = i + 1;
+        const stop = { name: s.name, lat: s.lat, lng: s.lng, note: s.note ?? "" };
+        const found = await tx.stop.findFirst({ where: { programId: program.id, order } });
+        if (found) await tx.stop.update({ where: { id: found.id }, data: stop });
+        else await tx.stop.create({ data: { programId: program.id, order, ...stop } });
+      }
+
+      for (const day of p.days) await ensureSlot(tx, program.id, p, belgradeAt(now, day, p.time));
+    }
   }
+  return { hostIds, programIds };
+}
+
+async function seedBookings(tx: Tx, now: Date, programIds: Map<string, string>): Promise<DemoLinks> {
+  const links: Partial<DemoLinks> = {};
+  for (const b of BOOKINGS) {
+    const host = HOSTS.find((h) => h.key === b.hostKey)!;
+    const content = host.programs.find((p) => p.title === b.programTitle)!;
+    const programId = programIds.get(`${b.hostKey}/${b.programTitle}`)!;
+
+    let booking = await tx.booking.findFirst({ where: { touristEmail: b.touristEmail }, include: { slot: true } });
+    if (!booking) {
+      const slot = await ensureSlot(tx, programId, content, belgradeAt(now, b.day, content.time));
+      booking = await tx.booking.create({
+        data: {
+          token: randomBytes(32).toString("base64url"),
+          slotId: slot.id,
+          touristName: b.touristName,
+          touristEmail: b.touristEmail,
+          guests: b.guests,
+          message: b.message,
+          status: b.status,
+          emailVerified: true,
+          finalPriceEur: b.status === "CONFIRMED" ? totalPrice(content, b.guests) : null,
+        },
+        include: { slot: true },
+      });
+    }
+
+    if (b.reviews) {
+      for (const [author, r] of [["TOURIST", b.reviews.tourist], ["HOST", b.reviews.host]] as const) {
+        await tx.review.upsert({
+          where: { bookingId_author: { bookingId: booking.id, author } },
+          create: { bookingId: booking.id, author, rating: r.rating, text: r.text },
+          update: { rating: r.rating, text: r.text },
+        });
+      }
+    }
+
+    if (b.demo) {
+      const link = `/b/${booking.token}`;
+      links[b.demo] = link;
+      if (!(await tx.devMail.findFirst({ where: { link } }))) {
+        const when = mailDate.format(booking.slot.startsAt);
+        const [subject, body] =
+          b.demo === "pastBooking"
+            ? [
+                `Your booking is confirmed – ${b.programTitle}`,
+                `${host.name} accepted your request for ${b.programTitle} on ${when}. Pay in cash on site.`,
+              ]
+            : [
+                `Booking request sent – ${b.programTitle}`,
+                `Your request for ${b.programTitle} on ${when} was sent to ${host.name}. You'll get a mail when they answer.`,
+              ];
+        await tx.devMail.create({ data: { to: b.touristEmail, subject, body, link } });
+      }
+    }
+  }
+  return links as DemoLinks;
+}
+
+export async function seedDemo(prisma: PrismaClient, now: Date = new Date()): Promise<DemoLinks> {
+  // Hash outside the transaction: bcrypt is slow and the SQLite connection is shared.
+  const passwordHash = await bcrypt.hash(DEMO_PASSWORD, BCRYPT_COST);
+  return prisma.$transaction(
+    async (tx) => {
+      const { programIds } = await seedHosts(tx, now, passwordHash);
+      return seedBookings(tx, now, programIds);
+    },
+    { maxWait: 10_000, timeout: 60_000 },
+  );
 }
