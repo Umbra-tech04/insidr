@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseProgram, parseStops } from "./parse";
 
+const CATEGORIES = ["food", "nightlife", "history"];
 const stop = (over: object = {}) => ({ name: "Liberty Square", lat: 45.2551, lng: 19.8452, note: null, ...over });
 
 describe("parseStops", () => {
@@ -50,7 +51,7 @@ describe("parseProgram", () => {
   };
 
   it("reads a complete form", () => {
-    const r = parseProgram(form(), ["loc1"]);
+    const r = parseProgram(form(), ["loc1"], CATEGORIES);
     expect(r).toEqual({
       input: {
         title: "Night food walk",
@@ -79,6 +80,6 @@ describe("parseProgram", () => {
     ["no meeting point", { meetingPoint: "" }],
     ["bad stops", { stops: "{}" }],
   ])("rejects %s", (_, over) => {
-    expect(parseProgram(form(over), ["loc1"])).toHaveProperty("error");
+    expect(parseProgram(form(over), ["loc1"], CATEGORIES)).toHaveProperty("error");
   });
 });

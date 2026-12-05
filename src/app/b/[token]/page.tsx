@@ -10,7 +10,7 @@ import { dayKey, dayLabel, timeLabel, totalPrice } from "@/lib/ui/format";
 import { meetingSpot } from "@/lib/ui/guides";
 import { parseRoots, ROOTS_LANGUAGES, ROOTS_PROMISE, type RootsRequest } from "@/lib/ui/roots";
 import type { BookingSlot, BookingView } from "@/lib/views";
-import { acceptOffer, cancelBooking, sendReview } from "./actions";
+import { acceptOffer, cancelBooking, reportHostNoShow, sendReview, type ActionState } from "./actions";
 
 export const metadata: Metadata = { title: "Your booking" };
 
@@ -141,19 +141,45 @@ function State({
   spot: { lat: number; lng: number } | null;
 }) {
   const h2 = "display text-[clamp(26px,4vw,36px)] leading-tight";
-  // Cancelling cannot be undone, so it asks once more (works without JavaScript too).
+  // Steps that cannot be undone ask once more; a second click on the button closes it again (works without JavaScript too).
+  const confirmForm = (action: () => Promise<ActionState>, label: string, confirm: string, consequence: string) => (
+    <details className="justify-self-start">
+      <summary className="btn-line cursor-pointer list-none [&::-webkit-details-marker]:hidden">{label}</summary>
+      <div className="panel mt-2 grid max-w-[46ch] gap-3 p-4">
+        <p>{consequence}</p>
+        <ActionForm action={action}>
+          <Submit className="btn-line justify-self-start border-bad text-bad">{confirm}</Submit>
+        </ActionForm>
+      </div>
+    </details>
+  );
   const cancelForm = (label: string, confirm: string, consequence: string) =>
-    b.canCancel && (
-      <details className="justify-self-start">
-        <summary className="btn-line cursor-pointer list-none [&::-webkit-details-marker]:hidden">{label}</summary>
-        <div className="panel mt-2 grid max-w-[46ch] gap-3 p-4">
-          <p>{consequence}</p>
-          <ActionForm action={cancelBooking.bind(null, token)}>
-            <Submit className="btn-line justify-self-start border-bad text-bad">{confirm}</Submit>
-          </ActionForm>
-        </div>
-      </details>
+    b.canCancel && confirmForm(cancelBooking.bind(null, token), label, confirm, consequence);
+  // Once the tour has started, either side can say the other did not come.
+  const noShowParts = (
+    <>
+      {b.noShow.guest && (
+        <p className="note-bad">
+          {host} reported that you did not show up. Hosts see how many agreed tours a guest missed.
+        </p>
+      )}
+      {b.canReportNoShow &&
+        confirmForm(
+          reportHostNoShow.bind(null, token),
+          `${host} did not show up`,
+          "Yes, report it",
+          `We tell ${host}, and guests see on ${host}'s page how many agreed tours were missed. You cannot review this tour afterwards.`,
+        )}
+    </>
+  );
+  if (b.noShow.host) {
+    return (
+      <>
+        <h2 className={h2}>You reported that {host} did not show up</h2>
+        <p className="text-soft">We told {host}. Other guests see this on the host&apos;s page.</p>
+      </>
     );
+  }
   // The same host, day and group again, for a new request.
   const again = new URLSearchParams({ date: dayKey(b.slot.startsAt), people: String(b.guests) });
   if (roots) {
@@ -263,6 +289,7 @@ function State({
               </Fact>
             )}
           </dl>
+          {noShowParts}
           {cancelForm("Cancel booking", "Yes, cancel my booking", `${host} gets a note that you cannot come. Cancel only if you really cannot make it.`)}
         </>
       );
@@ -307,6 +334,7 @@ function State({
               {mine.text && <span className="mt-1 block">{mine.text}</span>}
             </Quote>
           ) : null}
+          {noShowParts}
         </>
       );
     }

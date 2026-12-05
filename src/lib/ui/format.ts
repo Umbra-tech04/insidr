@@ -1,5 +1,5 @@
 import type { BookingErrorCode } from "@/lib/services/bookings";
-import type { BookingStatus, PriceMode, Tag } from "@/lib/views";
+import type { BookingStatus, PriceMode } from "@/lib/views";
 
 // Shared display helpers for both the visitor and the host side. Pure, safe in Client Components.
 // Every date is shown in Europe/Belgrade, the same on server and client, so there is no hydration mismatch.
@@ -27,18 +27,6 @@ export function durationLabel(minutes: number): string {
   const m = minutes % 60;
   return [h ? `${h} h` : "", m ? `${m} min` : ""].filter(Boolean).join(" ");
 }
-
-const TAG_LABELS: Record<Tag, string> = {
-  food: "Food",
-  nightlife: "Nightlife",
-  history: "History",
-  nature: "Nature",
-  "hidden-gems": "Hidden gems",
-  "art-music": "Art and music",
-  wine: "Wine",
-  sport: "Sport",
-};
-export const tagLabel = (tag: Tag): string => TAG_LABELS[tag] ?? tag;
 
 /** "per person" | "per group" */
 export const priceModeLabel = (mode: PriceMode): string => (mode === "PER_PERSON" ? "per person" : "per group");

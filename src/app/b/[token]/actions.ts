@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { addReview, BookingError, cancel, getBookingForTourist, touristAcceptCounter } from "@/lib/services/bookings";
+import { addReview, BookingError, cancel, getBookingForTourist, reportNoShow, touristAcceptCounter } from "@/lib/services/bookings";
 import { errorText } from "@/lib/ui/format";
 
 // The token is bound on the server (action.bind(null, token)); the booking id is always read again from it.
@@ -42,4 +42,8 @@ export async function sendReview(token: string, _prev: ActionState, form: FormDa
   const rating = Number(form.get("rating"));
   const text = String(form.get("text") ?? "").trim();
   return run(token, (id) => addReview({ token }, id, rating, text));
+}
+
+export async function reportHostNoShow(token: string): Promise<ActionState> {
+  return run(token, (id) => reportNoShow({ token }, id));
 }

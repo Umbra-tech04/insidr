@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
+import { CategoryBubble } from "@/components/tourist/CategoryBubble";
 import { GuideCard } from "@/components/tourist/GuideCard";
 import { Scene, type ScenePhoto } from "@/components/tourist/Scene";
 import { SearchBar } from "@/components/tourist/SearchBar";
-import { TAGS } from "@/lib/domain/tags";
-import { dayKey, dayLabel, tagLabel } from "@/lib/ui/format";
-import { PEOPLE_MAX, parseSearch, searchGuides, searchHref, type SearchInput } from "@/lib/ui/guides";
+import { dayKey, dayLabel } from "@/lib/ui/format";
+import { getCategories, PEOPLE_MAX, parseSearch, searchGuides, searchHref, type SearchInput } from "@/lib/ui/guides";
 
 // The root template does not apply to the root segment's own page.
 export const metadata: Metadata = { title: { absolute: "Explore · insidRS" } };
@@ -55,8 +55,10 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
   const sp = await searchParams;
   await io(); // the clock may only be read at request time
   const today = dayKey(new Date().toISOString());
-  const s = parseSearch(sp, today);
-  const r = await searchGuides(s);
+  const categories = await getCategories();
+  const slugs = categories.map((c) => c.slug);
+  const s = parseSearch(sp, today, slugs);
+  const r = await searchGuides(s, slugs);
   // Unknown places are dropped, so every link below starts from the cleaned search.
   const search: SearchInput = { ...s, where: r.where?.slug };
   const most = Math.max(1, ...Object.values(r.tagCounts));
@@ -111,35 +113,18 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
           </section>
         </div>
         <nav className="flex max-w-[470px] flex-wrap content-center justify-center gap-1 justify-self-center" aria-label="What you like">
-          {TAGS.map((t) => {
-            const n = r.tagCounts[t];
-            const on = search.tags.includes(t);
-            const size = n ? Math.round(98 + (26 * n) / most) : 90;
-            const cls = `bubble m-1 px-2 text-sm ${on ? "is-on" : ""} ${n ? "" : "is-off"}`;
-            const body = (
-              <>
-                {tagLabel(t)}
-                <small className="mt-0.5 block text-xs opacity-70">{n}</small>
-              </>
-            );
-            return n ? (
-              <Link
-                key={t}
-                href={searchHref(search, {
-                  tags: on ? search.tags.filter((x) => x !== t) : [...search.tags, t],
-                })}
-                scroll={false}
-                aria-current={on ? "true" : undefined}
-                data-tag={t}
-                className={cls}
-                style={{ width: size, height: size }}
-              >
-                {body}
-              </Link>
-            ) : (
-              <span key={t} data-tag={t} className={cls} style={{ width: size, height: size }}>
-                {body}
-              </span>
+          {categories.map((c) => {
+            const n = r.tagCounts[c.slug] ?? 0;
+            const on = search.tags.includes(c.slug);
+            return (
+              <CategoryBubble
+                key={c.slug}
+                {...c}
+                count={n}
+                on={on}
+                size={n ? Math.round(98 + (26 * n) / most) : 90}
+                href={searchHref(search, { tags: on ? search.tags.filter((x) => x !== c.slug) : [...search.tags, c.slug] })}
+              />
             );
           })}
         </nav>

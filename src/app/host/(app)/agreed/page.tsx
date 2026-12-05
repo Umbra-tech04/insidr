@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Badge } from "@/components/Badge";
 import { AgreementActions } from "@/components/host/AgreementActions";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { Initial } from "@/components/host/Initial";
 import { MeetingPoint } from "@/components/host/MeetingPoint";
+import { NoShowButton } from "@/components/host/NoShowButton";
 import { dayKey, dayLabel, durationLabel, timeLabel } from "@/lib/ui/format";
 import { agreementExtras, getDashboard } from "@/lib/ui/hostData";
 import { languageName } from "@/lib/ui/languages";
 import { parseRoots } from "@/lib/ui/roots";
-import type { HostAgreementView } from "@/lib/views";
+import type { HostAgreementView, HostPastView } from "@/lib/views";
 
 export const metadata: Metadata = { title: "Agreed tours" };
 
@@ -25,8 +27,50 @@ export default function AgreedPage() {
 }
 
 async function Agreements() {
+  const { past } = await getDashboard();
+  return (
+    <>
+      <Upcoming />
+      <section className="panel" aria-labelledby="past">
+        <h2 id="past" className="border-b border-line px-5 py-3.5 text-lg font-extrabold">
+          Past tours
+        </h2>
+        {past.length === 0 ? (
+          <p className="px-5 py-4 text-soft">No past tours yet</p>
+        ) : (
+          past.map((p) => <PastTour key={p.id} p={p} />)
+        )}
+      </section>
+    </>
+  );
+}
+
+/** An agreed tour of the last 30 days that has started: what happened, and the no-show report while it is open. */
+function PastTour({ p }: { p: HostPastView }) {
+  return (
+    <article className="grid gap-3 border-b border-edge px-5 py-4 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <div className="grid gap-1">
+        <p className="font-bold">
+          {dayLabel(p.slot.startsAt)}, {timeLabel(p.slot.startsAt)} · {p.program.title}
+        </p>
+        <p className="text-soft">
+          {p.touristName} · {p.guests} {p.guests === 1 ? "person" : "people"} · €{p.finalPriceEur}
+        </p>
+        {(p.noShow.guest || p.noShow.host) && (
+          <div className="flex flex-wrap gap-2">
+            {p.noShow.guest && <Badge tone="bad">Guest did not show up</Badge>}
+            {p.noShow.host && <Badge tone="bad">The guest reported that you did not show up</Badge>}
+          </div>
+        )}
+      </div>
+      {p.canReportNoShow && <NoShowButton bookingId={p.id} name={p.touristName} />}
+    </article>
+  );
+}
+
+async function Upcoming() {
   const { host, agreements } = await getDashboard();
-  if (agreements.length === 0) return <Lead>No agreed tours yet. Accepted requests move here.</Lead>;
+  if (agreements.length === 0) return <Lead>No upcoming agreed tours. Accepted requests move here.</Lead>;
   const sorted = agreements.toSorted((a, b) => a.slot.startsAt.localeCompare(b.slot.startsAt));
   const days = Map.groupBy(sorted, (a) => dayKey(a.slot.startsAt));
   const cash = agreements.reduce((sum, a) => sum + a.finalPriceEur, 0);

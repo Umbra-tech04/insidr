@@ -7,8 +7,8 @@ import { BookBar } from "@/components/tourist/BookBar";
 import { BookPanel } from "@/components/tourist/BookPanel";
 import { languageName } from "@/components/tourist/languages";
 import { PhotoViewer } from "@/components/tourist/PhotoViewer";
-import { dayKey, durationLabel, priceModeLabel, tagLabel } from "@/lib/ui/format";
-import { getGuidePage, getProgram, parseSearch, placeText } from "@/lib/ui/guides";
+import { dayKey, durationLabel, priceModeLabel } from "@/lib/ui/format";
+import { getCategories, getGuidePage, getProgram, parseSearch, placeText } from "@/lib/ui/guides";
 import { parseLanguages } from "@/lib/ui/roots";
 import { currentHostId } from "@/lib/ui/session";
 import type { ProgramCardView } from "@/lib/views";
@@ -34,7 +34,8 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
   await io(); // the clock is read below
   const search = parseSearch(sp, dayKey(new Date().toISOString()));
   // Only the public view (no stops, no meeting point) leaves this line.
-  const [page, me] = await Promise.all([getGuidePage(id), currentHostId()]);
+  const [page, me, categories] = await Promise.all([getGuidePage(id), currentHostId(), getCategories()]);
+  const tagLabel = (slug: string) => categories.find((c) => c.slug === slug)?.label ?? slug;
   if (!page) notFound();
   const { program, otherTours, reviews, avgRating } = page;
   const { host } = program;
@@ -58,6 +59,12 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
     keep.set("roots", roots.place);
     if (roots.languages.length) keep.set("lang", roots.languages.join(","));
   }
+  // Agreed tours this host missed, as reported by guests; nothing is said while it is 0.
+  const missed = host.noShows > 0 && (
+    <span className="block font-bold text-bad">
+      Missed {host.noShows} agreed {host.noShows === 1 ? "tour" : "tours"}
+    </span>
+  );
   const answers = host.profile.filter((p) => p.answer.trim());
   // The first photo is the main one, already shown large beside the article.
   const gallery = host.photos.filter((p) => p !== host.photoUrl);
@@ -155,6 +162,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
             {avgRating !== null
               ? `${avgRating.toFixed(1)} ★ from ${reviews.length} ${reviews.length === 1 ? "guest" : "guests"}`
               : "No reviews yet"}
+            {missed}
           </Fact>
         </dl>
 
@@ -209,10 +217,14 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
               <Stars n={Math.round(avgRating)} />
               <br />
               from {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
+              {missed}
             </span>
           </div>
         ) : (
-          <p className="text-soft">No reviews yet.</p>
+          <p className="text-soft">
+            No reviews yet.
+            {missed}
+          </p>
         )}
         <div className="grid gap-3">
           {reviews.map((r) => (

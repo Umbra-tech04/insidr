@@ -1,3 +1,5 @@
+export { Badge, type Tone } from "@/components/Badge";
+
 /** The admin page header: title on the left, actions on the right. */
 export function PageHead({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
@@ -5,24 +7,6 @@ export function PageHead({ title, children }: { title: string; children?: React.
       <h1 className="display text-[clamp(28px,3vw,40px)] leading-tight">{title}</h1>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </div>
-  );
-}
-
-const TONES = {
-  ok: "border-ok text-ok",
-  bad: "border-bad text-bad",
-  acc: "border-acc bg-acc text-on",
-  amber: "border-amber text-amber",
-  mute: "border-line text-soft",
-} as const;
-export type Tone = keyof typeof TONES;
-
-/** A small pill label. */
-export function Badge({ tone, children }: { tone: Tone; children: React.ReactNode }) {
-  return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${TONES[tone]}`}>
-      {children}
-    </span>
   );
 }
 

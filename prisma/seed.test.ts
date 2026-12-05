@@ -440,13 +440,13 @@ describe("seedDemo: content review fixes", () => {
     expect(remember).not.toMatch(/Brankov čardak.*(peak|top|ridge)/);
   });
 
-  it("shows Fruška Gora in every photo of Ivana", async () => {
+  it("shows Fruška Gora in Ivana's place photos (photo 1 is her portrait)", async () => {
     const credits = HOST_PHOTO_CREDITS.filter((c) => c.file.startsWith("/hosts/ivana-saric/"));
     expect(credits).toHaveLength(3);
-    for (const c of credits) {
-      expect(c.title, c.file).toMatch(/Fru[sš]ka|Stra[zž]ilovo/i);
-      expect(c.url, c.file).not.toMatch(/geograph/i);
-    }
+    for (const c of credits) expect(c.url, c.file).not.toMatch(/geograph/i);
+    const places = credits.filter((c) => !c.file.endsWith("/1.jpg"));
+    expect(places.map((c) => c.file).sort()).toEqual(["/hosts/ivana-saric/2.jpg", "/hosts/ivana-saric/3.jpg"]);
+    for (const c of places) expect(c.title, c.file).toMatch(/Fru[sš]ka|Stra[zž]ilovo/i);
   });
 
   it("gives no opening hours for the market in Mila's texts", async () => {
