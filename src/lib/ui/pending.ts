@@ -1,26 +1,19 @@
 import { BookingError } from "@/lib/services/bookings";
 import { registerHost as registerHostService } from "@/lib/services/hosts";
+import { updateHostProfile, type UpdateHostProfileInput } from "@/lib/services/profile";
 import { addSlot as addSlotService, createProgram as createProgramService } from "@/lib/services/programs";
 import { simulatePayment as simulatePaymentService } from "@/lib/services/subscription";
 import { submitVerification as submitVerificationService } from "@/lib/services/verification";
 import { errorText } from "@/lib/ui/format";
 import type { GroupType, Plan, PriceMode, Tag } from "@/lib/views";
 
-// Thin adapters from the host pages to the backend services. saveHostProfile still has no backend.
-
-export class PendingBackendError extends Error {
-  constructor(public service: string) {
-    super(`${service} is not available yet`);
-  }
-}
+// Thin adapters from the host pages to the backend services.
 
 /**
  * The sentence for an error from these calls, or null if it is not one we expect (then rethrow it).
  * INVALID_INPUT messages are written for people ("Conflicts with the slot on …"), so they are shown as they are.
  */
 export function actionErrorText(e: unknown): string | null {
-  if (e instanceof PendingBackendError)
-    return `Not connected yet: this step needs the backend service ${e.service}, which is still on its way. Nothing was saved.`;
   if (e instanceof BookingError) return e.code === "INVALID_INPUT" ? e.message : errorText(e.code);
   return null;
 }
@@ -49,17 +42,7 @@ export function createProgram(hostId: string, input: ProgramInput): Promise<stri
   return createProgramService(hostId, { ...input, stops });
 }
 
-export type ProfileInput = {
-  tagline: string;
-  bio: string;
-  answers: [string, string, string];
-  languages: string[];
-  photos: string[];
-};
-export async function saveHostProfile(hostId: string, input: ProfileInput): Promise<void> {
-  void [hostId, input];
-  throw new PendingBackendError("saveHostProfile");
-}
+export const saveHostProfile = (hostId: string, input: UpdateHostProfileInput): Promise<void> => updateHostProfile(hostId, input);
 
 export const simulatePayment = (hostId: string, plan: Plan): Promise<void> => simulatePaymentService(hostId, plan);
 

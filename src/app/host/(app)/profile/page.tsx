@@ -3,13 +3,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/host/ActionForm";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
-import { requireHost } from "@/lib/services/auth";
+import { MAX_ANSWER_LENGTH, MAX_PHOTOS, MAX_TAGLINE_LENGTH, PROFILE_QUESTIONS } from "@/lib/domain/profile";
 import { getDashboard } from "@/lib/ui/hostData";
 import { saveProfile } from "./actions";
 
 export const metadata: Metadata = { title: "My page" };
-
-const QUESTIONS = ["Ask me about", "My kind of day here", "What you will not get from me"];
 
 export default function ProfilePage() {
   return (
@@ -25,45 +23,40 @@ export default function ProfilePage() {
 
 async function Profile() {
   const d = await getDashboard();
+  const { host } = d;
   const first = d.programs[0];
-  // The session host row has bio and languages; tagline and answers start empty until the backend stores them.
-  const host = await requireHost();
   return (
     <ActionForm action={saveProfile} className="panel grid gap-4 p-5">
       <div>
         <label className="label" htmlFor="tagline">
           Your first line
         </label>
-        <input className="inp" id="tagline" name="tagline" required maxLength={120} />
+        <input className="inp" id="tagline" name="tagline" maxLength={MAX_TAGLINE_LENGTH} defaultValue={host.tagline} />
         <p className="mt-1 text-sm text-mute">One sentence, shown large under your name.</p>
       </div>
-      <div>
-        <label className="label" htmlFor="bio">
-          About you
-        </label>
-        <textarea className="inp" id="bio" name="bio" rows={6} required maxLength={3000} defaultValue={host.bio} />
-      </div>
-      {QUESTIONS.map((q, i) => (
+      {PROFILE_QUESTIONS.map((q, i) => (
         <div key={q}>
           <label className="label" htmlFor={`answer${i}`}>
             {q}
           </label>
-          <input className="inp" id={`answer${i}`} name={`answer${i}`} maxLength={300} />
+          <textarea
+            className="inp"
+            id={`answer${i}`}
+            name={`answer${i}`}
+            rows={2}
+            maxLength={MAX_ANSWER_LENGTH}
+            defaultValue={host.profile[i]?.answer ?? ""}
+          />
         </div>
       ))}
-      <div>
-        <label className="label" htmlFor="languages">
-          Languages you speak
-        </label>
-        <input className="inp" id="languages" name="languages" defaultValue={host.languages.split(",").filter(Boolean).join(", ")} />
-        <p className="mt-1 text-sm text-mute">Separate them with commas.</p>
-      </div>
       <div>
         <label className="label" htmlFor="photos">
           Photos of you
         </label>
-        <textarea className="inp" id="photos" name="photos" rows={3} defaultValue={d.host.photoUrl ?? ""} />
-        <p className="mt-1 text-sm text-mute">Links to pictures, one per line. The first one is your main photo. Faces work best.</p>
+        <textarea className="inp" id="photos" name="photos" rows={3} defaultValue={host.photos.join("\n")} />
+        <p className="mt-1 text-sm text-mute">
+          Up to {MAX_PHOTOS} links to pictures (https://…), one per line. The first one is your main photo. Faces work best.
+        </p>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <button className="btn">Save my page</button>

@@ -14,7 +14,7 @@ type Props = {
 
 /**
  * A form for a Server Action that keeps what was typed when the action returns an error.
- * It submits through onSubmit instead of <form action>, because React clears a form after a form action.
+ * action= keeps it a POST before hydration; once hydrated, onSubmit takes over because React clears a form after a form action.
  */
 export function ActionForm({ action, className, maxFileBytes, fileTooBig, children }: Props) {
   const [state, dispatch, pending] = useActionState(action, { error: null });
@@ -23,6 +23,7 @@ export function ActionForm({ action, className, maxFileBytes, fileTooBig, childr
   return (
     <form
       className={className}
+      action={dispatch}
       onSubmit={(e) => {
         e.preventDefault();
         const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
