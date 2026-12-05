@@ -1,26 +1,290 @@
 @import "tailwindcss";
 
+/* Design tokens, ported from design/prototype.html. Dark is the default; html.light is the green and yellow light theme. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+  --bg: #09090b;
+  --fg: #f6f3ee;
+  --on: #111111;
+  --mute: #a9a49c;
+  --soft: #d9d4cb;
+  --panel: #151517;
+  --card: #1d1c21;
+  --line: rgba(255, 255, 255, 0.22);
+  --strong: rgba(255, 255, 255, 0.45);
+  --edge: rgba(255, 255, 255, 0.14);
+  --amber: #ffb627;
+  --ember: #ff6a1a;
+  --acc: #ffb627;
+  --ok: #c9f26b;
+  --bad: #ff7b6b;
+  --glow-a: rgba(255, 106, 26, 0.55);
+  --glow-b: rgba(194, 38, 10, 0.5);
+  --topbg: rgba(9, 9, 11, 0.55);
+}
+
+html.light {
+  color-scheme: light;
+  --bg: #dcefc0;
+  --fg: #14210f;
+  --on: #fffbe0;
+  --mute: #4d6040;
+  --soft: #2b3a24;
+  --panel: #f4f9dc;
+  --card: #fff3b0;
+  --line: rgba(20, 33, 15, 0.3);
+  --strong: rgba(20, 33, 15, 0.6);
+  --edge: rgba(20, 33, 15, 0.18);
+  --amber: #ffd400;
+  --ember: #f4b400;
+  --acc: #1d6b0f;
+  --ok: #1d6b0f;
+  --bad: #b93221;
+  --glow-a: rgba(255, 212, 0, 0.6);
+  --glow-b: rgba(122, 190, 60, 0.6);
+  --topbg: rgba(220, 239, 192, 0.92);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-bg: var(--bg);
+  --color-fg: var(--fg);
+  --color-on: var(--on);
+  --color-mute: var(--mute);
+  --color-soft: var(--soft);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-strong: var(--strong);
+  --color-edge: var(--edge);
+  --color-amber: var(--amber);
+  --color-ember: var(--ember);
+  --color-acc: var(--acc);
+  --color-ok: var(--ok);
+  --color-bad: var(--bad);
+  --font-display: var(--f-display), "Arial Black", sans-serif;
+  --font-body: var(--f-body), system-ui, sans-serif;
+  /* Sharp corners everywhere: rounded-sm…rounded-4xl do nothing. Only rounded-full (interest bubbles) stays round. */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-4xl: 0px;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Glow on visitor pages. Host, admin and dev pages are plain work pages: wrap them in .plain to switch it off. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  width: 70vmax;
+  height: 70vmax;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(40px);
+}
+body::before {
+  left: -28vmax;
+  top: -34vmax;
+  background: radial-gradient(circle, var(--glow-a), transparent 62%);
+}
+body::after {
+  right: -34vmax;
+  bottom: -38vmax;
+  background: radial-gradient(circle, var(--glow-b), transparent 62%);
+}
+body:has(.plain)::before,
+body:has(.plain)::after {
+  display: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--amber);
+  outline-offset: 3px;
+}
+html.light :focus-visible {
+  outline-color: var(--fg);
+}
+
+@layer components {
+  /* Wide heavy display type for headings, names and prices. */
+  .display {
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 110, "wght" 900;
+    line-height: 1;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px clamp(16px, 4vw, 52px);
+    background: var(--topbg);
+    border-bottom: 1px solid var(--edge);
+    backdrop-filter: blur(14px);
+  }
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 120, "wght" 900;
+    font-size: 26px;
+    line-height: 1;
+  }
+  .mark::before {
+    content: "";
+    width: 12px;
+    height: 22px;
+    background: linear-gradient(180deg, var(--amber), var(--ember));
+  }
+  .topnav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .topnav a,
+  .mode {
+    padding: 9px 14px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    color: var(--fg);
+  }
+  .topnav a:hover,
+  .mode:hover {
+    border-color: var(--fg);
+  }
+  .mode {
+    cursor: pointer;
+    font-weight: 700;
+  }
+  /* The switch names the theme you get when you press it. */
+  .mode .to-dark,
+  html.light .mode .to-light {
+    display: none;
+  }
+  html.light .mode .to-dark {
+    display: inline;
+  }
+
+  /* Buttons are solid, never transparent. .btn = main action, .btn-accent = the one booking action, .btn-line = secondary. */
+  .btn,
+  .btn-accent,
+  .btn-line {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 20px;
+    font-weight: 800;
+    border: 1px solid transparent;
+    cursor: pointer;
+  }
+  .btn {
+    background: var(--fg);
+    color: var(--on);
+  }
+  .btn-accent {
+    background: var(--amber);
+    color: #111;
+  }
+  .btn-line {
+    background: var(--card);
+    color: var(--fg);
+    border-color: var(--strong);
+  }
+  .btn:hover,
+  .btn-accent:hover,
+  .btn-line:hover {
+    box-shadow: 0 0 0 2px var(--fg);
+  }
+  .btn:disabled,
+  .btn-accent:disabled,
+  .btn-line:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+  .link {
+    font-weight: 700;
+    color: var(--acc);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+  }
+
+  .label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--soft);
+  }
+  .inp {
+    width: 100%;
+    padding: 11px 13px;
+    background: var(--card);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    font: inherit;
+  }
+  .inp:focus {
+    outline: none;
+    border-color: var(--amber);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 30%, transparent);
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--line);
+  }
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    background: var(--card);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  /* Price block: sits in the bottom-right corner of a card. */
+  .price {
+    padding: 8px 14px 9px;
+    background: var(--amber);
+    color: #111;
+    font-family: var(--font-display);
+    font-variation-settings: "wdth" 110, "wght" 900;
+    font-size: 26px;
+    line-height: 1;
+  }
+  .note-bad {
+    padding: 10px 14px;
+    border: 1px solid var(--bad);
+    color: var(--bad);
+    font-weight: 700;
+  }
+  .note-ok {
+    padding: 10px 14px;
+    border: 1px solid var(--ok);
+    color: var(--ok);
+    font-weight: 700;
+  }
 }
