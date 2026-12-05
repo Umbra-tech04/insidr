@@ -54,8 +54,12 @@ export type ProgramContent = {
   meetingPoint: string;
   views: number;
   stops: (Place & { note?: string })[];
+  /** Titles of earlier seed versions: on re-run a program still under one of them is renamed, not duplicated. */
+  formerTitles?: string[];
   /** Belgrade wall-clock start, "HH:MM". */
   time: string;
+  /** Start times of earlier seed versions: on re-run their slots move to `time` (seeded bookings) or are removed (unbooked). */
+  formerTimes?: string[];
   /** Calendar days from the seed day (1 = tomorrow). */
   days: number[];
 };
@@ -78,7 +82,11 @@ type HostContent = {
   licensedGuide: boolean;
   /** "expired": the last subscription period ended 10 days before the seed day. */
   subscription: "active" | "expired";
-  locations: { slug: LocationSlug; verifiedSince?: number; verifiedDocType?: string }[];
+  /**
+   * verifiedSince + verifiedDocType: verified local (badge and an approved verification).
+   * pendingVerification: not verified yet, with a document waiting in the admin queue.
+   */
+  locations: { slug: LocationSlug; verifiedSince?: number; verifiedDocType?: string; pendingVerification?: boolean }[];
   programs: ProgramContent[];
 };
 
@@ -98,7 +106,7 @@ export const HOSTS: HostContent[] = [
     tagline: "I'll feed you the Novi Sad my friends eat, from the Futog market at dawn to a late plate of ćevapi.",
     answers: [
       "The pace. Mornings start with coffee on Zmaj Jovina, lunch is long and nobody rushes, and on summer nights Laze Telečkog is one big terrace. Novi Sad is small enough to walk and it still surprises me.",
-      "The back stalls of the Futog market (Futoška pijaca), where farmers from Srem sell kajmak, paprika and homemade sausages. Go before nine, taste everything and buy the cheese the grandmothers buy.",
+      "The back stalls of the Futog market (Futoška pijaca), where farmers from Srem sell kajmak, paprika and homemade sausages. Come in the morning, when the market is at its busiest, taste everything and buy the cheese the grandmothers buy.",
       "Real sarma and fresh kajmak, a glass of rakija somebody's uncle made, and the feeling that you ate with a friend's family instead of from a tourist menu.",
     ],
     photos: hostPhotos("mila-kovacevic"),
@@ -122,7 +130,9 @@ export const HOSTS: HostContent[] = [
         meetingPoint: "Futog Market, main entrance",
         views: 87,
         stops: [PLACES.futogMarket, PLACES.synagogue, PLACES.zmajJovina, PLACES.dunavska],
-        time: "18:00",
+        time: "08:30",
+        /** Earlier seeds started the walk at 18:00; those slots are moved or removed on re-run. */
+        formerTimes: ["18:00"],
         days: [2, 4, 7, 10, 13],
       },
       {
@@ -161,7 +171,7 @@ export const HOSTS: HostContent[] = [
     isFounder: false,
     licensedGuide: false,
     subscription: "active",
-    locations: [{ slug: "fruska-gora-villages" }],
+    locations: [{ slug: "fruska-gora-villages", verifiedSince: 1986, verifiedDocType: "UTILITY_BILL" }],
     programs: [
       {
         title: "Karlovci wine cellars and bermet",
@@ -249,7 +259,7 @@ export const HOSTS: HostContent[] = [
     answers: [
       "The Danube quay. You can run from the Liberty Bridge past Štrand and Sunčani kej for kilometres without crossing a road, and before eight in the morning the city is still quiet.",
       "The Chinese Quarter (Kineska četvrt), an old factory yard that artists and musicians took over. The walls change every few months, so even I find a new mural each time I go.",
-      "A run along the river, coffee on the quay, a walk through the street art and a home-cooked lunch at my place: beans, fresh bread and whatever the market had that morning.",
+      "A run along the river, coffee on the quay, a walk through the street art and a home-cooked lunch at my place: paprikash and strudel made with whatever the market had that morning.",
     ],
     photos: hostPhotos("ana-lukic"),
     plan: "PRO",
@@ -260,7 +270,7 @@ export const HOSTS: HostContent[] = [
     programs: [
       {
         title: "Morning run on the Danube quay",
-        description: "An easy 7 km along the river and over the Liberty Bridge, then coffee. All paces welcome.",
+        description: "An easy 5 km along the river and over the Liberty Bridge, then coffee. All paces welcome.",
         locationSlug: "novi-sad",
         tags: ["sport", "nature"],
         priceEur: 8,
@@ -292,7 +302,7 @@ export const HOSTS: HostContent[] = [
       },
       {
         title: "Home-cooked Vojvodina lunch",
-        description: "We shop at the market together, then cook paprikaš and strudel at my place. For one group only.",
+        description: "We shop at the market together, then cook paprikash and strudel at my place. For one group only.",
         locationSlug: "novi-sad",
         tags: ["food"],
         priceEur: 40,
@@ -356,15 +366,15 @@ export const HOSTS: HostContent[] = [
     tagline: "Nurse during the week, trail guide at weekends: Fruška Gora is my backyard.",
     answers: [
       "How fast you leave the city behind. Twenty minutes from Novi Sad you are in beech and oak forest on marked trails, with views over the Danube, and on a weekday you hardly meet anyone.",
-      "The forest above Stražilovo, past Branko Radičević's grave. The path up to Brankov čardak is steep and quiet, and in spring the ground is covered in wild garlic.",
-      "The view from the ridge after a proper climb, the smell of the forest after rain and a cold drink at the Stražilovo lodge at the end. I plan every route for your pace, by bike or on foot.",
+      "The forest above Stražilovo. The path up from Brankov čardak to Branko Radičević's grave is steep and quiet, and in spring the ground is covered in wild garlic.",
+      "The view from the ridge after a proper climb, the smell of the forest after rain and a cold drink back down at Brankov čardak at the end. I plan every route for your pace, by bike or on foot.",
     ],
     photos: hostPhotos("ivana-saric"),
     plan: "STANDARD",
     isFounder: true,
     licensedGuide: false,
     subscription: "active",
-    locations: [{ slug: "fruska-gora-villages" }],
+    locations: [{ slug: "fruska-gora-villages", pendingVerification: true }],
     programs: [
       {
         title: "Stražilovo forest hike",
@@ -402,7 +412,7 @@ export const HOSTS: HostContent[] = [
     isFounder: false,
     licensedGuide: false,
     subscription: "active",
-    locations: [{ slug: "novi-sad", verifiedSince: 2021, verifiedDocType: "STUDENT_CERTIFICATE" }],
+    locations: [{ slug: "novi-sad", verifiedSince: 2023, verifiedDocType: "STUDENT_CERTIFICATE" }],
     programs: [
       {
         title: "Student life and cheap eats",
@@ -443,9 +453,9 @@ export const HOSTS: HostContent[] = [
     email: "zoran.horvat@example.com",
     name: "Zoran Horvat",
     phone: "+381 60 000 0008",
-    bio: "Fisherman and cook on the Danube. Ask me about the river, the islands and the best fish soup.",
+    bio: "Fisherman and cook on the Danube. Ask me about the river, the islands and the best fish paprikash.",
     languages: "en,sr,hu",
-    tagline: "Fisherman and cook on the Danube: I'll take you to the islands and cook fish soup the way my father did.",
+    tagline: "Fisherman and cook on the Danube: I'll take you to the islands and cook fish paprikash the way my father did.",
     answers: [
       "The river. The Danube at Novi Sad is wide and slow, with willow islands, sandbanks and herons, and you can be on the water ten minutes after leaving the city centre.",
       "The side channel behind Fisherman's Island (Ribarsko ostrvo), where boats and old huts sit on the water and fishermen still mend their nets in the evening.",
@@ -459,8 +469,9 @@ export const HOSTS: HostContent[] = [
     locations: [{ slug: "novi-sad" }],
     programs: [
       {
-        title: "Fish soup evening on Fisherman's Island",
-        description: "Riblja čorba cooked in a cauldron over the fire, by the river, for one group.",
+        title: "Fish paprikash evening on Fisherman's Island",
+        formerTitles: ["Fish soup evening on Fisherman's Island"],
+        description: "Fish paprikash cooked in a kettle over the fire, by the river, for one group.",
         locationSlug: "novi-sad",
         tags: ["food"],
         priceEur: 35,
@@ -468,7 +479,7 @@ export const HOSTS: HostContent[] = [
         groupType: "PRIVATE",
         maxGuests: 6,
         durationMinutes: 180,
-        meetingPoint: "Fisherman's Island, end of the bus line",
+        meetingPoint: "At the entrance to Ribarsko ostrvo (Fisherman's Island); the exact spot is agreed after booking",
         views: 12,
         stops: [PLACES.fishermansIsland, PLACES.libertyBridge],
         time: "17:00",
@@ -494,7 +505,7 @@ export const HOSTS: HostContent[] = [
     isFounder: false,
     licensedGuide: false,
     subscription: "active",
-    locations: [{ slug: "fruska-gora-villages" }],
+    locations: [{ slug: "fruska-gora-villages", verifiedSince: 2004, verifiedDocType: "UTILITY_BILL" }],
     programs: [
       {
         title: "Kuglof baking in a Karlovci kitchen",
