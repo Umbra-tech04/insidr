@@ -27,8 +27,6 @@ export type PendingVerificationView = {
   fileName: string | null;
 };
 
-class VerificationCleanupError extends Error {}
-
 function uploadRoot(): string {
   return path.resolve(process.env.UPLOAD_DIR || UPLOAD_DIR);
 }
@@ -36,6 +34,13 @@ function uploadRoot(): string {
 function isWithin(root: string, candidate: string): boolean {
   const relative = path.relative(root, candidate);
   return relative !== ".." && !relative.startsWith(".." + path.sep) && !path.isAbsolute(relative);
+}
+
+function resolveUploadKey(root: string, key: string): string | null {
+  // Reject rooted paths, including Windows drive-relative paths.
+  if (path.win32.parse(key).root) return null;
+  const candidate = path.resolve(root, key);
+  return candidate !== root && isWithin(root, candidate) ? candidate : null;
 }
 
 function detectType(bytes: Buffer) {
@@ -59,9 +64,9 @@ export function shouldAutoApprove(
     && result.confidence >= AI_MIN_CONFIDENCE;
 }
 
-async function removeStoredFile(filePath: string, root: string): Promise<void> {
-  const candidate = path.resolve(filePath);
-  if (candidate === root || !isWithin(root, candidate)) return;
+async function removeStoredFile(fileKey: string, root: string): Promise<void> {
+  const candidate = resolveUploadKey(root, fileKey);
+  if (!candidate) return;
 
   try {
     const canonicalRoot = await realpath(root);
@@ -80,7 +85,8 @@ export async function submitVerification(
   now: Date = new Date(),
 ): Promise<{ id: string; status: "PENDING" | "APPROVED" }> {
   if (file.size > MAX_UPLOAD_BYTES) {
-    throw new BookingError("INVALID_INPUT", "File is too large (max 5 MB)");
+    const maxMegabytes = MAX_UPLOAD_BYTES / (1024 * 1024);
+    throw new BookingError("INVALID_INPUT", "File is too large (max " + maxMegabytes + " MB)");
   }
   if (file.size === 0) {
     throw new BookingError("INVALID_INPUT", "File is empty");
@@ -90,7 +96,8 @@ export async function submitVerification(
   if (!type) throw new BookingError("INVALID_INPUT", "Only JPG, PNG or PDF files are accepted");
 
   const root = uploadRoot();
-  const filePath = path.join(root, randomUUID() + type.extension);
+  const fileKey = randomUUID() + type.extension;
+  const filePath = path.join(root, fileKey);
   await mkdir(root, { recursive: true, mode: 0o700 });
   const fileHandle = await open(filePath, "wx", 0o600);
   let submission;
@@ -109,12 +116,12 @@ export async function submitVerification(
       if (!membership) throw new BookingError("FORBIDDEN", "Host does not have this location");
 
       return tx.verification.create({
-        data: { hostId, locationId, filePath, status: "PENDING", createdAt: now },
+        data: { hostId, locationId, filePath: fileKey, status: "PENDING", createdAt: now },
         select: { id: true, location: { select: { name: true } } },
       });
     }, TX_OPTIONS);
   } catch (error) {
-    await removeStoredFile(filePath, root).catch(() => {
+    await removeStoredFile(fileKey, root).catch(() => {
       // Preserve the original submission error if removing the upload also fails.
     });
     throw error;
@@ -138,11 +145,7 @@ export async function submitVerification(
       ...(result.docType === null ? {} : { docType: result.docType }),
     }, "AI");
     return { id, status: "APPROVED" };
-  } catch (error) {
-    if (error instanceof VerificationCleanupError) {
-      console.error("Could not delete the file after automatic approval", { verificationId: id });
-      return { id, status: "APPROVED" };
-    }
+  } catch {
     // The submission is already saved. A concurrent decision may have resolved it.
     return { id, status: "PENDING" };
   }
@@ -189,7 +192,7 @@ export async function decideVerification(
   try {
     await removeStoredFile(filePath, uploadRoot());
   } catch (error) {
-    throw new VerificationCleanupError("Verification was decided but the file could not be deleted", { cause: error });
+    console.error("Could not delete the verification file after the decision", { verificationId: id, filePath, error });
   }
 }
 
@@ -222,8 +225,8 @@ export async function readVerificationFile(id: string): Promise<{ bytes: Buffer;
   if (!record?.filePath) return null;
 
   const root = uploadRoot();
-  const candidate = path.resolve(record.filePath);
-  if (!isWithin(root, candidate)) return null;
+  const candidate = resolveUploadKey(root, record.filePath);
+  if (!candidate) return null;
 
   try {
     const canonicalRoot = await realpath(root);

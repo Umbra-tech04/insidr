@@ -6,6 +6,7 @@ import { prisma } from "@/lib/db";
 import { at, createHost, NOW } from "@/test/fixtures";
 import { BookingError } from "./bookingCore";
 import {
+  MAX_UPLOAD_BYTES,
   decideVerification,
   listPendingVerifications,
   readVerificationFile,
@@ -65,13 +66,35 @@ async function expectBookingError(promise: Promise<unknown>, code: BookingError[
 }
 
 const verification = (id: string) => prisma.verification.findUniqueOrThrow({ where: { id } });
+const uploadPath = (key: string) => path.resolve(uploadDir, key);
 
 describe("submitVerification", () => {
+  it("rejects a 6 MB PNG because it exceeds the upload limit", async () => {
+    const { host, location } = await setup();
+    const file = new File([PNG, new Uint8Array(6 * 1024 * 1024 - PNG.byteLength)], "large.png");
+
+    await expect(submitVerification(host.id, location.id, file, NOW)).rejects.toMatchObject({
+      code: "INVALID_INPUT",
+      message: "File is too large (max " + MAX_UPLOAD_BYTES / (1024 * 1024) + " MB)",
+    });
+    expect(await prisma.verification.count()).toBe(0);
+  });
+
+  it("accepts a PNG at exactly the upload limit", async () => {
+    const { host, location } = await setup();
+    const file = new File([PNG, new Uint8Array(MAX_UPLOAD_BYTES - PNG.byteLength)], "max.png");
+
+    const { id, status } = await submitVerification(host.id, location.id, file, NOW);
+
+    expect(status).toBe("PENDING");
+    expect((await readVerificationFile(id))?.bytes.length).toBe(MAX_UPLOAD_BYTES);
+  });
+
   it.each([
-    ["a 6 MB file", () => new File([new Uint8Array(6 * 1024 * 1024)], "large.png")],
     ["an empty file", () => new File([], "empty.png")],
     ["an executable", () => new File([EXECUTABLE], "program.exe")],
     ["an executable renamed to PNG", () => new File([EXECUTABLE], "program.png", { type: "image/png" })],
+    ["a truncated JPEG signature", () => new File([JPEG.subarray(0, 2)], "truncated.jpg", { type: "image/jpeg" })],
   ])("rejects %s", async (_name, file) => {
     const { host, location } = await setup();
     await expectBookingError(submitVerification(host.id, location.id, file(), NOW), "INVALID_INPUT");
@@ -90,10 +113,10 @@ describe("submitVerification", () => {
 
     const row = await verification(id);
     expect(row).toMatchObject({ hostId: host.id, locationId: location.id, status: "PENDING" });
-    const storedPath = path.resolve(row.filePath!);
-    expect(path.dirname(storedPath)).toBe(uploadDir);
-    expect(path.basename(storedPath, ext)).toMatch(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
-    expect(await readFile(storedPath)).toEqual(Buffer.from(bytes));
+    expect(row.filePath).toBe(path.basename(row.filePath!));
+    expect(row.filePath!.endsWith(ext)).toBe(true);
+    expect(path.basename(row.filePath!, ext)).toMatch(/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+    expect(await readFile(uploadPath(row.filePath!))).toEqual(Buffer.from(bytes));
     expect(await readVerificationFile(id)).toEqual({ bytes: Buffer.from(bytes), contentType });
   });
 
@@ -120,7 +143,7 @@ describe("decideVerification", () => {
     expect(await prisma.hostLocation.findUniqueOrThrow({ where: hostLocationKey })).toMatchObject({
       verifiedSince: 2021, verifiedDocType: "lease",
     });
-    await expect(readFile(filePath!)).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(readFile(uploadPath(filePath!))).rejects.toMatchObject({ code: "ENOENT" });
   });
 
   it("uses the stored document type and year when approving", async () => {
@@ -148,7 +171,7 @@ describe("decideVerification", () => {
     expect(await prisma.hostLocation.findUniqueOrThrow({ where: hostLocationKey })).toMatchObject({
       verifiedSince: null, verifiedDocType: null,
     });
-    expect(await readFile(submitted.filePath!)).toEqual(Buffer.from(PNG));
+    expect(await readFile(uploadPath(submitted.filePath!))).toEqual(Buffer.from(PNG));
   });
 
   it("rejects a verification, deletes its file, and refuses a second decision", async () => {
@@ -164,7 +187,7 @@ describe("decideVerification", () => {
     expect(await prisma.hostLocation.findUniqueOrThrow({ where: hostLocationKey })).toMatchObject({
       verifiedSince: null, verifiedDocType: null,
     });
-    await expect(readFile(filePath!)).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(readFile(uploadPath(filePath!))).rejects.toMatchObject({ code: "ENOENT" });
     await expectBookingError(decideVerification(id, { approve: true, sinceYear: 2021 }, "ADMIN"), "BAD_STATE");
   });
 
@@ -181,18 +204,38 @@ describe("decideVerification", () => {
     await expect(decideVerification(id, { approve: true, sinceYear: 2021 }, "ADMIN")).rejects.toThrow();
 
     expect(await verification(id)).toEqual(submitted);
-    expect(await readFile(submitted.filePath!)).toEqual(Buffer.from(PNG));
+    expect(await readFile(uploadPath(submitted.filePath!))).toEqual(Buffer.from(PNG));
   });
 
   it("can decide a verification whose file is already missing", async () => {
     const { host, location } = await setup();
     const { id } = await submitVerification(host.id, location.id, image(), NOW);
     const { filePath } = await verification(id);
-    await unlink(filePath!);
+    await unlink(uploadPath(filePath!));
 
     await decideVerification(id, { approve: false }, "ADMIN");
 
     expect(await verification(id)).toMatchObject({ status: "REJECTED", filePath: null });
+  });
+
+  it("returns normally and logs the cleanup reference when unlink fails after an admin decision", async () => {
+    const { host, location } = await setup();
+    const { id } = await submitVerification(host.id, location.id, image(), NOW);
+    const { filePath } = await verification(id);
+    const storedPath = uploadPath(filePath!);
+    await unlink(storedPath);
+    await mkdir(storedPath);
+
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(decideVerification(id, { approve: false }, "ADMIN")).resolves.toBeUndefined();
+      expect(await verification(id)).toMatchObject({ status: "REJECTED", decidedBy: "ADMIN", filePath: null });
+      expect(log).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.objectContaining({
+        verificationId: id, filePath,
+      }));
+    } finally {
+      log.mockRestore();
+    }
   });
 });
 
@@ -214,7 +257,7 @@ describe("listPendingVerifications", () => {
     expect(await listPendingVerifications()).toEqual([
       {
         id: oldest.id, ...shared, ...metadata, createdAt: first.toISOString(),
-        filePath: oldest.filePath, fileName: path.basename(oldest.filePath!),
+        filePath: oldest.filePath, fileName: oldest.filePath,
       },
       {
         id: latest.id, ...shared, docType: null, sinceYear: null, aiConfidence: null,
@@ -229,7 +272,7 @@ describe("readVerificationFile", () => {
     const { host, location } = await setup();
     const { id } = await submitVerification(host.id, location.id, image(), NOW);
     const { filePath } = await verification(id);
-    await unlink(filePath!);
+    await unlink(uploadPath(filePath!));
 
     expect(await readVerificationFile("unknown")).toBeNull();
     expect(await readVerificationFile(id)).toBeNull();
@@ -237,7 +280,21 @@ describe("readVerificationFile", () => {
     expect(await readVerificationFile(id)).toBeNull();
   });
 
-  it.each(["outside", "linked"])("refuses to preview or delete an %s path escaping the upload root", async (kind) => {
+  it("refuses to preview or delete an absolute path even inside the upload root", async () => {
+    const { host, location } = await setup();
+    const { id } = await submitVerification(host.id, location.id, image(), NOW);
+    const { filePath } = await verification(id);
+    const absolutePath = uploadPath(filePath!);
+    await prisma.$transaction((tx) => tx.verification.update({
+      where: { id }, data: { filePath: absolutePath },
+    }));
+
+    expect(await readVerificationFile(id)).toBeNull();
+    await decideVerification(id, { approve: false }, "ADMIN");
+    expect(await readFile(absolutePath)).toEqual(Buffer.from(PNG));
+  });
+
+  it.each(["traversal", "symlink"])("refuses to preview or delete a relative key escaping via %s", async (kind) => {
     const { host, location } = await setup();
     const outsideDir = path.join(tempDir, "outside");
     await mkdir(outsideDir);
@@ -246,8 +303,8 @@ describe("readVerificationFile", () => {
     await writeFile(outsidePath, PNG);
     await mkdir(uploadDir);
     const link = path.join(uploadDir, "linked");
-    if (kind === "linked") await symlink(outsideDir, link, "junction");
-    const filePath = kind === "linked" ? path.join(link, name) : path.join(uploadDir, "..", "outside", name);
+    if (kind === "symlink") await symlink(outsideDir, link, "junction");
+    const filePath = kind === "symlink" ? path.join("linked", name) : path.join("..", "outside", name);
     const { id } = await prisma.$transaction((tx) => tx.verification.create({
       data: { hostId: host.id, locationId: location.id, filePath },
     }));
@@ -339,7 +396,7 @@ describe("Gemini screening on submission", () => {
       status: "PENDING", decidedBy: null,
       docType: result.docType, sinceYear: result.sinceYear, aiConfidence: result.confidence,
     });
-    expect(await readFile(row.filePath!)).toEqual(Buffer.from(PNG));
+    expect(await readFile(uploadPath(row.filePath!))).toEqual(Buffer.from(PNG));
     expect(await prisma.hostLocation.findUniqueOrThrow({ where: hostLocationKey })).toMatchObject({
       verifiedSince: null, verifiedDocType: null,
     });
@@ -380,8 +437,9 @@ describe("Gemini screening on submission", () => {
     const { host, location } = await setup();
     generateContent.mockImplementationOnce(async () => {
       const { filePath } = await prisma.verification.findFirstOrThrow({ where: { hostId: host.id } });
-      await unlink(filePath!);
-      await mkdir(filePath!);
+      const storedPath = uploadPath(filePath!);
+      await unlink(storedPath);
+      await mkdir(storedPath);
       return { text: JSON.stringify(qualifyingResult) };
     });
     const log = vi.spyOn(console, "error").mockImplementation(() => {});

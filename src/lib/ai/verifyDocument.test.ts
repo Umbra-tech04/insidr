@@ -77,6 +77,7 @@ describe("verifyDocument", () => {
         ],
       }],
       config: {
+        httpOptions: { timeout: 20_000 },
         responseMimeType: "application/json",
         responseSchema: {
           type: Type.OBJECT,
@@ -90,6 +91,18 @@ describe("verifyDocument", () => {
         },
       },
     });
+  });
+
+  it.each([
+    { configured: " \t ", expected: DEFAULT_GEMINI_MODEL },
+    { configured: " configured-model ", expected: "configured-model" },
+  ])("uses $expected when GEMINI_MODEL is set to '$configured'", async ({ configured, expected }) => {
+    vi.stubEnv("GEMINI_MODEL", configured);
+    generateContent.mockResolvedValueOnce({ text: JSON.stringify(extracted) });
+    const filePath = await writeDocument();
+
+    await expect(verifyDocument(filePath, "Novi Sad")).resolves.toEqual(extracted);
+    expect(generateContent).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ model: expected }));
   });
 
   it.each([{ confidence: 1.5, clamped: 1 }, { confidence: -0.2, clamped: 0 }])(

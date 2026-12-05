@@ -10,6 +10,7 @@ import {
 } from "@google/genai";
 
 export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash-lite";
+export const GEMINI_TIMEOUT_MS = 20_000;
 export const DOCUMENT_VERIFICATION_PROMPT = [
   "Extract the document type, the city, and the year the document establishes residence.",
   "Use the expected city as context and report the city shown in the document even if it differs.",
@@ -71,9 +72,13 @@ export async function verifyDocument(
       { text: DOCUMENT_VERIFICATION_PROMPT + "\nExpected city: " + JSON.stringify(expectedCity) },
       { inlineData: { data: bytes.toString("base64"), mimeType } },
     ];
-    const config: GenerateContentConfig = { responseMimeType: "application/json", responseSchema };
+    const config: GenerateContentConfig = {
+      httpOptions: { timeout: GEMINI_TIMEOUT_MS },
+      responseMimeType: "application/json",
+      responseSchema,
+    };
     const request: GenerateContentParameters = {
-      model: process.env.GEMINI_MODEL ?? DEFAULT_GEMINI_MODEL,
+      model: process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL,
       contents: [{ role: "user", parts }],
       config,
     };
