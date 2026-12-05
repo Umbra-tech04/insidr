@@ -139,7 +139,7 @@ function State({ b, host, token, fullClosed }: { b: BookingView; host: string; t
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="panel grid gap-1 border-amber p-4">
               <span className="label">New offer</span>
-              <strong>{offer?.slot ? when(offer.slot) : when(b.slot)}</strong>
+              <strong>{offer?.slot ? when(offer.slot) : `${when(b.slot)} (same time)`}</strong>
               <span>
                 €{offer?.priceEur ?? totalPrice(b.program.priceEur, b.program.priceMode, b.guests)} in total, {people(b.guests)}
               </span>
@@ -202,7 +202,7 @@ function State({ b, host, token, fullClosed }: { b: BookingView; host: string; t
                 <div className="flex gap-1">
                   {[1, 2, 3, 4, 5].map((n) => (
                     // A star is lit when it or a later star is checked.
-                    <label key={n} className="cursor-pointer text-mute has-[:checked]:text-acc [&:has(~label_:checked)]:text-acc">
+                    <label key={n} className="cursor-pointer text-mute opacity-45 has-[:checked]:text-acc has-[:checked]:opacity-100 [&:has(~label_:checked)]:text-acc [&:has(~label_:checked)]:opacity-100">
                       <input type="radio" name="rating" value={n} required className="peer sr-only" />
                       <span className="text-3xl peer-focus-visible:outline-2 peer-focus-visible:outline-amber">
                         ★<span className="sr-only">{n} of 5 stars</span>
