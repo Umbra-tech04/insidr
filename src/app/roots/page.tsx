@@ -76,7 +76,7 @@ async function Roots({ searchParams }: { searchParams: PageProps<"/roots">["sear
 function RootsForm({ q, today }: { q: Query; today: string }) {
   const cap = "label";
   return (
-    <Form action="/roots" className={`${pad} grid max-w-[760px] gap-5 pb-10`}>
+    <Form action="/roots" className={`${pad} grid max-w-[760px] gap-5 pt-6 pb-10`}>
       <h2 className="display text-[clamp(22px,2.4vw,32px)]">Tell us what you know</h2>
       <div>
         <label className={cap} htmlFor="roots-place">

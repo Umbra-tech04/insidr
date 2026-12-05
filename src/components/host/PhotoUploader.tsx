@@ -44,7 +44,7 @@ export function PhotoUploader({ initial, max }: { initial: string[]; max: number
                 <img src={src} alt={`Your photo ${i + 1} of ${photos.length}`} className="size-full object-cover" />
                 {i === 0 && <span className="tag absolute top-2 left-2 border-transparent bg-amber text-onamber">Main photo</span>}
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap items-start gap-2">
                 <button
                   type="button"
                   className="btn-line px-3 py-1.5 text-sm"
