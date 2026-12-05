@@ -1,6 +1,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { effectiveStatus, type BookingStatus } from "@/lib/domain/bookingStatus";
+import { canConfirm, type GroupType } from "@/lib/domain/capacity";
 import { PLAN_LIMITS, type Plan } from "@/lib/domain/plans";
 import { isActive, monthlyPrice, type Period } from "@/lib/domain/pricing";
 import { rankPrograms } from "@/lib/domain/ranking";
@@ -48,9 +49,13 @@ function subscriptionPeriods(rows: (Omit<Period, "plan"> & { plan: string })[]):
   return rows.map((row) => ({ ...row, plan: row.plan as Plan }));
 }
 
+/** Largest party the shared capacity rule (canConfirm) would still accept on the slot. */
 function spotsLeft(program: { groupType: string; maxGuests: number }, confirmed: { guests: number }[]): number {
-  if (program.groupType === "PRIVATE") return confirmed.length > 0 ? 0 : program.maxGuests;
-  return Math.max(0, program.maxGuests - confirmed.reduce((guests, booking) => guests + booking.guests, 0));
+  const p = { groupType: program.groupType as GroupType, maxGuests: program.maxGuests };
+  const confirmedGuests = confirmed.reduce((guests, booking) => guests + booking.guests, 0);
+  let spots = program.maxGuests;
+  while (spots > 0 && !canConfirm(p, confirmedGuests, confirmed.length, spots)) spots--;
+  return spots;
 }
 
 function bookingSlotView(slot: Interval & { id: string }): BookingSlot {

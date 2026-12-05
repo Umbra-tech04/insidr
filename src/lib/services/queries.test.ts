@@ -64,22 +64,23 @@ describe("public program queries", () => {
     const standard = await createHost();
     const rated = await createProgram(pro.id);
     const verified = await createProgram(pro.id);
-    const unrated = await createProgram(pro.id);
+    const lowRated = await createProgram(pro.id);
     const standardProgram = await createProgram(standard.id);
     const old = await createSlot(rated.id, at("06:00"), at("07:00"));
-    const unratedOld = await createSlot(unrated.id, at("06:00"), at("07:00"));
+    const lowRatedOld = await createSlot(lowRated.id, at("06:00"), at("07:00"));
     const booking = await createBooking(old.id, { status: "COMPLETED" });
-    const hostOnlyBooking = await createBooking(unratedOld.id, { status: "COMPLETED" });
+    const hostOnlyBooking = await createBooking(lowRatedOld.id, { status: "COMPLETED" });
 
     await prisma.$transaction(async (tx) => {
       await tx.host.update({ where: { id: pro.id }, data: { plan: "PRO" } });
       await tx.hostLocation.create({ data: { hostId: pro.id, locationId: verified.locationId, verifiedSince: 2012 } });
       await tx.hostLocation.create({
-        data: { hostId: standard.id, locationId: unrated.locationId, verifiedSince: 2001 },
+        data: { hostId: standard.id, locationId: lowRated.locationId, verifiedSince: 2001 },
       });
       await tx.review.createMany({ data: [
         { bookingId: booking.id, author: "TOURIST", rating: 4 },
         { bookingId: hostOnlyBooking.id, author: "HOST", rating: 5 },
+        { bookingId: hostOnlyBooking.id, author: "TOURIST", rating: 1 },
       ] });
     });
 
@@ -87,7 +88,8 @@ describe("public program queries", () => {
     expect(results.featured.map(({ id, badges }) => [id, badges.featured])).toEqual([
       [rated.id, true], [verified.id, true],
     ]);
-    expect(results.organic.map(({ id }) => id)).toEqual([unrated.id, standardProgram.id].sort());
+    // Verified (score 2) must outrank lowRated (score 1); without the verification bonus it would not be featured.
+    expect(results.organic.map(({ id }) => id)).toEqual([lowRated.id, standardProgram.id]);
     expect(results.organic.map(({ badges }) => badges)).toEqual([
       { verifiedSince: null, licensedGuide: false, featured: false },
       { verifiedSince: null, licensedGuide: false, featured: false },
