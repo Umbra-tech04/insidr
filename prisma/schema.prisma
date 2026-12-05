@@ -1,7 +1,5 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
+// Insidr data model (plan B1). Status-like fields are plain Strings: SQLite has no
+// native enums, so the allowed values live in TypeScript union types (src/lib/domain).
 
 generator client {
   provider = "prisma-client"
@@ -10,4 +8,184 @@ generator client {
 
 datasource db {
   provider = "sqlite"
+}
+
+model Location {
+  id            String         @id @default(cuid())
+  slug          String         @unique
+  name          String
+  kind          String // "CITY" | "REGION"
+  hosts         HostLocation[]
+  programs      Program[]
+  verifications Verification[]
+}
+
+model Host {
+  id            String               @id @default(cuid())
+  email         String               @unique
+  passwordHash  String
+  name          String
+  phone         String?
+  bio           String               @default("")
+  languages     String               @default("") // comma-separated, e.g. "en,sr,hu"
+  photoUrl      String?
+  bufferMinutes Int                  @default(30)
+  isFounder     Boolean              @default(false)
+  plan          String               @default("STANDARD") // "STANDARD" | "PRO"
+  licensedGuide Boolean              @default(false)
+  createdAt     DateTime             @default(now())
+  locations     HostLocation[]
+  subscriptions SubscriptionPeriod[]
+  programs      Program[]
+  verifications Verification[]
+  sessions      Session[]
+}
+
+model HostLocation {
+  id              String   @id @default(cuid())
+  hostId          String
+  locationId      String
+  verifiedSince   Int? // year the host has been a verified local since
+  verifiedDocType String?
+  host            Host     @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  location        Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@unique([hostId, locationId])
+  @@index([locationId])
+}
+
+model SubscriptionPeriod {
+  id        String   @id @default(cuid())
+  hostId    String
+  plan      String // "STANDARD" | "PRO"
+  startsAt  DateTime
+  endsAt    DateTime
+  pricePaid Float
+  isFounder Boolean  @default(false)
+  host      Host     @relation(fields: [hostId], references: [id], onDelete: Cascade)
+
+  @@index([hostId])
+}
+
+model Program {
+  id              String   @id @default(cuid())
+  hostId          String
+  locationId      String
+  title           String
+  description     String
+  tags            String   @default("") // comma-separated Tag values
+  priceEur        Float
+  priceMode       String // "PER_PERSON" | "PER_GROUP"
+  groupType       String // "PRIVATE" | "OPEN"
+  maxGuests       Int
+  durationMinutes Int
+  meetingPoint    String
+  views           Int      @default(0)
+  host            Host     @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  location        Location @relation(fields: [locationId], references: [id])
+  stops           Stop[]
+  slots           Slot[]
+
+  @@index([hostId])
+  @@index([locationId])
+}
+
+model Stop {
+  id        String  @id @default(cuid())
+  programId String
+  order     Int
+  name      String
+  lat       Float
+  lng       Float
+  note      String  @default("")
+  program   Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@index([programId])
+}
+
+model Slot {
+  id              String    @id @default(cuid())
+  programId       String
+  startsAt        DateTime
+  endsAt          DateTime
+  program         Program   @relation(fields: [programId], references: [id], onDelete: Cascade)
+  bookings        Booking[] @relation("BookingSlot")
+  counterBookings Booking[] @relation("BookingCounterSlot")
+
+  @@index([programId, startsAt])
+}
+
+model Booking {
+  id              String   @id @default(cuid())
+  token           String   @unique
+  slotId          String
+  touristName     String
+  touristEmail    String
+  touristPhone    String?
+  guests          Int
+  message         String   @default("")
+  // "EMAIL_PENDING" | "REQUESTED" | "COUNTER_OFFERED" | "CONFIRMED" | "COMPLETED" | "DECLINED" | "CANCELLED" | "EXPIRED"
+  status          String   @default("EMAIL_PENDING")
+  emailVerified   Boolean  @default(false)
+  counterSlotId   String?
+  counterPriceEur Float?
+  finalPriceEur   Float? // total price for the whole booking (per-person price x guests)
+  hostReply       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  slot            Slot     @relation("BookingSlot", fields: [slotId], references: [id], onDelete: Cascade)
+  counterSlot     Slot?    @relation("BookingCounterSlot", fields: [counterSlotId], references: [id], onDelete: SetNull)
+  reviews         Review[]
+
+  @@index([slotId, status])
+  @@index([counterSlotId])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  bookingId String
+  author    String // "TOURIST" | "HOST"
+  rating    Int // 1-5
+  text      String   @default("")
+  createdAt DateTime @default(now())
+  booking   Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([bookingId, author])
+}
+
+model Verification {
+  id           String   @id @default(cuid())
+  hostId       String
+  locationId   String
+  filePath     String?
+  docType      String?
+  sinceYear    Int?
+  aiConfidence Float?
+  status       String   @default("PENDING") // "PENDING" | "APPROVED" | "REJECTED"
+  decidedBy    String? // "AI" | "ADMIN"
+  createdAt    DateTime @default(now())
+  host         Host     @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  location     Location @relation(fields: [locationId], references: [id], onDelete: Cascade)
+
+  @@index([hostId])
+  @@index([status])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  hostId    String
+  expiresAt DateTime
+  host      Host     @relation(fields: [hostId], references: [id], onDelete: Cascade)
+
+  @@index([hostId])
+}
+
+model DevMail {
+  id        String   @id @default(cuid())
+  to        String
+  subject   String
+  body      String
+  link      String?
+  createdAt DateTime @default(now())
 }
