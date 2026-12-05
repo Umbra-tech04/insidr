@@ -13,7 +13,8 @@ export const metadata: Metadata = {
 };
 
 // Runs before the first paint, so a saved light theme never flashes dark.
-const THEME_SCRIPT = `try{if(localStorage.getItem("insidrs-theme")==="light")document.documentElement.classList.add("light")}catch(e){}`;
+// ?theme=light|dark in the URL sets the saved theme (handy for demos and review screenshots).
+const THEME_SCRIPT = `try{var t=new URLSearchParams(location.search).get("theme");if(t==="light"||t==="dark")localStorage.setItem("insidrs-theme",t);if(localStorage.getItem("insidrs-theme")==="light")document.documentElement.classList.add("light")}catch(e){}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

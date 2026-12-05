@@ -1,17 +1,23 @@
 import { TAGS, isTag } from "@/lib/domain/tags";
-import { getProgram, searchPrograms } from "@/lib/services/queries";
+import { cache } from "react";
+import { getProgram as loadProgram, searchPrograms } from "@/lib/services/queries";
 import type {
   BadgesView,
   HostSummaryView,
   LocationView,
   PriceMode,
   ProgramCardView,
+  ProgramDetailView,
+  ReviewView,
   SlotView,
   Tag,
 } from "@/lib/views";
 import { dayKey } from "./format";
 
 // The backend returns one card per tour; the visitor side shows one card per host.
+
+/** One lookup per tour per request (page + metadata share it), so a visit is counted once. */
+export const getProgram = cache((id: string) => loadProgram(id));
 
 export type GuideCard = {
   host: HostSummaryView;
@@ -136,5 +142,37 @@ export async function searchGuides(input: SearchInput): Promise<SearchResult> {
       TAGS.map((t) => [t, distinctHosts(freeAll.filter((c) => inWhere(c) && c.tags.includes(t)))]),
     ) as Record<Tag, number>,
     where,
+  };
+}
+
+/** What a visitor may see of a tour: no route, no meeting point. */
+export type PublicProgram = Omit<ProgramDetailView, "stops" | "meetingPoint">;
+export function toPublicProgram(p: ProgramDetailView): PublicProgram {
+  const { stops, meetingPoint, ...rest } = p; // eslint-disable-line @typescript-eslint/no-unused-vars -- dropped on purpose
+  return rest;
+}
+
+export type GuidePage = {
+  program: PublicProgram;
+  otherTours: ProgramCardView[];
+  /** Tourist reviews of all the host's tours. */
+  reviews: ReviewView[];
+  avgRating: number | null;
+};
+
+/** The host page around one tour. null when the tour does not exist or cannot be shown. */
+export async function getGuidePage(programId: string): Promise<GuidePage | null> {
+  const p = await getProgram(programId);
+  if (!p) return null;
+  const otherTours = flat(await searchPrograms({ kind: "BOTH", tags: [] })).filter(
+    (c) => c.host.id === p.host.id && c.id !== p.id,
+  );
+  const others = await Promise.all(otherTours.map((c) => getProgram(c.id)));
+  const reviews = [...p.reviews, ...others.flatMap((o) => o?.reviews ?? [])];
+  return {
+    program: toPublicProgram(p),
+    otherTours,
+    reviews,
+    avgRating: reviews.length ? round1(reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) : null,
   };
 }
