@@ -12,9 +12,6 @@ export default function LoginPage() {
         <p className="text-soft">See your requests, agreed tours and times.</p>
       </div>
       <LoginForm />
-      {process.env.DEV_TOOLS === "true" && (
-        <p className="text-sm text-mute">Demo login: demo@insidr.app / demo1234</p>
-      )}
       <p>
         New here?{" "}
         <Link className="link" href="/host/start">

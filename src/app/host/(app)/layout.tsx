@@ -3,7 +3,7 @@ import Link from "next/link";
 import { HostNav } from "@/components/host/HostNav";
 import { Initial } from "@/components/host/Initial";
 import { dayLabel } from "@/lib/ui/format";
-import { getDashboard } from "@/lib/ui/hostData";
+import { getDashboard, paidUntil } from "@/lib/ui/hostData";
 import { logOut } from "./actions";
 
 export default function HostLayout({ children }: LayoutProps<"/host">) {
@@ -20,6 +20,7 @@ export default function HostLayout({ children }: LayoutProps<"/host">) {
 async function Sidebar() {
   const d = await getDashboard();
   const { host, subscription: sub } = d;
+  const until = await paidUntil(host.id);
   const times = d.programs.reduce((n, p) => n + p.upcomingSlots.length, 0);
   const firstProgram = d.programs[0];
   return (
@@ -52,7 +53,7 @@ async function Sidebar() {
               ? "Free for now as a founding host."
               : `€${sub.monthlyPrice} a month${sub.isFounder ? " as a founding host" : ""}.`
             : "Guests cannot find you."}
-          {sub.active && sub.currentPeriodEndsAt && ` Next payment ${dayLabel(sub.currentPeriodEndsAt)}.`}
+          {sub.active && until && ` Next payment ${dayLabel(until)}.`}
         </span>
       </Link>
       <div className="flex flex-wrap gap-x-5 gap-y-2">

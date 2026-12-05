@@ -8,6 +8,13 @@ import { requireHostId } from "./session";
 /** The signed-in host's dashboard, fetched once per request however many components ask. */
 export const getDashboard = cache(async () => getHostDashboard(await requireHostId()));
 
+// shortcut: read-only because currentPeriodEndsAt is the current period, not the last paid one; drop once the view has paidUntil
+/** ISO end of the last period the host has paid for (payments queue after the current one), or null. */
+export const paidUntil = cache(async (hostId: string) => {
+  const { _max } = await prisma.subscriptionPeriod.aggregate({ where: { hostId }, _max: { endsAt: true } });
+  return _max.endsAt?.toISOString() ?? null;
+});
+
 // shortcut: read-only query because no service lists places yet; switch to the backend's list once registerHost lands
 export const listLocations = () =>
   prisma.location.findMany({ orderBy: { name: "asc" }, select: { slug: true, name: true } });

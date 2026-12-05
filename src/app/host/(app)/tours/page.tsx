@@ -45,6 +45,14 @@ async function Tours() {
                   {p.location.name} · {p.views} views · {p.upcomingSlots.length} upcoming{" "}
                   {p.upcomingSlots.length === 1 ? "time" : "times"}
                 </span>
+                <span className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                  <Link className="link" href={`/programs/${p.id}`}>
+                    See it as guests do
+                  </Link>
+                  <Link className="link" href="/host/times">
+                    Add a time
+                  </Link>
+                </span>
               </div>
               <b className="display text-2xl">€{p.priceEur}</b>
             </li>

@@ -6,15 +6,15 @@ import { Suspense } from "react";
 import { dayLabel, timeLabel } from "@/lib/ui/format";
 import { listDevMail } from "@/lib/ui/devMail";
 
-export const metadata: Metadata = { title: "Demo mailbox" };
+export const metadata: Metadata = { title: "Local mailbox" };
 
 export default function DevMailPage() {
   if (process.env.DEV_TOOLS !== "true") notFound();
   return (
     <main className="plain mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-5 px-4 pb-24 pt-8">
       <div className="grid gap-2">
-        <h1 className="display text-[clamp(34px,4.4vw,58px)] tracking-tight">Demo mailbox</h1>
-        <p className="text-lg text-soft">Emails are not sent in the demo. They land here.</p>
+        <h1 className="display text-[clamp(34px,4.4vw,58px)] tracking-tight">Local mailbox</h1>
+        <p className="text-lg text-soft">Emails are not sent from this machine yet. They land here.</p>
       </div>
       <Suspense fallback={<p className="text-mute">Loading…</p>}>
         <Mails />
