@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { BookingError, cancel, hostRespond } from "@/lib/services/bookings";
+import { BookingError, cancel, hostRespond, reportNoShow } from "@/lib/services/bookings";
 import { errorText } from "@/lib/ui/format";
 import { requireHostId, signOut } from "@/lib/ui/session";
 import { hostAction } from "./respond";
@@ -39,6 +39,19 @@ export async function settle(_: FormState, form: FormData): Promise<FormState> {
   } catch (e) {
     if (!(e instanceof BookingError)) throw e;
     return { error: errorText(e.code) };
+  }
+  revalidatePath("/host", "layout");
+  return { error: null };
+}
+
+/** Report that the guest of a past agreed tour did not come. */
+export async function reportGuestNoShow(_: FormState, form: FormData): Promise<FormState> {
+  const hostId = await requireHostId();
+  try {
+    await reportNoShow({ hostId }, String(form.get("bookingId") ?? ""));
+  } catch (e) {
+    if (!(e instanceof BookingError)) throw e;
+    return { error: e.code === "BAD_STATE" ? "This tour can no longer be reported." : errorText(e.code) };
   }
   revalidatePath("/host", "layout");
   return { error: null };

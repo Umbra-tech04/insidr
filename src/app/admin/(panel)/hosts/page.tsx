@@ -27,8 +27,8 @@ async function Hosts() {
           {hosts.length} {hosts.length === 1 ? "host" : "hosts"} · {hosts.filter((h) => h.verified).length} verified
         </span>
       </PageHead>
-      <Table label="All hosts" head={["Name", "Areas", "Languages", "Verified", "Plan active until", "Joined"]}>
-        {hosts.length === 0 && <EmptyRow span={6}>No hosts yet.</EmptyRow>}
+      <Table label="All hosts" head={["Name", "Areas", "Languages", "Verified", "Plan active until", "Joined", "Missed tours"]}>
+        {hosts.length === 0 && <EmptyRow span={7}>No hosts yet.</EmptyRow>}
         {hosts.map((h) => (
           <tr key={h.id}>
             <td className="font-bold">{h.name}</td>
@@ -48,6 +48,7 @@ async function Hosts() {
               )}
             </td>
             <td className="whitespace-nowrap">{dayLabel(h.joined)}</td>
+            <td>{h.missedTours > 0 ? <Badge tone="bad">{h.missedTours}</Badge> : <span className="text-mute">0</span>}</td>
           </tr>
         ))}
       </Table>

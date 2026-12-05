@@ -37,8 +37,8 @@ async function Bookings() {
       <PageHead title="Bookings">
         <span className="text-soft">Newest tour first{rows.length === 200 && ", the latest 200"}</span>
       </PageHead>
-      <Table label="Bookings" head={["Date", "Program", "Host", "Party size", "Status"]}>
-        {rows.length === 0 && <EmptyRow span={5}>No bookings yet.</EmptyRow>}
+      <Table label="Bookings" head={["Date", "Program", "Host", "Party size", "Status", "No-show"]}>
+        {rows.length === 0 && <EmptyRow span={6}>No bookings yet.</EmptyRow>}
         {rows.map((b) => {
           const [label, tone] = STATUS[b.status];
           return (
@@ -54,10 +54,19 @@ async function Bookings() {
               <td>
                 <Badge tone={tone}>{label}</Badge>
               </td>
+              <td>
+                <NoShow guest={b.guestNoShowAt !== null} host={b.hostNoShowAt !== null} />
+              </td>
             </tr>
           );
         })}
       </Table>
     </>
   );
+}
+
+/** Who was reported as not showing up: the guest, the host, or both. */
+function NoShow({ guest, host }: { guest: boolean; host: boolean }) {
+  if (!guest && !host) return null;
+  return <Badge tone="bad">{guest && host ? "Both" : guest ? "Guest" : "Host"}</Badge>;
 }
