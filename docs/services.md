@@ -28,7 +28,7 @@ catch (e) { if (e instanceof BookingError) showError(e.code); else throw e; }
 | `createRequest(input: RequestInput)` | `{ token }` | NOT_FOUND, INVALID_INPUT, NOT_BOOKABLE, FULL | Nem kell hozzá token. A foglalás `EMAIL_PENDING` állapotba kerül, és a turista megerősítő levelet kap a `/b/{token}/confirm` linkkel. |
 | `confirmEmail(token)` | `void` | NOT_FOUND, BAD_STATE | A foglalás `EMAIL_PENDING` → `REQUESTED` lesz, és a házigazda levelet kap. Ha a foglalás már ennél előrébb jár, a hívás nem csinál semmit (dupla kattintásnál sincs hiba). |
 | `getBookingForTourist(token)` | `BookingView` | NOT_FOUND | A `/b/[token]` oldal adata. A `status` mező már az effektív állapot (lásd a docs/views.md-t). |
-| `touristAcceptCounter(token)` | `void` | NOT_FOUND, BAD_STATE, FULL | Az ellenajánlat elfogadása. FULL esetén a foglalás `DECLINED` lesz, és a turista levelet kap. |
+| `touristAcceptCounter(token)` | `void` | NOT_FOUND, BAD_STATE, FULL | Az ellenajánlat elfogadása. Privát időpontnál a többi függő kérést automatikusan elutasítja. FULL esetén a foglalás `DECLINED` lesz, és a turista levelet kap. |
 | `cancel({ token }, bookingId)` | `void` | NOT_FOUND, FORBIDDEN, BAD_STATE | `REQUESTED`, `COUNTER_OFFERED` és `CONFIRMED` állapotból mondható le, a kezdés előtt. Az ellenajánlat elutasítása is így megy. A házigazda levelet kap. |
 | `addReview({ token }, bookingId, rating, text)` | `void` | INVALID_INPUT, NOT_FOUND, FORBIDDEN, BAD_STATE | Csak `COMPLETED` foglalásra. A `rating` egész szám 1 és 5 között, a `text` lehet üres. Egy foglalásra egyszer adható, ismételt értékelésre BAD_STATE jön. Levél nem megy. |
 
@@ -49,5 +49,5 @@ A `RequestInput` mezői: `slotId`, `touristName`, `touristEmail`, `guests`, `mes
 ## Demó
 
 - **Belépések:** `demo@insidr.app` / `demo1234` (Mila Kovačević, Újvidék; nála van a függő kérés) és `host2@insidr.app` / `demo1234` (Stevan Radić, Sremski Karlovci). A többi seedelt házigazda jelszava is `demo1234`.
-- **Demó-linkek:** az `npm run setup` a végén kiírja a két demófoglalás linkjét. A „Past booking to review” egy tegnapi, lezárt foglalás, ezen mutatható meg az értékelés. A „Pending request” a demó-host függő kérése. Mindkét link `/b/<token>` alakú. A tokenek gépenként eltérnek, de újrafuttatáskor nem változnak. Ugyanezek a linkek a `/dev/mail` postafiókban is kattinthatók.
+- **Demó-linkek:** az `npm run setup` kiírja a két demófoglalás linkjét. A „Past booking to review” egy tegnapi, lezárt foglalás, ezen mutatható meg az értékelés. A „Pending request” a demó-host függő kérése. A tokenek gépenként eltérnek, de újrafuttatáskor nem változnak. Ugyanezek a linkek a `/dev/mail` postafiókban is kattinthatók.
 - **Lejárt előfizetés:** Zoran Horvat előfizetése lejárt, ezért a programja nem jelenhet meg a listában, és kérés sem küldhető rá (NOT_BOOKABLE).

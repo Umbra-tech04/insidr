@@ -15,7 +15,7 @@ export type BookingStatus =
   | "EXPIRED";
 
 /**
- * Derives the status to show on read, without any background job.
+ * Derives the status to show on read.
  * The caller passes the relevant slot: for COUNTER_OFFERED this is the slot the
  * counter offer is for, otherwise the booking's own slot.
  */

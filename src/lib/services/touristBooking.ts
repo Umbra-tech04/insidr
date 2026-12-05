@@ -12,8 +12,6 @@ import {
   TX_OPTIONS,
 } from "./bookingCore";
 
-type Review = { id: string; author: string; rating: number; text: string };
-
 export async function getBookingForTourist(token: string, now: Date = new Date()): Promise<BookingView> {
   const b = await prisma.booking.findUnique({
     where: { token },
@@ -30,7 +28,7 @@ export async function getBookingForTourist(token: string, now: Date = new Date()
     endsAt: s.endsAt.toISOString(),
   });
   const reviewView = (author: ReviewAuthor, authorName: string): ReviewView | null => {
-    const r: Review | undefined = b.reviews.find((x) => x.author === author);
+    const r = b.reviews.find((x) => x.author === author);
     return r ? { id: r.id, author, rating: r.rating, text: r.text, authorName } : null;
   };
   const cancellable = status === "REQUESTED" || status === "COUNTER_OFFERED" || status === "CONFIRMED";
@@ -82,11 +80,10 @@ export async function addReview(
     let author: "TOURIST" | "HOST";
     let booking;
     if ("token" in by) {
-      const byToken = await loadByToken(tx, by.token);
-      if (!byToken) throw new BookingError("NOT_FOUND", "Booking not found");
-      if (byToken.id !== bookingId) throw new BookingError("FORBIDDEN", "Token does not belong to this booking");
+      booking = await loadByToken(tx, by.token);
+      if (!booking) throw new BookingError("NOT_FOUND", "Booking not found");
+      if (booking.id !== bookingId) throw new BookingError("FORBIDDEN", "Token does not belong to this booking");
       author = "TOURIST";
-      booking = byToken;
     } else {
       booking = await loadById(tx, bookingId);
       if (!booking) throw new BookingError("NOT_FOUND", "Booking not found");
