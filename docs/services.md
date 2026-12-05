@@ -53,7 +53,7 @@ A `RequestInput` mezői: `slotId`, `touristName`, `touristEmail`, `guests`, `mes
 | `registerHost(input: RegisterHostInput)` | `@/lib/services/hosts` | az új `hostId` | INVALID_INPUT, NOT_FOUND | A `languages: string[]` **kötelező**, legalább egy kód kell. |
 | `updateHostProfile(hostId, input: UpdateHostProfileInput)` | `@/lib/services/profile` | `void` | NOT_FOUND, INVALID_INPUT | A `languages?: string[]` opcionális: ha kihagyod, a mentett nyelvek nem változnak. Ha megadod, legalább egy kód kell. |
 
-**Nyelvek.** Az engedett kódok a `HOST_LANGUAGES` (`@/lib/domain/profile`): `hu`, `en`, `sr`, `de`, `ru`, ugyanazok, mint a `ROOTS_LANGUAGES` kulcsai. Ismeretlen kódra INVALID_INPUT jön, a `message` megnevezi a kódot és az engedett kódokat. Az ismétlődő kódok kiesnek, a sorrend megmarad. A `Host.languages` mezőbe vesszővel elválasztva kerülnek (`"hu,en,sr"`), és a programoldal „Speaks:” sora ebből olvas.
+**Nyelvek.** Az engedett kódok a `HOST_LANGUAGES` (`@/lib/domain/profile`): a `HOST_LANGUAGE_NAMES` 24 ISO 639-1 kódja (`hu`, `en`, `sr`, `de`, `ru`, `hr`, `ja` stb.). Ugyanezt a listát kínálja a nyelvválasztó (`LANGUAGES` a `@/lib/ui/languages`-ben ebből jön), így amit a regisztráció vagy a profil fül felajánl, azt a backend el is fogadja. A „Find my family’s village” funkció saját, szűkebb listája (`ROOTS_LANGUAGES`: `hu`, `en`, `sr`, `de`, `ru`) ennek részhalmaza. Ismeretlen kódra INVALID_INPUT jön, a `message` megnevezi a kódot (például `Unknown language "xx". Pick a language from the list.`), az engedett kódokat nem sorolja fel. Az ismétlődő kódok kiesnek, a sorrend megmarad. A `Host.languages` mezőbe vesszővel elválasztva kerülnek (`"hu,en,sr"`), és a programoldal „Speaks:” sora ebből olvas.
 
 ## Demó
 

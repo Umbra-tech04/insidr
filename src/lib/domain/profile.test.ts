@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { LANGUAGES } from "@/lib/ui/languages";
 import { ROOTS_LANGUAGES } from "@/lib/ui/roots";
 import {
   buildProfile,
@@ -11,20 +12,30 @@ import {
 } from "./profile";
 
 describe("validateLanguages", () => {
-  it("allows the same codes the visitor side offers", () => {
-    expect([...HOST_LANGUAGES]).toEqual(Object.keys(ROOTS_LANGUAGES));
+  it("accepts exactly the codes the language picker offers", () => {
+    expect(HOST_LANGUAGES).toEqual(Object.keys(LANGUAGES));
+    expect(validateLanguages(Object.keys(LANGUAGES))).toEqual(HOST_LANGUAGES);
+  });
+
+  it("includes every language the family-village (roots) feature offers", () => {
+    expect(HOST_LANGUAGES).toEqual(expect.arrayContaining(Object.keys(ROOTS_LANGUAGES)));
   });
 
   it("accepts known codes and keeps their order", () => {
     expect(validateLanguages(["sr", "hu", "en"])).toEqual(["sr", "hu", "en"]);
+    expect(validateLanguages(["hu", "hr", "ja"])).toEqual(["hu", "hr", "ja"]);
   });
 
   it("drops repeated codes and keeps the first position", () => {
     expect(validateLanguages(["en", "hu", "en", "sr", "hu"])).toEqual(["en", "hu", "sr"]);
   });
 
-  it("rejects an unknown code and names it with the allowed codes", () => {
-    expect(() => validateLanguages(["hu", "xx"])).toThrow(/"xx".*hu, en, sr, de, ru/);
+  it.each(["xx", "<script>", "HU", "", "toString", "__proto__", "constructor"])("rejects the unknown code %j", (code) => {
+    expect(() => validateLanguages(["hu", code])).toThrow(`Unknown language "${code}". Pick a language from the list.`);
+  });
+
+  it("shortens a long unknown value in the error", () => {
+    expect(() => validateLanguages(["x".repeat(500)])).toThrow(`Unknown language "${"x".repeat(20)}…". Pick a language from the list.`);
   });
 
   it("rejects an empty list", () => {

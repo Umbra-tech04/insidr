@@ -90,6 +90,13 @@ describe("updateHostProfile", () => {
     expect(await readHost(id)).toMatchObject({ languages: "de,en,sr" });
   });
 
+  it("saves languages beyond the first five that the picker offers", async () => {
+    const { id } = await createHost("hu");
+    await updateHostProfile(id, { ...profile, languages: ["hu", "hr", "ja", "hu"] });
+
+    expect(await readHost(id)).toMatchObject({ languages: "hu,hr,ja" });
+  });
+
   it("keeps the saved languages when the update leaves them out", async () => {
     const { id } = await createHost("hu,en,sr");
     await updateHostProfile(id, profile);
@@ -97,14 +104,14 @@ describe("updateHostProfile", () => {
     expect(await readHost(id)).toMatchObject({ languages: "hu,en,sr", tagline: "Meet me at the market." });
   });
 
-  it("returns INVALID_INPUT for an unknown language without changing the profile", async () => {
+  it.each(["xx", "<script>"])("returns INVALID_INPUT for the unknown language %s without changing the profile", async (code) => {
     const { id } = await createHost("hu,en");
     await updateHostProfile(id, profile);
     const previous = await readHost(id);
-    const update = updateHostProfile(id, { ...profile, tagline: "A new tagline", languages: ["en", "xx"] });
+    const update = updateHostProfile(id, { ...profile, tagline: "A new tagline", languages: ["en", code] });
 
     await expect(update).rejects.toBeInstanceOf(BookingError);
-    await expect(update).rejects.toMatchObject({ code: "INVALID_INPUT", message: expect.stringMatching(/unknown language "xx"/i) });
+    await expect(update).rejects.toMatchObject({ code: "INVALID_INPUT", message: `Unknown language "${code}". Pick a language from the list.` });
     expect(await readHost(id)).toEqual(previous);
   });
 });
