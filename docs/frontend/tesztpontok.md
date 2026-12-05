@@ -94,3 +94,13 @@ Megjött és bekötés alatt van: belépés, admin, regisztráció, `createProgr
 | `HostProgramView`-ba `priceMode`, `groupType`, `maxGuests`; a kérésekhez válaszhatáridő (`expiresAt`) | a kérésnél a fizetendő összeg, a privát/nyitott jelzés és az „Answer within 5 h” | Requests |
 | lezárt foglalások a házigazda nézetében | a házigazda is értékelhesse a vendéget | Agreed tours |
 | helyszínlista-szolgáltatás | a regisztráció most közvetlenül olvassa a `Location` táblát | `src/lib/ui/hostData.ts` |
+
+### Újabb kérések a backendhez (15:10, az FR1-5 és FR2-6 végigjárásából)
+
+| Kell | Miért | Hol látszik |
+|---|---|---|
+| **`endSlotNow` ne a közös időpontot tegye a múltba** (`src/lib/services/touristBooking.ts`) | most az egész slot múltbeli lesz, ezért az ugyanarra az időpontra szóló többi nyitott kérés `EXPIRED` lesz – a demón a seedelt függő kérés (Lukas Becker, hétfő 18:00) így eltűnik, ha valaki ugyanazon az időponton lezár egy túrát | Requests, a turista foglalási oldala |
+| `paidUntil` a `subscription`-ben | a `currentPeriodEndsAt` a futó időszak vége; fizetés után az „Active until” nem mozdul | Plan |
+| a `monthlyPrice` jelentése próbaidő alatt | új alapítónál a próbaidő utáni ár jön, a seedelt alapítónál 0 | Plan |
+| `verification.ts`: dinamikus fájlrendszer-elérés | a build 8× figyelmeztet („Dynamic filesystem access causes tracing of the whole project”) | `npm run build` |
+| a „Find my family's village” bemutatóhoz (nem kötelező): egy seedelt családi kérés Evánál, Eva ellenajánlatával | a demón kattintás nélkül is látszik a helyi válasza; az üzenet formátuma: `composeRoots` (`src/lib/ui/roots.ts`) | `/b/<token>`, Requests |

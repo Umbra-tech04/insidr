@@ -41,6 +41,8 @@ body[data-pal=red]{--bg:#0D0808;--fg:#F7F1EC;--on:#140A0A;--mute:#B3A39E;--soft:
 body.light[data-pal=red]{--bg:#EDCDC2;--fg:#2A0B0B;--on:#FFF4EE;--mute:#6E4640;--soft:#47201C;--glass:rgba(42,11,11,.06);--glass2:rgba(42,11,11,.12);--edge:rgba(42,11,11,.18);--line:rgba(42,11,11,.3);--strong:rgba(42,11,11,.6);--panel:#F7E4DC;--card:#FFF6F1;--amber:#D21F2B;--ember:#A8121E;--acc:#B3121E;--onacc:#FFFFFF;--lime:#1D6B3A;--bad:#7A0A14;--topbg:rgba(237,205,194,.94);--dockbg:rgba(247,228,220,.96);--ga:rgba(229,37,47,.4);--gb:rgba(255,170,120,.6)}
 body[data-pal=forest]{--bg:#061A14;--fg:#EEF5EF;--on:#062018;--mute:#9DB8AB;--soft:#CFE2D7;--panel:#0B2620;--card:#10342B;--amber:#3FA9FF;--ember:#1F6FE0;--acc:#6CC0FF;--onacc:#04121F;--lime:#7EE7B0;--bad:#FF8A7A;--topbg:rgba(6,26,20,.6);--dockbg:rgba(11,38,32,.88);--ga:rgba(20,140,100,.55);--gb:rgba(30,100,220,.5)}
 body.light[data-pal=forest]{--bg:#BFDCCB;--fg:#082A20;--on:#F1FAF5;--mute:#456B5B;--soft:#1D4033;--glass:rgba(8,42,32,.06);--glass2:rgba(8,42,32,.12);--edge:rgba(8,42,32,.18);--line:rgba(8,42,32,.3);--strong:rgba(8,42,32,.6);--panel:#DCEEE4;--card:#F3FAF2;--amber:#1F6FE0;--ember:#1553B0;--acc:#1553B0;--onacc:#FFFFFF;--lime:#0E6B45;--bad:#B3261E;--topbg:rgba(191,220,203,.94);--dockbg:rgba(220,238,228,.96);--ga:rgba(31,111,224,.35);--gb:rgba(20,150,100,.45)}
+body[data-pal=sunset]{--bg:#0A1A2B;--fg:#FBF3E4;--on:#0A1A2B;--mute:#9FB3C8;--soft:#D9E2EC;--panel:#102438;--card:#17304A;--amber:#FF7A45;--ember:#F2495C;--acc:#FFB37A;--onacc:#1A0E05;--lime:#7FE0C3;--bad:#FF8FA3;--topbg:rgba(10,26,43,.6);--dockbg:rgba(16,36,56,.88);--ga:rgba(255,122,69,.5);--gb:rgba(40,120,200,.45)}
+body.light[data-pal=sunset]{--bg:#F1E3CC;--fg:#10263B;--on:#FFF8EC;--mute:#5B6B7A;--soft:#2A4158;--glass:rgba(16,38,59,.06);--glass2:rgba(16,38,59,.12);--edge:rgba(16,38,59,.18);--line:rgba(16,38,59,.3);--strong:rgba(16,38,59,.6);--panel:#FAF1E0;--card:#FFF9EE;--amber:#FF7A45;--ember:#F2495C;--acc:#0E6BA8;--onacc:#1A0E05;--lime:#0E7C66;--bad:#B3261E;--topbg:rgba(241,227,204,.94);--dockbg:rgba(250,241,224,.96);--ga:rgba(255,122,69,.45);--gb:rgba(14,107,168,.35)}
 body[data-pal=plum]{--bg:#120C1A;--fg:#F4EFF6;--on:#150D1E;--mute:#B1A5BD;--soft:#DDD3E6;--panel:#1B1326;--card:#271B36;--amber:#F2C230;--ember:#E08A1E;--acc:#F2C230;--onacc:#1A1206;--lime:#C9F26B;--bad:#FF8A7A;--topbg:rgba(18,12,26,.6);--dockbg:rgba(27,19,38,.88);--ga:rgba(124,58,180,.55);--gb:rgba(200,50,120,.4)}
 body.light[data-pal=plum]{--bg:#DDCBEA;--fg:#23122F;--on:#FBF6FF;--mute:#5E4A6E;--soft:#3A2549;--glass:rgba(35,18,47,.06);--glass2:rgba(35,18,47,.12);--edge:rgba(35,18,47,.18);--line:rgba(35,18,47,.3);--strong:rgba(35,18,47,.6);--panel:#EEE3F5;--card:#FFF6D6;--amber:#F2C230;--ember:#E0A21E;--acc:#6A2C91;--onacc:#1A1206;--lime:#2F7D12;--bad:#B3261E;--topbg:rgba(221,203,234,.94);--dockbg:rgba(238,227,245,.96);--ga:rgba(242,194,48,.5);--gb:rgba(140,70,200,.4)}
 
@@ -87,6 +89,14 @@ body.light .stage{box-shadow:0 0 0 1px var(--line)}
 .seg button:not([aria-selected=true]) b{background:var(--glass2);color:var(--fg)}
 
 .view{animation:rise .45s var(--ease) backwards}
+/* the place itself sits behind the search: one photo per place, cross-faded, tinted by the theme so text stays readable */
+.scene{position:absolute;z-index:-2;inset:calc(-1*var(--top)) 0 -90px 0;overflow:hidden;pointer-events:none}
+.scene i{position:absolute;inset:-4%;background-size:cover;background-position:center 45%;opacity:0;transition:opacity .9s ease}
+.scene i.on{opacity:1;animation:pan 28s ease-in-out infinite alternate}
+@keyframes pan{to{scale:1.07;translate:-1.5% -1%}}
+.scene::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 30%,transparent) 0%,color-mix(in srgb,var(--bg) 58%,transparent) 48%,var(--bg) 100%)}
+.credit{position:absolute;right:max(16px,4vw);bottom:6px;margin:0;font-size:11px;color:var(--mute)}
+.hero .shout,.hero .lede{text-shadow:0 1px 18px color-mix(in srgb,var(--bg) 70%,transparent)}
 @keyframes rise{from{opacity:0;transform:translateY(16px)}}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 22px;border-radius:var(--pill);font-weight:800;color:var(--onacc);background:linear-gradient(135deg,var(--amber),var(--ember));box-shadow:0 10px 30px -8px color-mix(in srgb,var(--amber) 75%,transparent);transition:transform .25s var(--spring),box-shadow .25s,filter .2s}
@@ -157,7 +167,12 @@ body.light .stage{box-shadow:0 0 0 1px var(--line)}
 .card.gone{display:none}
 .card.pop{animation:pop .5s var(--spring) backwards;animation-delay:calc(var(--i)*55ms)}
 @keyframes pop{from{opacity:0;transform:translateY(26px) scale(.94)}}
-.card:hover,.card:focus-visible{box-shadow:0 0 0 2px var(--fg)}
+.card{transition:box-shadow .2s,translate .3s var(--ease)}
+.card::after{content:'';position:absolute;z-index:3;left:0;bottom:0;height:6px;width:0;background:var(--amber);transition:width .4s var(--ease)}
+.card:hover,.card:focus-visible{box-shadow:0 0 0 2px var(--fg),0 26px 50px -22px rgba(0,0,0,.7);translate:0 -6px}
+.card:hover::after,.card:focus-visible::after{width:100%}
+.city{transition:background .2s,color .2s,border-color .2s,translate .2s var(--ease)}
+.city:hover{translate:0 -2px}
 .card::before{content:attr(data-initial);position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-variation-settings:'wdth' 150,'wght' 900;font-size:120px;color:var(--glow);opacity:.35}
 .card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .card::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,transparent 34%,rgba(9,9,11,.94) 90%)}
@@ -416,7 +431,7 @@ body.light.hostmode::before,body.light.hostmode::after{opacity:0}
 <body>
 <header class="top">
   <a class="mark" href="#/" aria-label="insidrs, home">insidrs</a>
-  <div class="topr"><div class="pal" role="group" aria-label="Colour palette"><button data-act="pal" data-v="ember" style="--a:#09090B;--b:#FFB627" aria-pressed="false" aria-label="ember palette" title="ember"></button><button data-act="pal" data-v="wine" style="--a:#0B1022;--b:#C81E4A" aria-pressed="false" aria-label="wine palette" title="wine"></button><button data-act="pal" data-v="red" style="--a:#0D0808;--b:#E5252F" aria-pressed="false" aria-label="red palette" title="red"></button><button data-act="pal" data-v="forest" style="--a:#061A14;--b:#3FA9FF" aria-pressed="false" aria-label="forest palette" title="forest"></button><button data-act="pal" data-v="plum" style="--a:#120C1A;--b:#F2C230" aria-pressed="false" aria-label="plum palette" title="plum"></button></div><div class="mode" role="group" aria-label="Colours"><button data-act="mode" data-v="light" aria-pressed="false">Light</button><button data-act="mode" data-v="dark" aria-pressed="true">Dark</button></div>
+  <div class="topr"><div class="pal" role="group" aria-label="Colour palette"><button data-act="pal" data-v="sunset" style="--a:#0A1A2B;--b:#FF7A45" aria-pressed="false" aria-label="sunset palette" title="sunset"></button><button data-act="pal" data-v="ember" style="--a:#09090B;--b:#FFB627" aria-pressed="false" aria-label="ember palette" title="ember"></button><button data-act="pal" data-v="wine" style="--a:#0B1022;--b:#C81E4A" aria-pressed="false" aria-label="wine palette" title="wine"></button><button data-act="pal" data-v="red" style="--a:#0D0808;--b:#E5252F" aria-pressed="false" aria-label="red palette" title="red"></button><button data-act="pal" data-v="forest" style="--a:#061A14;--b:#3FA9FF" aria-pressed="false" aria-label="forest palette" title="forest"></button><button data-act="pal" data-v="plum" style="--a:#120C1A;--b:#F2C230" aria-pressed="false" aria-label="plum palette" title="plum"></button></div><div class="mode" role="group" aria-label="Colours"><button data-act="mode" data-v="light" aria-pressed="false">Light</button><button data-act="mode" data-v="dark" aria-pressed="true">Dark</button></div>
   <div class="seg glass" id="roles" role="group" aria-label="Who are you">
     <i class="thumb"></i>
     <button data-act="role" data-v="visit" aria-pressed="true">I'm visiting</button>
@@ -534,6 +549,7 @@ function cardHTML(h, i){
 }
 function homeHTML(){
   return `<section class="hero">
+    <div class="scene" aria-hidden="true"><i></i><i></i></div>
     <div class="wordmark" aria-hidden="true">insidrs</div>
     <div class="herotext">
       <h1 class="shout">Knock on a local's door.</h1>
@@ -545,6 +561,7 @@ function homeHTML(){
         </div>
         <div class="cities" role="group" aria-label="Places and how many locals are free in each">${[...REGIONS, ALL].map(r => `<button class="city" data-act="region" data-v="${esc(r)}">${esc(r)}<b></b></button>`).join('')}</div></div>
     </div>
+    <p class="credit" id="credit"></p>
     <div class="bubbles" role="group" aria-label="What you like">${INTERESTS.map(([t, , d]) => `<button class="bub" data-act="like" data-v="${t}" style="--s:100px;--d:-${d}s;--c:${TAGC[t]}" aria-pressed="${S.likes.has(t)}">${t}<small></small></button>`).join('')}</div>
   </section>
   <div class="listhead"><h2 id="lh"></h2><p id="count" aria-live="polite"></p></div>
@@ -553,6 +570,7 @@ function homeHTML(){
 const here = h => (S.region === ALL || h.region === S.region) && fits(h);
 const matches = h => here(h) && (!S.likes.size || h.tags.some(t => S.likes.has(t)));
 function applyFilter(){
+  setScene(S.region);
   // a bubble grows with the number of free locals who offer that interest here, within a narrow range
   const cnt = Object.fromEntries(INTERESTS.map(([t]) => [t, HOSTS.filter(h => here(h) && h.tags.includes(t)).length]));
   const most = Math.max(1, ...Object.values(cnt));
@@ -578,6 +596,15 @@ function suggest(q){
   box.innerHTML = list.map(r => { const c = HOSTS.filter(h => (r === ALL || h.region === r) && fits(h)).length;
     return `<li><button data-act="region" data-v="${esc(r)}" aria-current="${r === S.region}"><span><strong>${esc(r)}</strong><small>${PLACE[r]}</small></span><b>${c} ${c === 1 ? 'local' : 'locals'}</b></button></li>`; }).join('') || `<li class="nores">No place by that name yet.</li>`;
   box.hidden = false;
+}
+const SCENES = {"Novi Sad":{"src":"../public/places/novi-sad.jpg","by":"BojanPavlukovic, CC BY-SA 4.0"},"Sremski Karlovci":{"src":"../public/places/sremski-karlovci.jpg","by":"Redondoli, CC BY-SA 3.0"},"Fruška Gora":{"src":"../public/places/fruska-gora.jpg","by":"Lukder, CC BY-SA 4.0"},"Subotica and Palić":{"src":"../public/places/subotica-palic.jpg","by":"Ivanavpopov, CC BY-SA 4.0"},"All of Vojvodina":{"src":"../public/places/vojvodina.jpg","by":"Alexkom000, CC BY 4.0"}};
+let sceneNow = '';
+function setScene(r){
+  const sc = SCENES[r] || SCENES['All of Vojvodina'], box = $('.scene'); if (!box || sceneNow === sc.src && box.querySelector('.on')) return;
+  sceneNow = sc.src;
+  const [a, b] = box.children, next = a.classList.contains('on') ? b : a, prev = next === a ? b : a;
+  next.style.backgroundImage = 'url("' + sc.src + '")'; next.classList.add('on'); prev.classList.remove('on');
+  $('#credit').textContent = 'Photo: ' + sc.by + ', Wikimedia Commons';
 }
 function setRegion(r){ S.region = r; $('#q').value = r; $('#sugg').hidden = true; applyFilter(); }
 
@@ -782,7 +809,7 @@ function setTheme(light){
   document.body.classList.toggle('light', light); store.set('insidrs-theme', light ? 'light' : 'dark');
   document.querySelectorAll('.mode button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.v === 'light') === light));
 }
-const PALS = {ember:'Ember and night', wine:'Wine red and midnight blue', red:'Red', forest:'Dark green and blue', plum:'Plum and mustard'};
+const PALS = {sunset:'Sunset over the Danube', ember:'Ember and night', wine:'Wine red and midnight blue', red:'Red', forest:'Dark green and blue', plum:'Plum and mustard'};
 function setPal(p){
   if (!PALS[p]) p = 'ember';
   if (p === 'ember') delete document.body.dataset.pal; else document.body.dataset.pal = p;
@@ -902,6 +929,9 @@ document.addEventListener('keydown', e => { // calendar: arrows walk the days, E
   if (to) to.focus();
 });
 document.addEventListener('pointerdown', e => { const c = $('#cal'); if (c && !c.hidden && !e.target.closest('.when')) openCal(false); });
+const placeOf = e => e.target.closest?.('.city, #sugg button')?.dataset.v;
+['pointerover', 'focusin'].forEach(ev => document.addEventListener(ev, e => { const v = placeOf(e); if (v) setScene(v); }));
+['pointerout', 'focusout'].forEach(ev => document.addEventListener(ev, e => { if (placeOf(e)) setScene(S.region); }));
 document.addEventListener('submit', e => e.preventDefault()); // Enter in a field must not reload the page
 
 function enter(id, card){

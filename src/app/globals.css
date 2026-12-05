@@ -351,3 +351,78 @@ html.light :focus-visible {
     box-shadow: 0 0 0 1px var(--line);
   }
 }
+
+@layer components {
+  /* The place itself behind a hero. First child of a `relative isolate` block, with the photo (<img> or next/image fill) inside.
+     The photo is washed with the page colour, so text on it stays readable in both themes. */
+  .scene {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .scene img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 45%;
+  }
+  .scene::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--bg) 30%, transparent) 0%,
+      color-mix(in srgb, var(--bg) 58%, transparent) 48%,
+      var(--bg) 100%
+    );
+  }
+  /* Headline and lede standing on a scene. */
+  .on-scene {
+    text-shadow: 0 1px 18px color-mix(in srgb, var(--bg) 70%, transparent);
+  }
+  .scene-credit {
+    font-size: 11px;
+    color: var(--mute);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .scene img {
+      animation: scene-pan 28s ease-in-out infinite alternate;
+    }
+  }
+
+  /* A card that answers the pointer: it lifts and draws the accent along its lower edge. The photo itself stays still. */
+  .lift {
+    position: relative;
+    transition: translate 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s;
+  }
+  .lift::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    left: 0;
+    bottom: 0;
+    height: 6px;
+    width: 0;
+    background: var(--amber);
+    transition: width 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .lift:hover,
+  .lift:focus-visible {
+    translate: 0 -6px;
+    box-shadow: 0 0 0 2px var(--fg), 0 26px 50px -22px rgb(0 0 0 / 0.7);
+  }
+  .lift:hover::after,
+  .lift:focus-visible::after {
+    width: 100%;
+  }
+}
+
+@keyframes scene-pan {
+  to {
+    scale: 1.07;
+    translate: -1.5% -1%;
+  }
+}
