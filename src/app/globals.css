@@ -23,6 +23,12 @@
   --glow-a: rgba(120, 190, 70, 0.5);
   --glow-b: rgba(246, 201, 69, 0.35);
   --topbg: rgba(12, 33, 20, 0.6);
+  /* Motion. Short, and only on transform and opacity, so it never costs a layout or a repaint. */
+  --t-press: 80ms;
+  --t-fast: 150ms;
+  --t-base: 200ms;
+  --t-route: 180ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 
@@ -191,6 +197,7 @@ body:has(.plain)::after {
     font-weight: 800;
     border: 1px solid transparent;
     cursor: pointer;
+    transition: transform var(--t-fast) var(--ease-out);
   }
   .btn {
     background: var(--fg);
@@ -216,6 +223,45 @@ body:has(.plain)::after {
     opacity: 0.5;
     cursor: not-allowed;
     box-shadow: none;
+  }
+  /* Pressed: the button answers the moment it is touched, before any handler or request runs. */
+  .btn:active:not(:disabled):not([aria-busy="true"]),
+  .btn-accent:active:not(:disabled):not([aria-busy="true"]),
+  .btn-line:active:not(:disabled):not([aria-busy="true"]) {
+    transform: scale(0.97);
+    transition-duration: var(--t-press);
+  }
+  /* Busy is not disabled: the button doing the work stays at full strength. */
+  .btn[aria-busy="true"],
+  .btn-accent[aria-busy="true"],
+  .btn-line[aria-busy="true"] {
+    opacity: 1;
+    cursor: progress;
+  }
+  /* A form that is sending disables its fieldset so nothing is sent twice, but what the fieldset disabled
+     must not fade: the form is working, not closed. Controls disabled on their own ([disabled]) still fade. */
+  form[aria-busy="true"] :disabled:not([disabled]) {
+    opacity: 1;
+    cursor: progress;
+  }
+  form[aria-busy="true"] button {
+    cursor: progress;
+  }
+  /* A plain submit button that sent its form (the form marks it): a thin bar sweeps along its lower edge.
+     SubmitButton shows its own spinner instead. */
+  :is(.btn, .btn-accent, .btn-line)[data-sending] {
+    position: relative;
+    overflow: hidden;
+  }
+  :is(.btn, .btn-accent, .btn-line)[data-sending]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 40%;
+    height: 3px;
+    background: currentColor;
+    animation: ui-slide 1s var(--ease-out) infinite;
   }
   .link {
     font-weight: 700;
@@ -423,6 +469,258 @@ body:has(.plain)::after {
   .lift:hover::after,
   .lift:focus-visible::after {
     width: 100%;
+  }
+}
+
+/* Feedback primitives (src/components/ui). Class names only: the components carry no stylesheet of their own. */
+@layer components {
+  /* Work in progress: a ring sized to the text it sits next to. */
+  .spinner {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: ui-spin 0.7s linear infinite;
+  }
+  /* The check that replaces the spinner when the work is done. */
+  .done-pop {
+    flex-shrink: 0;
+    animation: ui-pop var(--t-base) var(--ease-out);
+  }
+  /* Something that has just arrived: a notice, a toast, a new row. */
+  .enter {
+    animation: ui-enter var(--t-base) var(--ease-out);
+  }
+
+  /* Skeleton block: the card colour with a light sweep. The sweep is a translated pseudo-element,
+     never an animated background-position, which would repaint every frame. */
+  .skel {
+    position: relative;
+    overflow: hidden;
+    background: var(--card);
+  }
+  .skel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--fg) 9%, transparent), transparent);
+    animation: ui-sweep 1.4s ease-in-out infinite;
+  }
+
+  /* Page fade on client navigation (template.tsx). Opacity only: a transformed ancestor would become the
+     containing block of every position: fixed dialog inside the page. */
+  .route-in {
+    animation: ui-fade-in var(--t-route) ease-out;
+  }
+
+  /* Link pending (LinkPending inside a <Link>). Each one waits ~120ms before it shows, so fast navigations do not flash. */
+  /* Nav item: a small square that is always there (no layout shift) and lights up while the next page loads. */
+  .link-pending-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 6px;
+    height: 6px;
+    margin-left: 6px;
+    vertical-align: middle;
+    background: var(--amber);
+    opacity: 0;
+  }
+  .link-pending-dot.is-pending {
+    animation:
+      ui-fade-in var(--t-fast) ease 120ms both,
+      ui-breathe 1s ease-in-out 270ms infinite;
+  }
+  /* Card link: a thin accent bar grows along the top edge. The card needs position: relative (.lift has it). */
+  .link-pending-bar {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 4;
+    width: 100%;
+    height: 3px;
+    background: var(--amber);
+    transform-origin: left;
+    transform: scaleX(0);
+    animation: ui-grow 1.6s var(--ease-out) 120ms forwards;
+    pointer-events: none;
+  }
+  /* Button-styled link: the busy spinner, faded in after the same delay. */
+  .link-pending-spinner {
+    animation:
+      ui-fade-in var(--t-fast) ease 120ms both,
+      ui-spin 0.7s linear infinite;
+  }
+
+  /* Toasts: bottom right on a wide screen, bottom centre above the safe area on a phone. */
+  .toast-region {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(380px, calc(100vw - 32px));
+    pointer-events: none;
+  }
+  .toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 12px 12px 16px;
+    background: var(--panel);
+    color: var(--fg);
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--amber);
+    box-shadow: 0 18px 40px -18px rgb(0 0 0 / 0.7);
+    font-weight: 700;
+    pointer-events: auto;
+    animation: ui-enter var(--t-base) var(--ease-out);
+    transition:
+      opacity var(--t-fast) ease,
+      transform var(--t-fast) ease;
+  }
+  .toast-ok {
+    border-left-color: var(--ok);
+  }
+  .toast-bad {
+    border-left-color: var(--bad);
+  }
+  .toast-leaving {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  .toast-text {
+    display: grid;
+    flex: 1;
+    gap: 8px;
+    justify-items: start;
+  }
+  .toast-action {
+    color: var(--acc);
+    text-decoration: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+  .toast-close {
+    width: 28px;
+    height: 28px;
+    margin: -4px -2px 0 0;
+    flex-shrink: 0;
+    color: var(--mute);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .toast-close:hover {
+    color: var(--fg);
+  }
+  @media (max-width: 560px) {
+    .toast-region {
+      left: 50%;
+      right: auto;
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      translate: -50% 0;
+    }
+  }
+}
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ui-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes ui-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@keyframes ui-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes ui-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+@keyframes ui-grow {
+  to {
+    transform: scaleX(0.82);
+  }
+}
+@keyframes ui-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes ui-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Reduced motion: nothing slides, scales or lifts. Work in progress must still show, so spinners,
+   sweeps and bars become a slow opacity fade instead of movement. */
+@media (prefers-reduced-motion: reduce) {
+  .btn:active,
+  .btn-accent:active,
+  .btn-line:active {
+    transform: none !important;
+  }
+  .lift:hover,
+  .lift:focus-visible {
+    translate: none;
+  }
+  .done-pop,
+  .enter,
+  .toast {
+    animation-name: ui-fade-in;
+  }
+  .toast-leaving {
+    transform: none;
+  }
+  .spinner,
+  .link-pending-spinner {
+    border-right-color: currentColor;
+    animation: ui-breathe 1.6s ease-in-out infinite;
+  }
+  .skel::after {
+    transform: none;
+    opacity: 0;
+    animation: ui-breathe-in 1.6s ease-in-out infinite;
+  }
+  :is(.btn, .btn-accent, .btn-line)[data-sending]::after {
+    width: 100%;
+    animation: ui-breathe 1.6s ease-in-out infinite;
+  }
+  .link-pending-bar {
+    transform: none;
+    animation: ui-breathe 1.6s ease-in-out infinite;
+  }
+}
+@keyframes ui-breathe-in {
+  50% {
+    opacity: 1;
   }
 }
 
