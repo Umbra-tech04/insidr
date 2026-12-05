@@ -22,6 +22,10 @@ export function DayPicker({ value, min, labelId, className = "" }: { value?: str
   const id = useId();
   const [minY, minM] = parts(min);
   const atFirstMonth = view[0] < minY || (view[0] === minY && view[1] <= minM);
+  const grid = monthGrid(view[0], view[1]);
+  const shown = (d?: string) => (d && d >= min && grid.includes(d) ? d : undefined);
+  // The one day Tab reaches in the month on screen, and where the arrow keys start: focused, chosen, today, first free.
+  const tabDay = shown(focus) ?? shown(value) ?? shown(min) ?? grid.find((d): d is string => !!d && d >= min) ?? focus;
 
   useEffect(() => {
     if (!open) return;
@@ -58,7 +62,7 @@ export function DayPicker({ value, min, labelId, className = "" }: { value?: str
   function onGridKey(e: KeyboardEvent) {
     if (e.key in STEP) {
       e.preventDefault();
-      moveTo(addDays(focus, STEP[e.key]));
+      moveTo(addDays(tabDay, STEP[e.key]));
     }
   }
 
@@ -125,13 +129,13 @@ export function DayPicker({ value, min, labelId, className = "" }: { value?: str
                 {w}
               </span>
             ))}
-            {monthGrid(view[0], view[1]).map((day, i) =>
+            {grid.map((day, i) =>
               day ? (
                 <button
                   key={day}
                   type="button"
                   data-day={day}
-                  tabIndex={day === focus ? 0 : -1}
+                  tabIndex={day === tabDay ? 0 : -1}
                   disabled={day < min}
                   aria-label={fullDate(day)}
                   aria-pressed={day === value}
