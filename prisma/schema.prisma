@@ -133,8 +133,8 @@ model Booking {
   hostReply       String?
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
-  slot            Slot     @relation("BookingSlot", fields: [slotId], references: [id], onDelete: Cascade)
-  counterSlot     Slot?    @relation("BookingCounterSlot", fields: [counterSlotId], references: [id], onDelete: SetNull)
+  slot            Slot     @relation("BookingSlot", fields: [slotId], references: [id], onDelete: Restrict)
+  counterSlot     Slot?    @relation("BookingCounterSlot", fields: [counterSlotId], references: [id], onDelete: Restrict)
   reviews         Review[]
 
   @@index([slotId, status])
