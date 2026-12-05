@@ -21,6 +21,7 @@ import type {
   VerificationStatus,
 } from "@/lib/views";
 import { BookingError, totalPrice, TX_OPTIONS, type Tx } from "./bookingCore";
+import { nextPeriodStart } from "./subscription";
 
 function futureSlots(now: Date) {
   return {
@@ -309,7 +310,8 @@ export async function getHostDashboard(hostId: string, now: Date = new Date()): 
       subscription: {
         plan,
         active: isActive(periods, now),
-        monthlyPrice: monthlyPrice(periods, plan, isFounder, host.createdAt, now),
+        // Price of the next payment, priced at the start of the period it would buy (same rule as simulatePayment).
+        monthlyPrice: monthlyPrice(periods, plan, isFounder, host.createdAt, nextPeriodStart(periods, now)),
         currentPeriodEndsAt: currentPeriodEnd?.toISOString() ?? null,
         isFounder,
       },

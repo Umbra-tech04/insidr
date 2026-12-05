@@ -322,6 +322,22 @@ describe("getHostDashboard", () => {
     expect(atEnd.programs[0].upcomingSlots).toEqual([{ ...slotView(open), spotsLeft: 4 }]);
   });
 
+  it("shows what the next payment costs, so a founder in the free trial sees the post-trial price", async () => {
+    const host = await createHost();
+    const signup = new Date(NOW.getTime() - 10 * 86_400_000);
+    const trialEnd = new Date(signup.getTime() + 90 * 86_400_000);
+    await prisma.$transaction(async (tx) => {
+      await tx.host.update({ where: { id: host.id }, data: { isFounder: true, plan: "STANDARD", createdAt: signup } });
+      await tx.subscriptionPeriod.deleteMany({ where: { hostId: host.id } });
+      await tx.subscriptionPeriod.create({
+        data: { hostId: host.id, plan: "STANDARD", startsAt: signup, endsAt: trialEnd, pricePaid: 0, isFounder: true },
+      });
+    });
+
+    const dashboard = await getHostDashboard(host.id, NOW);
+    expect(dashboard.subscription).toMatchObject({ active: true, monthlyPrice: 3, currentPeriodEndsAt: trialEnd.toISOString() });
+  });
+
   it("throws a typed NOT_FOUND error for an unknown host", async () => {
     const result = getHostDashboard("unknown-host", NOW);
     await expect(result).rejects.toBeInstanceOf(BookingError);
