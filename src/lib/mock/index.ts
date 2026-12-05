@@ -1,6 +1,7 @@
 import type {
   BookingView,
   HostDashboardView,
+  HostProfileView,
   LocationView,
   Plan,
   ProgramCardView,
@@ -8,14 +9,28 @@ import type {
   SlotView,
   Tag,
 } from "@/lib/views";
+import { buildProfile } from "@/lib/domain/profile";
 import { rankPrograms, type RankInput } from "@/lib/domain/ranking";
 import { matchesSlotFilter, slotFilterError, type SlotFilter } from "@/lib/domain/searchFilter";
 import { BookingError } from "@/lib/services/bookingCore";
 
 // Availability and booking flags are a snapshot as of 2026-12-06.
 const host = { id: "milena", name: "Milena Jovanović", photoUrl: null };
+const milenaProfile: HostProfileView = {
+  tagline: "From quiet Danube paths to lively Novi Sad streets.",
+  profile: buildProfile([
+    "The city wakes up slowly along the Danube.",
+    "The quiet paths below Petrovaradin Fortress.",
+    "The view across the river from the fortress walls.",
+  ]),
+  photos: [
+    "https://picsum.photos/seed/insidr-milena-river/960/640",
+    "https://picsum.photos/seed/insidr-milena-city/960/640",
+  ],
+};
 const hostProfile = {
   ...host,
+  ...milenaProfile,
   bio: "I grew up in Novi Sad and guide walks through the city and its nearby villages.",
   languages: ["English", "Serbian"],
   isFounder: true,
@@ -31,10 +46,27 @@ const regionalProfile = {
   isFounder: true,
   licensedGuide: false,
   verifiedSince: 2015,
+  tagline: "Follow the lanes between the Fruška Gora vineyards.",
+  profile: buildProfile([
+    "The orchards and vineyards that mark the seasons.",
+    "The lanes behind the old village cellars.",
+    "How quiet it gets when we leave the main road.",
+  ]),
+  photos: ["https://picsum.photos/seed/insidr-jelena-village/960/640"],
 };
 const standardHost = { id: "nikola", name: "Nikola Petrović", photoUrl: null };
+const nikolaProfile: HostProfileView = {
+  tagline: "Start your day at Futoška Market.",
+  profile: buildProfile([
+    "The first hour at the market, when vendors set out the day's produce.",
+    "The cheese stalls tucked away from the main entrance.",
+    "Trying something they have never tasted before.",
+  ]),
+  photos: [],
+};
 const standardProfile = {
   ...standardHost,
+  ...nikolaProfile,
   bio: "I shop at Futoška Market every week and love introducing visitors to the stalls I know.",
   languages: ["English", "Serbian"],
   isFounder: false,
@@ -473,6 +505,7 @@ export const mockBookings: BookingView[] = [
 export const mockHostDashboard: HostDashboardView = {
   host: {
     ...host,
+    ...milenaProfile,
     email: hostEmail,
     plan: "PRO",
     isFounder: hostProfile.isFounder,
@@ -531,6 +564,7 @@ export const mockHostDashboard: HostDashboardView = {
 export const mockStandardHostDashboard: HostDashboardView = {
   host: {
     ...standardHost,
+    ...nikolaProfile,
     email: "nikola@example.com",
     plan: "STANDARD",
     isFounder: false,

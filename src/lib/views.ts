@@ -27,6 +27,13 @@ export type HostSummaryView = {
   photoUrl: string | null;
 };
 
+/** Profile fields returned for program details and the host dashboard. */
+export type HostProfileView = {
+  tagline: string;
+  profile: { question: string; answer: string }[];
+  photos: string[];
+};
+
 /** Location returned by searchPrograms, getProgram, and getHostDashboard for F2, F3, and F5. */
 export type LocationView = {
   id: string;
@@ -92,7 +99,7 @@ export type ProgramCardView = {
 
 /** Program returned by getProgram for F3 (/programs/[id]). */
 export type ProgramDetailView = ProgramCardView & {
-  host: HostSummaryView & {
+  host: HostSummaryView & HostProfileView & {
     bio: string;
     languages: string[];
     isFounder: boolean;
@@ -184,7 +191,7 @@ export type HostLocationView = {
 
 /** Dashboard data returned by getHostDashboard for F5 (/host/...). */
 export type HostDashboardView = {
-  host: HostSummaryView & {
+  host: HostSummaryView & HostProfileView & {
     email: string;
     plan: Plan;
     isFounder: boolean;

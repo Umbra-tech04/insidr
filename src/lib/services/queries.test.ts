@@ -6,10 +6,75 @@ import { BookingError } from "./bookingCore";
 import { getHostDashboard, getProgram, searchPrograms } from "./queries";
 
 const ALL_PROGRAMS = { kind: "BOTH", tags: [] } satisfies Parameters<typeof searchPrograms>[0];
+const EMPTY_HOST_PROFILE = {
+  tagline: "",
+  profile: [
+    { question: "What do you love most about your town?", answer: "" },
+    { question: "A place only locals know?", answer: "" },
+    { question: "What will guests remember?", answer: "" },
+  ],
+  photos: [],
+};
 
 function slotView(slot: { id: string; startsAt: Date; endsAt: Date }): BookingSlot {
   return { id: slot.id, startsAt: slot.startsAt.toISOString(), endsAt: slot.endsAt.toISOString() };
 }
+
+describe("host profile views", () => {
+  function createProgramWithHost() {
+    return prisma.$transaction((tx) => tx.program.create({
+      data: {
+        host: { create: {
+          email: "profile-views@example.com",
+          name: "Profile Host",
+          passwordHash: "test-hash",
+          subscriptions: { create: {
+            plan: "STANDARD", pricePaid: 5, startsAt: at("07:00"), endsAt: at("18:00"),
+          } },
+        } },
+        location: { create: { slug: "novi-sad", name: "Novi Sad", kind: "CITY" } },
+        title: "Market walk",
+        description: "A walk through the market.",
+        priceEur: 20,
+        priceMode: "PER_PERSON",
+        groupType: "OPEN",
+        maxGuests: 4,
+        durationMinutes: 120,
+        meetingPoint: "Liberty Square",
+      },
+    }));
+  }
+
+  it("maps an unanswered profile and empty gallery in both views", async () => {
+    const program = await createProgramWithHost();
+    expect(await getProgram(program.id, NOW)).toMatchObject({ host: EMPTY_HOST_PROFILE });
+    expect(await getHostDashboard(program.hostId, NOW)).toMatchObject({ host: EMPTY_HOST_PROFILE });
+    const host = await prisma.host.findUniqueOrThrow({ where: { id: program.hostId } });
+    expect(host).toMatchObject({ answers: "[]" });
+  });
+
+  it("maps stored answers by question and gallery rows by order in both views", async () => {
+    const { id, hostId } = await createProgramWithHost();
+    const tagline = "See the town from the river.";
+    const answers = ["The riverbanks.", "", "The market vendors."];
+    const photos = ["/uploads/river.jpg", "/uploads/market.jpg"];
+    await prisma.$transaction(async (tx) => {
+      await tx.host.update({ where: { id: hostId }, data: { tagline, answers: JSON.stringify(answers) } });
+      await tx.hostPhoto.createMany({ data: [
+        { hostId, url: photos[1], order: 1 },
+        { hostId, url: photos[0], order: 0 },
+      ] });
+    });
+
+    const host = {
+      tagline,
+      profile: EMPTY_HOST_PROFILE.profile.map(({ question }, i) => ({ question, answer: answers[i] })),
+      photos,
+    };
+    expect(await getProgram(id, NOW)).toMatchObject({ host });
+    expect(await getHostDashboard(hostId, NOW)).toMatchObject({ host });
+  });
+});
 
 describe("public program queries", () => {
   it("hides hosts at the exclusive end of their subscription and leaves views untouched", async () => {
@@ -241,7 +306,11 @@ describe("public program queries", () => {
     };
     const detail: ProgramDetailView = {
       ...card,
-      host: { ...card.host, bio: "Local guide", languages: ["en", "sr", "hu"], isFounder: true, licensedGuide: true, verifiedSince: 2010 },
+      host: {
+        ...card.host,
+        bio: "Local guide", languages: ["en", "sr", "hu"], isFounder: true, licensedGuide: true, verifiedSince: 2010,
+        ...EMPTY_HOST_PROFILE, photos: [photoUrl],
+      },
       description: "A test program.",
       meetingPoint: "Liberty Square",
       stops: [
@@ -321,7 +390,10 @@ describe("getHostDashboard", () => {
       ].sort((a, b) => a.booking.id.localeCompare(b.booking.id)),
     ];
     const expected: HostDashboardView = {
-      host: { id: host.id, name: "Milena", photoUrl, email: host.email, plan: "STANDARD", isFounder: false, licensedGuide: true },
+      host: {
+        id: host.id, name: "Milena", photoUrl, email: host.email, plan: "STANDARD", isFounder: false, licensedGuide: true,
+        ...EMPTY_HOST_PROFILE, photos: [photoUrl],
+      },
       subscription: { plan: "STANDARD", active: true, monthlyPrice: 5, currentPeriodEndsAt: currentEnd.toISOString(), isFounder: false },
       limits: { programs: { used: 1, max: 3 }, locations: { used: 2, max: 1 } },
       requests: [{
