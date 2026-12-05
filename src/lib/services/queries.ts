@@ -8,7 +8,6 @@ import { buildProfile, hostPhotos, parseStoredAnswers } from "@/lib/domain/profi
 import { rankPrograms } from "@/lib/domain/ranking";
 import { matchesSlotFilter, slotFilterError, type SlotFilter } from "@/lib/domain/searchFilter";
 import { isBookable, type Interval } from "@/lib/domain/slots";
-import { isTag } from "@/lib/domain/tags";
 import type {
   BookingSlot,
   HostAgreementView,
@@ -107,7 +106,12 @@ async function touristReviewsByProgram(tx: Tx, programIds: string[]): Promise<Ma
   return grouped;
 }
 
-function programCard(program: PublicProgram, slots: SlotView[], reviews: ReviewView[]): ProgramCardView {
+/** The slugs of the categories that exist: a stored tag without a category is not shown. */
+async function knownTags(tx: Tx): Promise<Set<string>> {
+  return new Set((await tx.category.findMany({ select: { slug: true } })).map((c) => c.slug));
+}
+
+function programCard(program: PublicProgram, slots: SlotView[], reviews: ReviewView[], known: Set<string>): ProgramCardView {
   const { host } = program;
   const verifiedSince = host.locations.find(({ locationId }) => locationId === program.locationId)?.verifiedSince ?? null;
   return {
@@ -116,7 +120,7 @@ function programCard(program: PublicProgram, slots: SlotView[], reviews: ReviewV
     photoUrl: host.photoUrl,
     host: { id: host.id, name: host.name, photoUrl: host.photoUrl },
     location: locationView(program.location),
-    tags: splitCommaSeparated(program.tags).filter(isTag),
+    tags: splitCommaSeparated(program.tags).filter((tag) => known.has(tag)),
     priceEur: program.priceEur,
     priceMode: program.priceMode as ProgramCardView["priceMode"],
     groupType: program.groupType as ProgramCardView["groupType"],
@@ -150,9 +154,10 @@ export async function searchPrograms(
       return hasSlotFilter && slots.length === 0 ? [] : [{ program, slots }];
     });
     const reviews = await touristReviewsByProgram(tx, qualifying.map(({ program }) => program.id));
+    const known = await knownTags(tx);
     const cards = new Map<string, ProgramCardView>();
     const candidates = qualifying.map(({ program, slots }) => {
-      const card = programCard(program, slots, reviews.get(program.id) ?? []);
+      const card = programCard(program, slots, reviews.get(program.id) ?? [], known);
       cards.set(card.id, card);
       return {
         id: card.id,
@@ -192,7 +197,7 @@ export async function getProgram(id: string, now: Date = new Date()): Promise<Pr
 
     const slots = availableSlotViews(program, now);
     const reviews = (await touristReviewsByProgram(tx, [id])).get(id) ?? [];
-    const card = programCard(program, slots, reviews);
+    const card = programCard(program, slots, reviews, await knownTags(tx));
     await tx.program.update({ where: { id }, data: { views: { increment: 1 } } });
 
     return {
