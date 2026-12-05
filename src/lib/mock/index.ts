@@ -8,6 +8,7 @@ import type {
   SlotView,
   Tag,
 } from "@/lib/views";
+import { rankPrograms, type RankInput } from "@/lib/domain/ranking";
 
 // Availability and booking flags are a snapshot as of 2026-12-06.
 const host = { id: "milena", name: "Milena Jovanović", photoUrl: null };
@@ -579,34 +580,27 @@ function hostPlan(card: ProgramCardView): Plan {
   return mockHosts.find((mockHost) => mockHost.id === card.host.id)?.plan ?? "STANDARD";
 }
 
-// Mirrors rankPrograms in src/lib/domain/ranking.ts (PR #4); call rankPrograms once that is merged.
+/** Ranks cards with domain rankPrograms, then maps the RankInput results back to cards. */
 export function rankMockCards(cards: ProgramCardView[], tags: Tag[]): SearchResult {
-  const selectedTags = new Set(tags);
-  const seenIds = new Set<string>();
-  const ranked: { card: ProgramCardView; score: number }[] = [];
+  const inputs: RankInput[] = cards.map((card) => ({
+    id: card.id,
+    tags: card.tags,
+    plan: hostPlan(card),
+    verified: card.badges.verifiedSince !== null,
+    avgRating: card.avgRating,
+  }));
+  const byId = new Map<string, ProgramCardView>();
+  for (const card of cards) if (!byId.has(card.id)) byId.set(card.id, card);
 
-  for (const card of cards) {
-    if (seenIds.has(card.id)) continue;
-    seenIds.add(card.id);
+  const { featured, organic } = rankPrograms(inputs, tags);
+  const toCards = (items: RankInput[], isFeatured: boolean) =>
+    items.map((item) => {
+      const card = byId.get(item.id);
+      if (!card) throw new Error(`Unknown ranked program ${item.id}`);
+      return { ...card, badges: { ...card.badges, featured: isFeatured } };
+    });
 
-    const matches = new Set(card.tags.filter((tag) => selectedTags.has(tag))).size;
-    if (selectedTags.size > 0 && matches === 0) continue;
-    const verifiedBonus = card.badges.verifiedSince === null ? 0 : 2;
-    ranked.push({ card, score: 3 * matches + verifiedBonus + (card.avgRating ?? 0) });
-  }
-
-  // Array.prototype.sort is stable: equal scores keep their input order.
-  ranked.sort((a, b) => b.score - a.score);
-
-  const result: SearchResult = { featured: [], organic: [] };
-  for (const { card } of ranked) {
-    const featured = hostPlan(card) === "PRO" && result.featured.length < 2;
-    const rankedCard = { ...card, badges: { ...card.badges, featured } };
-    if (featured) result.featured.push(rankedCard);
-    else result.organic.push(rankedCard);
-  }
-
-  return result;
+  return { featured: toCards(featured, true), organic: toCards(organic, false) };
 }
 
 function rankMockPrograms({ kind, locationSlug, tags }: SearchFilter): SearchResult {

@@ -1,10 +1,11 @@
-// These literal unions mirror the plan and may later be replaced by or
-// re-exported from structurally identical domain unions.
-/** Plan-defined tags from searchPrograms and getProgram for F2 and F3. */
-export type Tag = "food" | "nightlife" | "history" | "nature" | "hidden-gems" | "art-music" | "wine" | "sport";
+import type { Plan } from "./domain/plans";
+import type { Tag } from "./domain/tags";
 
-/** Subscription plan returned by getHostDashboard for F5. */
-export type Plan = "STANDARD" | "PRO";
+/** Tag (F2, F3) and Plan (F5) are owned by domain/tags.ts and domain/plans.ts; re-exported so imports from @/lib/views keep working. */
+export type { Plan, Tag };
+
+// The remaining literal unions mirror the plan; BookingStatus and GroupType move to
+// domain/bookingStatus.ts and domain/capacity.ts once those land on main.
 /** Effective state returned by getBookingForTourist and getHostDashboard for F4 and F5. */
 export type BookingStatus =
   | "EMAIL_PENDING"
