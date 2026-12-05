@@ -28,7 +28,7 @@ catch (e) { if (e instanceof BookingError) showError(e.code); else throw e; }
 | `createRequest(input: RequestInput)` | `{ token }` | NOT_FOUND, INVALID_INPUT, NOT_BOOKABLE, FULL | Nem kell hozzá token. A foglalás `EMAIL_PENDING` állapotba kerül, és a turista megerősítő levelet kap a `/b/{token}/confirm` linkkel. |
 | `confirmEmail(token)` | `void` | NOT_FOUND, BAD_STATE | A foglalás `EMAIL_PENDING` → `REQUESTED` lesz, és a házigazda levelet kap. Ha a foglalás már ennél előrébb jár, a hívás nem csinál semmit (dupla kattintásnál sincs hiba). |
 | `getBookingForTourist(token)` | `BookingView` | NOT_FOUND | A `/b/[token]` oldal adata. A `status` mező már az effektív állapot (lásd a docs/views.md-t). |
-| `touristAcceptCounter(token)` | `void` | NOT_FOUND, BAD_STATE, FULL | Az ellenajánlat elfogadása. FULL esetén a foglalás `DECLINED` lesz, és a turista levelet kap. |
+| `touristAcceptCounter(token)` | `void` | NOT_FOUND, BAD_STATE, FULL | Az ellenajánlat elfogadása. Privát időpontnál a többi függő kérést automatikusan elutasítja. FULL esetén a foglalás `DECLINED` lesz, és a turista levelet kap. |
 | `cancel({ token }, bookingId)` | `void` | NOT_FOUND, FORBIDDEN, BAD_STATE | `REQUESTED`, `COUNTER_OFFERED` és `CONFIRMED` állapotból mondható le, a kezdés előtt. Az ellenajánlat elutasítása is így megy. A házigazda levelet kap. |
 | `addReview({ token }, bookingId, rating, text)` | `void` | INVALID_INPUT, NOT_FOUND, FORBIDDEN, BAD_STATE | Csak `COMPLETED` foglalásra. A `rating` egész szám 1 és 5 között, a `text` lehet üres. Egy foglalásra egyszer adható, ismételt értékelésre BAD_STATE jön. Levél nem megy. |
 
