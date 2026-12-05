@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { dayLabel, priceModeLabel, tagLabel, timeLabel } from "@/lib/ui/format";
+import { priceModeLabel } from "@/lib/ui/format";
 import type { GuideCard as Guide } from "@/lib/ui/guides";
 
-/** One host on the search grid: the person first, the price in the bottom-right corner. */
+/** One host on the search grid: name, place, verified or not, and the price in the bottom-right corner. The rest is on the host page. */
 export function GuideCard({ g, href }: { g: Guide; href: string }) {
   const { host, badges } = g;
   return (
@@ -33,20 +33,11 @@ export function GuideCard({ g, href }: { g: Guide; href: string }) {
           <b className="display text-[30px] text-fg">{host.name}</b>
           <span>{g.location.name}</span>
           {badges.verifiedSince ? (
-            <span className="font-bold text-ok">✓ Verified local since {badges.verifiedSince}</span>
+            <span className="font-bold text-ok">✓ Verified local</span>
           ) : badges.licensedGuide ? (
             <span className="font-bold text-ok">✓ Licensed guide</span>
-          ) : null}
-          <span>{g.tags.map(tagLabel).join(", ")}</span>
-          <span>
-            {g.avgRating !== null ? `${g.avgRating.toFixed(1)} ★ (${g.reviewCount} ${g.reviewCount === 1 ? "review" : "reviews"})` : "New here"}
-            {" · "}
-            {g.tourCount} {g.tourCount === 1 ? "tour" : "tours"}
-          </span>
-          {g.nextSlot && (
-            <span>
-              Next: {dayLabel(g.nextSlot.startsAt)} {timeLabel(g.nextSlot.startsAt)}
-            </span>
+          ) : (
+            <span className="text-mute">Not verified yet</span>
           )}
         </span>
         <span className="price flex-none text-right">
