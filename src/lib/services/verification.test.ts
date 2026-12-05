@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, readFile, readdir, rm, symlink, unlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, readdir, rm, symlink, unlink, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { prisma } from "@/lib/db";
@@ -12,7 +12,13 @@ import {
   readVerificationFile,
   shouldAutoApprove,
   submitVerification,
+  sweepOrphanUploads,
 } from "./verification";
+
+vi.mock("node:fs/promises", async (importOriginal) => {
+  const fs = await importOriginal<typeof import("node:fs/promises")>();
+  return { ...fs, unlink: vi.fn(fs.unlink) };
+});
 
 const { generateContent } = vi.hoisted(() => ({ generateContent: vi.fn() }));
 vi.mock("@google/genai", async (importOriginal) => ({
@@ -67,6 +73,14 @@ async function expectBookingError(promise: Promise<unknown>, code: BookingError[
 
 const verification = (id: string) => prisma.verification.findUniqueOrThrow({ where: { id } });
 const uploadPath = (key: string) => path.resolve(uploadDir, key);
+const oldMtime = new Date(NOW.getTime() - 11 * 60 * 1000);
+
+async function writeUpload(key: string, mtime: Date) {
+  const filePath = uploadPath(key);
+  await writeFile(filePath, PNG);
+  await utimes(filePath, mtime, mtime);
+  return filePath;
+}
 
 describe("submitVerification", () => {
   it("rejects a 6 MB PNG because it exceeds the upload limit", async () => {
@@ -218,14 +232,17 @@ describe("decideVerification", () => {
     expect(await verification(id)).toMatchObject({ status: "REJECTED", filePath: null });
   });
 
-  it("returns normally and logs the cleanup reference when unlink fails after an admin decision", async () => {
+  it("commits and logs a failed unlink, then recovers the orphan in a later sweep", async () => {
     const { host, location } = await setup();
     const { id } = await submitVerification(host.id, location.id, image(), NOW);
     const { filePath } = await verification(id);
     const storedPath = uploadPath(filePath!);
-    await unlink(storedPath);
-    await mkdir(storedPath);
+    // The sweep after a decision uses real time, so these mtimes are relative to it.
+    const realNow = new Date();
+    await utimes(storedPath, realNow, realNow);
+    const olderOrphan = await writeUpload(randomUUID() + ".png", new Date(realNow.getTime() - 11 * 60 * 1000));
 
+    const unlinkMock = vi.mocked(unlink).mockRejectedValueOnce(Object.assign(new Error("busy"), { code: "EPERM" }));
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       await expect(decideVerification(id, { approve: false }, "ADMIN")).resolves.toBeUndefined();
@@ -233,7 +250,64 @@ describe("decideVerification", () => {
       expect(log).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.objectContaining({
         verificationId: id, filePath,
       }));
+      expect(await readFile(storedPath)).toEqual(Buffer.from(PNG));
+      await expect(readFile(olderOrphan)).rejects.toMatchObject({ code: "ENOENT" });
+
+      const afterGracePeriod = new Date(realNow.getTime() + 10 * 60 * 1000);
+      await expect(sweepOrphanUploads(afterGracePeriod)).resolves.toBe(1);
+      await expect(readFile(storedPath)).rejects.toMatchObject({ code: "ENOENT" });
     } finally {
+      unlinkMock.mockReset();
+      log.mockRestore();
+    }
+  });
+});
+
+describe("sweepOrphanUploads", () => {
+  it("deletes only old unreferenced uploads with matching names at the root", async () => {
+    const { host, location } = await setup();
+    const { id } = await submitVerification(host.id, location.id, image(), NOW);
+    const { filePath } = await verification(id);
+    const referenced = uploadPath(filePath!);
+    await utimes(referenced, oldMtime, oldMtime);
+    const legacyReference = await writeUpload(randomUUID() + ".png", oldMtime);
+    await prisma.$transaction((tx) => tx.verification.create({
+      data: { hostId: host.id, locationId: location.id, filePath: legacyReference },
+    }));
+
+    const orphan = await writeUpload(randomUUID() + ".png", oldMtime);
+    const fresh = await writeUpload(randomUUID() + ".png", new Date(NOW.getTime() - 60 * 1000));
+    const nonmatching = await writeUpload("notes.png", oldMtime);
+    const unsupported = await writeUpload(randomUUID() + ".txt", oldMtime);
+    const subdirectory = randomUUID() + ".png";
+    await mkdir(uploadPath(subdirectory));
+    const nested = await writeUpload(path.join(subdirectory, randomUUID() + ".png"), oldMtime);
+    await utimes(uploadPath(subdirectory), oldMtime, oldMtime);
+
+    await expect(sweepOrphanUploads(NOW)).resolves.toBe(1);
+
+    await expect(readFile(orphan)).rejects.toMatchObject({ code: "ENOENT" });
+    for (const file of [referenced, legacyReference, fresh, nonmatching, unsupported, nested]) {
+      expect(await readFile(file)).toEqual(Buffer.from(PNG));
+    }
+  });
+
+  it("returns zero when the upload directory does not exist", async () => {
+    await expect(sweepOrphanUploads(NOW)).resolves.toBe(0);
+  });
+
+  it("logs a failed unlink and continues deleting other orphans", async () => {
+    await mkdir(uploadDir);
+    await writeUpload(randomUUID() + ".png", oldMtime);
+    await writeUpload(randomUUID() + ".png", oldMtime);
+    const unlinkMock = vi.mocked(unlink).mockRejectedValueOnce(Object.assign(new Error("busy"), { code: "EPERM" }));
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(sweepOrphanUploads(NOW)).resolves.toBe(1);
+      expect(await readdir(uploadDir)).toHaveLength(1);
+      expect(log).toHaveBeenCalledOnce();
+    } finally {
+      unlinkMock.mockReset();
       log.mockRestore();
     }
   });

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, open, readFile, realpath, stat, unlink } from "node:fs/promises";
+import { lstat, mkdir, open, readFile, readdir, realpath, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 import { verifyDocument, type DocumentVerificationResult } from "@/lib/ai/verifyDocument";
 import { prisma } from "@/lib/db";
@@ -8,11 +8,14 @@ import { BookingError, TX_OPTIONS } from "./bookingCore";
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const UPLOAD_DIR = "uploads";
 export const AI_MIN_CONFIDENCE = 0.8;
+export const ORPHAN_MIN_AGE_MS = 10 * 60 * 1000;
 export const ALLOWED_TYPES = [
   { signature: Buffer.from([0xff, 0xd8, 0xff]), extension: ".jpg", contentType: "image/jpeg" },
   { signature: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), extension: ".png", contentType: "image/png" },
   { signature: Buffer.from("%PDF-"), extension: ".pdf", contentType: "application/pdf" },
 ] as const;
+
+const UPLOAD_UUID_PATTERN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 export type PendingVerificationView = {
   id: string;
@@ -64,18 +67,67 @@ export function shouldAutoApprove(
     && result.confidence >= AI_MIN_CONFIDENCE;
 }
 
-async function removeStoredFile(fileKey: string, root: string): Promise<void> {
+async function removeStoredFile(fileKey: string, root: string): Promise<boolean> {
   const candidate = resolveUploadKey(root, fileKey);
-  if (!candidate) return;
+  if (!candidate) return false;
 
   try {
     const canonicalRoot = await realpath(root);
     const parent = await realpath(path.dirname(candidate));
     // Resolve parent links, then unlink the entry itself even if it is a link.
-    if (isWithin(canonicalRoot, parent)) await unlink(path.join(parent, path.basename(candidate)));
+    if (!isWithin(canonicalRoot, parent)) return false;
+    await unlink(path.join(parent, path.basename(candidate)));
+    return true;
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    return false;
   }
+}
+
+export async function sweepOrphanUploads(now: Date = new Date()): Promise<number> {
+  const root = uploadRoot();
+  let entries;
+  try {
+    entries = await readdir(root, { withFileTypes: true });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return 0;
+    throw error;
+  }
+
+  const cutoff = now.getTime() - ORPHAN_MIN_AGE_MS;
+  const candidates: string[] = [];
+  for (const entry of entries) {
+    if (!entry.isFile()) continue;
+    const extension = path.extname(entry.name);
+    if (!UPLOAD_UUID_PATTERN.test(path.basename(entry.name, extension))) continue;
+    if (!ALLOWED_TYPES.some((type) => type.extension === extension)) continue;
+
+    try {
+      const file = await lstat(path.join(root, entry.name));
+      if (file.isFile() && file.mtimeMs <= cutoff) candidates.push(entry.name);
+    } catch (error) {
+      console.error("Could not inspect a verification upload during orphan cleanup", { filePath: entry.name, error });
+    }
+  }
+  if (candidates.length === 0) return 0;
+
+  const records = await prisma.verification.findMany({
+    where: { filePath: { not: null } },
+    select: { filePath: true },
+  });
+  // Protect existing absolute references to files in this root as well as relative keys.
+  const referenced = new Set(records.map(({ filePath }) => filePath && path.resolve(root, filePath)));
+
+  let deleted = 0;
+  for (const fileKey of candidates) {
+    if (referenced.has(path.join(root, fileKey))) continue;
+    try {
+      if (await removeStoredFile(fileKey, root)) deleted++;
+    } catch (error) {
+      console.error("Could not delete an orphaned verification upload", { filePath: fileKey, error });
+    }
+  }
+  return deleted;
 }
 
 export async function submitVerification(
@@ -188,11 +240,18 @@ export async function decideVerification(
     return record.filePath;
   }, TX_OPTIONS);
 
-  if (!filePath) return;
+  if (filePath) {
+    try {
+      await removeStoredFile(filePath, uploadRoot());
+    } catch (error) {
+      console.error("Could not delete the verification file after the decision", { verificationId: id, filePath, error });
+    }
+  }
   try {
-    await removeStoredFile(filePath, uploadRoot());
+    // Real time on purpose: a fake "now" must never make fresh, still-uncommitted uploads look old.
+    await sweepOrphanUploads();
   } catch (error) {
-    console.error("Could not delete the verification file after the decision", { verificationId: id, filePath, error });
+    console.error("Could not sweep orphaned verification uploads after the decision", { verificationId: id, error });
   }
 }
 
