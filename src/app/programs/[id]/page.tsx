@@ -58,6 +58,12 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
     keep.set("roots", roots.place);
     if (roots.languages.length) keep.set("lang", roots.languages.join(","));
   }
+  // Agreed tours this host missed, as reported by guests; nothing is said while it is 0.
+  const missed = host.noShows > 0 && (
+    <span className="block font-bold text-bad">
+      Missed {host.noShows} agreed {host.noShows === 1 ? "tour" : "tours"}
+    </span>
+  );
   const answers = host.profile.filter((p) => p.answer.trim());
   // The first photo is the main one, already shown large beside the article.
   const gallery = host.photos.filter((p) => p !== host.photoUrl);
@@ -155,6 +161,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
             {avgRating !== null
               ? `${avgRating.toFixed(1)} ★ from ${reviews.length} ${reviews.length === 1 ? "guest" : "guests"}`
               : "No reviews yet"}
+            {missed}
           </Fact>
         </dl>
 
@@ -209,10 +216,14 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
               <Stars n={Math.round(avgRating)} />
               <br />
               from {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
+              {missed}
             </span>
           </div>
         ) : (
-          <p className="text-soft">No reviews yet.</p>
+          <p className="text-soft">
+            No reviews yet.
+            {missed}
+          </p>
         )}
         <div className="grid gap-3">
           {reviews.map((r) => (
