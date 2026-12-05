@@ -50,6 +50,41 @@ async function ensureSlot(tx: Tx, programId: string, p: ProgramContent, startsAt
   return tx.slot.create({ data: { programId, startsAt, endsAt } });
 }
 
+const belgradeTime = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+type SeedLocation = (typeof HOSTS)[number]["locations"][number];
+
+/**
+ * The seed decides the verification state of its hosts, like their profile: a verified host keeps exactly one
+ * APPROVED row (the badge's source in the admin), a pending one exactly one PENDING row, anyone else none.
+ * Existing rows in the wanted state are kept (stable ids), the rest are deleted; an uploaded file of a deleted row
+ * is left to the orphan-upload sweep.
+ */
+async function syncVerification(tx: Tx, now: Date, hostId: string, locationId: string, loc: SeedLocation) {
+  const wanted = loc.verifiedSince ? "APPROVED" : loc.pendingVerification ? "PENDING" : null;
+  const rows = await tx.verification.findMany({ where: { hostId, locationId }, orderBy: [{ createdAt: "asc" }, { id: "asc" }] });
+  const keep = wanted ? rows.find((r) => r.status === wanted) : undefined;
+  const stale = rows.filter((r) => r !== keep).map((r) => r.id);
+  if (stale.length > 0) await tx.verification.deleteMany({ where: { id: { in: stale } } });
+
+  if (wanted === "APPROVED") {
+    const decision = { decidedBy: "ADMIN", docType: loc.verifiedDocType ?? null, sinceYear: loc.verifiedSince ?? null, filePath: null };
+    if (keep) await tx.verification.update({ where: { id: keep.id }, data: decision });
+    else await tx.verification.create({ data: { hostId, locationId, status: "APPROVED", createdAt: new Date(now.getTime() - 30 * DAY_MS), ...decision } });
+  } else if (wanted === "PENDING" && !keep) {
+    // No document file ships with the seed: the admin sees "The file is missing." and can still decide.
+    await tx.verification.create({ data: { hostId, locationId, status: "PENDING", createdAt: new Date(now.getTime() - DAY_MS) } });
+  }
+}
+
+/** Removes unbooked slots that still start at a time an earlier seed used for this program. */
+async function removeFormerSlots(tx: Tx, programId: string, p: ProgramContent) {
+  if (!p.formerTimes?.length) return;
+  const unbooked = await tx.slot.findMany({ where: { programId, bookings: { none: {} } } });
+  const former = unbooked.filter((s) => p.formerTimes!.includes(belgradeTime.format(s.startsAt))).map((s) => s.id);
+  if (former.length > 0) await tx.slot.deleteMany({ where: { id: { in: former } } });
+}
+
 async function seedHosts(tx: Tx, now: Date, passwordHash: string) {
   const locationIds = new Map<string, string>();
   for (const { slug, name, kind } of LOCATIONS) {
@@ -94,6 +129,7 @@ async function seedHosts(tx: Tx, now: Date, passwordHash: string) {
         create: { hostId: host.id, locationId, ...badge },
         update: badge,
       });
+      await syncVerification(tx, now, host.id, locationId, loc);
     }
 
     if (h.subscription === "active") {
@@ -139,9 +175,11 @@ async function seedHosts(tx: Tx, now: Date, passwordHash: string) {
         meetingPoint: p.meetingPoint,
         views: p.views,
       };
-      const existing = await tx.program.findFirst({ where: { hostId: host.id, title: p.title } });
+      const existing =
+        (await tx.program.findFirst({ where: { hostId: host.id, title: p.title } })) ??
+        (await tx.program.findFirst({ where: { hostId: host.id, title: { in: p.formerTitles ?? [] } } }));
       const program = existing
-        ? await tx.program.update({ where: { id: existing.id }, data })
+        ? await tx.program.update({ where: { id: existing.id }, data: { title: p.title, ...data } })
         : await tx.program.create({ data: { hostId: host.id, title: p.title, ...data } });
       programIds.set(`${h.key}/${p.title}`, program.id);
 
@@ -153,6 +191,7 @@ async function seedHosts(tx: Tx, now: Date, passwordHash: string) {
         else await tx.stop.create({ data: { programId: program.id, order, ...stop } });
       }
 
+      await removeFormerSlots(tx, program.id, p);
       for (const day of p.days) await ensureSlot(tx, program.id, p, belgradeAt(now, day, p.time));
     }
   }
@@ -183,6 +222,12 @@ async function seedBookings(tx: Tx, now: Date, programIds: Map<string, string>):
         },
         include: { slot: true },
       });
+    } else if (content.formerTimes?.includes(belgradeTime.format(booking.slot.startsAt))) {
+      // Booked by an earlier seed at an old start time: same day, new time; the token stays.
+      const oldSlotId = booking.slotId;
+      const slot = await ensureSlot(tx, programId, content, belgradeAt(booking.slot.startsAt, 0, content.time));
+      booking = await tx.booking.update({ where: { id: booking.id }, data: { slotId: slot.id }, include: { slot: true } });
+      if ((await tx.booking.count({ where: { slotId: oldSlotId } })) === 0) await tx.slot.delete({ where: { id: oldSlotId } });
     }
 
     if (b.reviews) {

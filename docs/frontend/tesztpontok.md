@@ -100,7 +100,7 @@ Megjött és bekötés alatt van: belépés, admin, regisztráció, `createProgr
 
 | Kell | Miért | Hol látszik |
 |---|---|---|
-| ~~`endSlotNow`~~ **kész** (PR #22, d530c93) – ~~ne a közös időpontot tegye a múltba~~ (`src/lib/services/touristBooking.ts`) | most az egész slot múltbeli lesz, ezért az ugyanarra az időpontra szóló többi nyitott kérés `EXPIRED` lesz – a demón a seedelt függő kérés (Lukas Becker, hétfő 18:00) így eltűnik, ha valaki ugyanazon az időponton lezár egy túrát | Requests, a turista foglalási oldala |
+| ~~`endSlotNow`~~ **kész** (PR #22, d530c93) – ~~ne a közös időpontot tegye a múltba~~ (`src/lib/services/touristBooking.ts`) | most az egész slot múltbeli lesz, ezért az ugyanarra az időpontra szóló többi nyitott kérés `EXPIRED` lesz – a demón a seedelt függő kérés (Lukas Becker, hétfő 08:30) így eltűnik, ha valaki ugyanazon az időponton lezár egy túrát | Requests, a turista foglalási oldala |
 | `paidUntil` a `subscription`-ben | a `currentPeriodEndsAt` a futó időszak vége; fizetés után az „Active until” nem mozdul | Plan |
 | a `monthlyPrice` jelentése próbaidő alatt | új alapítónál a próbaidő utáni ár jön, a seedelt alapítónál 0 | Plan |
 | `verification.ts`: dinamikus fájlrendszer-elérés | a build 8× figyelmeztet („Dynamic filesystem access causes tracing of the whole project”) | `npm run build` |

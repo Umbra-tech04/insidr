@@ -9,6 +9,7 @@ import { isActive, type Period } from "@/lib/domain/pricing";
 import { MAX_ANSWER_LENGTH, MAX_TAGLINE_LENGTH, PROFILE_QUESTIONS, validateProfile } from "@/lib/domain/profile";
 import { findConflict } from "@/lib/domain/slots";
 import { isTag } from "@/lib/domain/tags";
+import { decideVerification, listPendingVerifications } from "@/lib/services/verification";
 import { HOST_PHOTO_CREDITS } from "@/lib/ui/hostPhotoCredits";
 import { seedDemo } from "./demoSeed";
 
@@ -53,6 +54,7 @@ async function counts() {
     reviews: await prisma.review.count(),
     devMails: await prisma.devMail.count(),
     hostPhotos: await prisma.hostPhoto.count(),
+    verifications: await prisma.verification.count(),
   };
 }
 
@@ -107,12 +109,12 @@ describe("seedDemo: locations and hosts", () => {
     expect(await demoPeriodsCovering(NOW)).toHaveLength(1);
   });
 
-  it("shows the verified-local badge on four or five hosts only", async () => {
+  it("shows the verified-local badge with a document type, but not on every host", async () => {
     await seedDemo(prisma, NOW);
     const verified = await prisma.hostLocation.findMany({ where: { verifiedSince: { not: null } } });
     const hostIds = new Set(verified.map((v) => v.hostId));
     expect(hostIds.size).toBeGreaterThanOrEqual(4);
-    expect(hostIds.size).toBeLessThanOrEqual(5);
+    expect(hostIds.size).toBeLessThan(await prisma.host.count());
     for (const v of verified) expect(v.verifiedDocType).toBeTruthy();
   });
 });
@@ -179,7 +181,7 @@ describe("seedDemo: slots", () => {
     }
   });
 
-  it("starts the demo food walk at 18:00 Belgrade time", async () => {
+  it("starts the demo food walk at 08:30 Belgrade time, when the market is busy", async () => {
     await seedDemo(prisma, NOW);
     const host = await demoHost();
     const walk = await prisma.program.findFirstOrThrow({
@@ -187,7 +189,7 @@ describe("seedDemo: slots", () => {
       include: { slots: true },
     });
     expect(walk.slots.length).toBeGreaterThan(0);
-    for (const s of walk.slots) expect(belgradeHour(s.startsAt)).toBe("18:00");
+    for (const s of walk.slots) expect(belgradeHour(s.startsAt)).toBe("08:30");
   });
 
   it("keeps the buffer between the slots of each host", async () => {
@@ -407,5 +409,185 @@ describe("seedDemo: host profiles and photos", () => {
     await seedDemo(prisma, new Date(NOW.getTime() + DAY_MS));
     expect(await prisma.hostPhoto.count()).toBe(9 * PHOTOS_PER_HOST);
     for (const h of await seededHosts()) expect(h.photos, h.email).toHaveLength(PHOTOS_PER_HOST);
+  });
+});
+
+describe("seedDemo: content review fixes", () => {
+  async function host(email: string) {
+    return prisma.host.findUniqueOrThrow({
+      where: { email },
+      include: { programs: { include: { slots: { include: { bookings: true } } } }, locations: true, verifications: true },
+    });
+  }
+  const answersOf = (h: { answers: string }) => JSON.parse(h.answers) as string[];
+  const program = (h: Awaited<ReturnType<typeof host>>, title: string) => {
+    const p = h.programs.find((x) => x.title === title);
+    expect(p, title).toBeDefined();
+    return p!;
+  };
+  const MILA = "demo@insidr.app";
+  const STEVAN = "host2@insidr.app";
+  const IVANA = "ivana.saric@example.com";
+  const EVA = "eva.molnar@example.com";
+  const ZORAN = "zoran.horvat@example.com";
+  const ZORAN_TOUR = "Fish paprikash evening on Fisherman's Island";
+
+  it("starts Ivana's path from Brankov čardak, at the foot of the hill", async () => {
+    await seedDemo(prisma, NOW);
+    const [, place, remember] = answersOf(await host(IVANA));
+    expect(place).toContain("up from Brankov čardak");
+    expect(place).not.toMatch(/up to Brankov čardak/);
+    expect(remember).not.toMatch(/Brankov čardak.*(peak|top|ridge)/);
+  });
+
+  it("shows Fruška Gora in Ivana's place photos (photo 1 is her portrait)", async () => {
+    const credits = HOST_PHOTO_CREDITS.filter((c) => c.file.startsWith("/hosts/ivana-saric/"));
+    expect(credits).toHaveLength(3);
+    for (const c of credits) expect(c.url, c.file).not.toMatch(/geograph/i);
+    const places = credits.filter((c) => !c.file.endsWith("/1.jpg"));
+    expect(places.map((c) => c.file).sort()).toEqual(["/hosts/ivana-saric/2.jpg", "/hosts/ivana-saric/3.jpg"]);
+    for (const c of places) expect(c.title, c.file).toMatch(/Fru[sš]ka|Stra[zž]ilovo/i);
+  });
+
+  it("gives no opening hours for the market in Mila's texts", async () => {
+    await seedDemo(prisma, NOW);
+    const mila = await host(MILA);
+    const texts = [...answersOf(mila), program(mila, "Old Town food walk").description];
+    for (const t of texts) expect(t).not.toMatch(/\b(before|after|from|until|till|opens?)\s+(nine|eight|seven|six|ten|\d)/i);
+  });
+
+  it("moves old 18:00 food-walk slots to 08:30 on re-run, keeping the bookings and their tokens", async () => {
+    await seedDemo(prisma, NOW);
+    const walkId = program(await host(MILA), "Old Town food walk").id;
+    // An older seed started the walk at 18:00 Belgrade time: shift every slot 9.5 hours later.
+    const shift = 9.5 * 60 * 60 * 1000;
+    for (const s of await prisma.slot.findMany({ where: { programId: walkId } })) {
+      await prisma.$transaction((tx) =>
+        tx.slot.update({ where: { id: s.id }, data: { startsAt: new Date(s.startsAt.getTime() + shift), endsAt: new Date(s.endsAt.getTime() + shift) } }),
+      );
+    }
+    const tokensBefore = (await prisma.booking.findMany({ orderBy: { id: "asc" } })).map((b) => b.token);
+
+    await seedDemo(prisma, NOW);
+    const slots = await prisma.slot.findMany({ where: { programId: walkId }, include: { bookings: true } });
+    for (const s of slots) expect(belgradeHour(s.startsAt)).toBe("08:30");
+    expect(new Set(slots.map((s) => s.startsAt.getTime())).size).toBe(slots.length);
+    expect(slots.flatMap((s) => s.bookings)).toHaveLength(2);
+    expect((await prisma.booking.findMany({ orderBy: { id: "asc" } })).map((b) => b.token)).toEqual(tokensBefore);
+  });
+
+  it("meets Zoran at the entrance to Ribarsko ostrvo, with no claim about buses", async () => {
+    await seedDemo(prisma, NOW);
+    const zoran = await host(ZORAN);
+    const evening = program(zoran, ZORAN_TOUR);
+    expect(evening.meetingPoint).toMatch(/entrance to Ribarsko ostrvo/);
+    expect(evening.meetingPoint).not.toMatch(/bus|tram|line|stop/i);
+  });
+
+  it("calls Zoran's dish fish paprikash in his profile and his tour", async () => {
+    await seedDemo(prisma, NOW);
+    const zoran = await host(ZORAN);
+    const evening = program(zoran, ZORAN_TOUR);
+    for (const t of [zoran.bio, zoran.tagline, ...answersOf(zoran), evening.description]) {
+      expect(t).not.toMatch(/čorba|halász|fish soup/i);
+    }
+    expect(evening.description).toMatch(/fish paprikash/i);
+    expect(zoran.tagline).toMatch(/fish paprikash/i);
+  });
+
+  it("renames Zoran's existing fish soup tour instead of adding a second one", async () => {
+    await seedDemo(prisma, NOW);
+    const before = program(await host(ZORAN), ZORAN_TOUR);
+    // A database seeded before the rename still has the old title.
+    await prisma.program.update({ where: { id: before.id }, data: { title: "Fish soup evening on Fisherman's Island" } });
+    const programs = await prisma.program.count();
+
+    await seedDemo(prisma, NOW);
+
+    const zoran = await host(ZORAN);
+    expect(zoran.programs.map((p) => p.title)).toEqual([ZORAN_TOUR]);
+    expect(program(zoran, ZORAN_TOUR).id).toBe(before.id);
+    expect(await prisma.program.count()).toBe(programs);
+  });
+
+  it("keeps Zoran as the one host with an expired subscription", async () => {
+    await seedDemo(prisma, NOW);
+    const hosts = await prisma.host.findMany({ include: { subscriptions: true } });
+    expect(hosts.filter((h) => !active(h.subscriptions)).map((h) => h.email)).toEqual([ZORAN]);
+  });
+
+  it("has Luka verified as a local since 2023", async () => {
+    await seedDemo(prisma, NOW);
+    const luka = await host("luka.djordjevic@example.com");
+    expect(luka.locations.map((l) => l.verifiedSince)).toEqual([2023]);
+  });
+
+  it("has Ana cook paprikash and strudel in both her profile and her lunch", async () => {
+    await seedDemo(prisma, NOW);
+    const ana = await host("ana.lukic@example.com");
+    expect(answersOf(ana)[2]).toMatch(/paprikash and strudel/);
+    expect(answersOf(ana).join(" ")).not.toMatch(/beans/i);
+    expect(program(ana, "Home-cooked Vojvodina lunch").description).toMatch(/paprikash and strudel/);
+    const photo = HOST_PHOTO_CREDITS.find((c) => c.file === "/hosts/ana-lukic/3.jpg");
+    expect(photo?.subject).toMatch(/paprikash|strudel/i);
+  });
+
+  it("makes Ana's morning run an easy 5 km in 60 minutes, all paces welcome", async () => {
+    await seedDemo(prisma, NOW);
+    const run = program(await host("ana.lukic@example.com"), "Morning run on the Danube quay");
+    expect(run.description).toMatch(/\b5 km\b/);
+    expect(run.description).not.toMatch(/\b7 km\b/);
+    expect(run.description).toMatch(/all paces welcome/i);
+    expect(run.durationMinutes).toBe(60);
+  });
+
+  it("has Stevan and Eva verified, with an approved verification behind the badge", async () => {
+    await seedDemo(prisma, NOW);
+    for (const email of [STEVAN, EVA]) {
+      const h = await host(email);
+      expect(h.locations.every((l) => l.verifiedSince !== null && l.verifiedDocType), email).toBe(true);
+      expect(h.verifications.map((v) => v.status), email).toEqual(["APPROVED"]);
+    }
+  });
+
+  it("keeps Ivana not verified, with her document waiting in the admin queue", async () => {
+    await seedDemo(prisma, NOW);
+    const ivana = await host(IVANA);
+    expect(ivana.locations.map((l) => l.verifiedSince)).toEqual([null]);
+    expect(ivana.verifications.map((v) => v.status)).toEqual(["PENDING"]);
+    expect((await listPendingVerifications()).map((v) => v.hostName)).toContain("Ivana Šarić");
+  });
+
+  it("gives every badge-holder an approved verification and nobody else one", async () => {
+    await seedDemo(prisma, NOW);
+    const hosts = await prisma.host.findMany({ include: { locations: true, verifications: true } });
+    for (const h of hosts) {
+      const badge = h.locations.some((l) => l.verifiedSince !== null);
+      expect(h.verifications.some((v) => v.status === "APPROVED"), h.email).toBe(badge);
+    }
+  });
+
+  it("updates the verified state of hosts that already exist", async () => {
+    await seedDemo(prisma, NOW);
+    const stevan = await host(STEVAN);
+    // An older seed left Stevan without a badge or a verification.
+    await prisma.$transaction(async (tx) => {
+      await tx.hostLocation.updateMany({ where: { hostId: stevan.id }, data: { verifiedSince: null, verifiedDocType: null } });
+      await tx.verification.deleteMany({ where: { hostId: stevan.id } });
+    });
+    await seedDemo(prisma, NOW);
+    const after = await host(STEVAN);
+    expect(after.locations.every((l) => l.verifiedSince !== null)).toBe(true);
+    expect(after.verifications.map((v) => v.status)).toEqual(["APPROVED"]);
+  });
+
+  it("puts Ivana back in the queue on re-run, even after an admin decided her document", async () => {
+    await seedDemo(prisma, NOW);
+    const [pending] = (await listPendingVerifications()).filter((v) => v.hostName === "Ivana Šarić");
+    await decideVerification(pending.id, { approve: true, docType: "UTILITY_BILL", sinceYear: 2015 }, "ADMIN");
+    await seedDemo(prisma, NOW);
+    const ivana = await host(IVANA);
+    expect(ivana.locations.map((l) => l.verifiedSince)).toEqual([null]);
+    expect(ivana.verifications.map((v) => v.status)).toEqual(["PENDING"]);
   });
 });
