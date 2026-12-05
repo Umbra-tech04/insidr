@@ -1,6 +1,6 @@
 # Tervdokumentum – helyi házigazdák platform (BizKod 9.1)
 
-Dátum: 2026-12-05. Munkanév: **Lokal** (a végleges nevet a csapat dönti el). Forrásanyag: `research/01–05`.
+Dátum: 2026-12-05. Név: **Insidr**. Forrásanyag: `docs/research/01–05`.
 
 ## 1. Mi ez, és miért
 
@@ -8,7 +8,7 @@ A feladat: kössük össze a turistákat helyi idegenvezetőkkel vagy házigazd�
 
 A mi válaszunk egy PWA, ahol **a helyi ember a termék**. A turista érdeklődés alapján talál házigazdát és programot. Az útvonalat a házigazda tervezi (megállók a térképen). A megállapodás a programon, az időponton, a létszámon és az áron szól. Fizetés készpénzben, a helyszínen.
 
-Amivel különbözünk a versenytársaktól (`research/01`):
+Amivel különbözünk a versenytársaktól (`docs/research/01`):
 - A meglévő platformok túratermékeket árulnak, és 20–32% jutalékot vonnak le. Mi **nem vonunk le jutalékot**, a házigazda kis havidíjat fizet.
 - Kifejezetten nem engedélyes „házigazdák” is lehetnek, ezért a **bizalom** a fő kérdés. Erre szolgál a jelvény („1+ éve itt él”), az elérhetőség, ami csak a megállapodás után látszik, és a kétirányú értékelés, ami csak valódi foglalás után adható.
 - A Balkán széttöredezett piac, magyar–szerb fókuszú szereplő nincs rajta.
@@ -38,7 +38,7 @@ Amivel különbözünk a versenytársaktól (`research/01`):
 
 - **Idő:** kb. 8 óra a terv elkészülte után. Csapat: 1 backend, 1 frontend, 1 prezentáció.
 - **A gépen futnia kell** (localhost), és a zsűri a forráskódot is lefuttathatja. Kell hozzá egy `npm install`, egy `npm run setup` (adatbázis és seed) és egy `npm run dev`.
-- **Jog** (`research/03`): a fizetős idegenvezetéshez a régió legtöbb országában engedély kell. Ezért „házigazdai élményeket” listázunk, az engedélyes vezetők jelvényt kapnak, és a házigazda nyilatkozik a jogszerű működésről.
+- **Jog** (`docs/research/03`): a fizetős idegenvezetéshez a régió legtöbb országában engedély kell. Ezért „házigazdai élményeket” listázunk, az engedélyes vezetők jelvényt kapnak, és a házigazda nyilatkozik a jogszerű működésről.
 - **Fizetés:** a Stripe Connect nem fizet ki szerb fiókokra. Ezért a turista és a házigazda között készpénz van, a havidíjat a demóban szimuláljuk.
 - **Adat:** GDPR és a szerb adatvédelmi törvény. Az igazolás fájlját az ellenőrzés után töröljük, csak az eredményt tároljuk. A turista adataiból csak a minimumot kérjük (név, e-mail, telefon csak megállapodás után). A Gemini ingyenes keretében a Google felhasználja az adatot, ezért oda csak kitalált dokumentum mehet.
 
@@ -60,7 +60,7 @@ Amivel különbözünk a versenytársaktól (`research/01`):
 - **Házigazda:** fiókja van (e-mail és jelszó), és aktív előfizetés kell ahhoz, hogy megjelenjen.
 - **Admin:** jelszavas admin-oldal az igazolásokhoz.
 
-### Csomagok (`research/05`)
+### Csomagok (`docs/research/05`)
 | | Standard | Pro |
 |---|---|---|
 | Ár | 5 €/hó | 9 €/hó |
@@ -104,11 +104,11 @@ Mellékágak: `DECLINED`, `CANCELLED` (bármelyik fél lemondhatja a kezdés el�
 
 ## 6. Technika (döntve)
 
-- **Next.js** (App Router) + **TypeScript**, **Tailwind**.
+- **Next.js** (App Router) + **TypeScript**, **Tailwind**. A felület **angol** (a felhasználók külföldi turisták), a dokumentáció magyar.
 - **SQLite + Prisma**. Seed-adat: Újvidék (város) és egy vidéki régió (Fruška Gora / falvak), 8–10 házigazda, 12–15 program, időpontok a következő 14 napra, néhány korábbi értékelés.
 - **Leaflet + OpenStreetMap**, API-kulcs nélkül.
 - **PWA:** manifest és ikon, így telepíthető. Az offline cache csak akkor készül, ha marad idő.
-- **Gemini** (`@google/genai`), a kulcs a `.env.local`-ban. Ingyenes keret, csak kitalált dokumentumokkal.
+- **Gemini** (`@google/genai`), a kulcs a `.env`-ban. Ingyenes keret, csak kitalált dokumentumokkal.
 - **Auth:** a házigazda e-maillel és jelszóval lép be (a jelszó hashelve), a munkamenet httpOnly cookie-ban van. Az admin jelszava egy környezeti változóban (`ADMIN_PASSWORD`). A turista egy titkos tokenes linkkel éri el a foglalását.
 - **Teszt:** unit teszt az árazásra, az ütközésvizsgálatra és a létszám-ellenőrzésre (Vitest).
 
@@ -132,8 +132,8 @@ Mellékágak: `DECLINED`, `CANCELLED` (bármelyik fél lemondhatja a kezdés el�
 
 ## 9. Prezentáció (a feladat öt kérdése)
 
-1. **Probléma és kinek:** túl sok, túl általános ajánlás. A helyiek pedig nem találnak vendéget, mert a platformok drágák (20–32%). Adatok: `research/01`, `02`.
+1. **Probléma és kinek:** túl sok, túl általános ajánlás. A helyiek pedig nem találnak vendéget, mert a platformok drágák (20–32%). Adatok: `docs/research/01`, `02`.
 2. **Hogyan működik:** élő demó mindkét oldalról, plusz az AI-ellenőrzés videóról.
 3. **Miért mi:** nincs jutalék, ember a termék, bizalmi elemek, balkáni fókusz.
-4. **Üzlet:** a havidíjas csomagok, az alapítói program, az indulás Újvidéken (kínálat személyesen, kereslet a hostelekkel és a turisztikai irodával közösen), aztán Belgrád és Budapest. Első éves költség és fedezet: `research/04`, `05` (Innovációs Alap mini grant).
+4. **Üzlet:** a havidíjas csomagok, az alapítói program, az indulás Újvidéken (kínálat személyesen, kereslet a hostelekkel és a turisztikai irodával közösen), aztán Belgrád és Budapest. Első éves költség és fedezet: `docs/research/04`, `05` (Innovációs Alap mini grant).
 5. **Sikermutató:** a fizető házigazdák havi **megújítási aránya**. Valódi pénzbe kerül, ezért nehéz kijátszani, és csak akkor magas, ha a turista-oldal is működik.

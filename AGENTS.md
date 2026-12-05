@@ -1,24 +1,17 @@
-# Útmutató ügynököknek
+<!-- BEGIN:nextjs-agent-rules -->
 
-Mielőtt bármit módosítasz, olvasd el ezt a két dokumentumot, ebben a sorrendben:
+## This is NOT the Next.js you know
 
-1. [`docs/design.md`](docs/design.md): a terv (mit építünk és miért, termékszabályok, döntések). Ha vita van, ez a mérvadó.
-2. [`docs/superpowers/plans/2026-12-05-lokal-mvp.md`](docs/superpowers/plans/2026-12-05-lokal-mvp.md): a megvalósítási terv feladatokra bontva (B = backend, F = frontend, P = prezentáció), interfészekkel, tesztekkel és idővonallal. Mindig csak a neked kiosztott feladaton dolgozz.
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
-## Eltérések a tervtől ebben a repóban
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
-- A terv `bizkod/` mappája **ennek a repónak a gyökere**. Az alkalmazás a `web/` mappába kerül.
-- A B0 5. lépése (git init, GitHub-repó létrehozása) már kész, hagyd ki.
-- A tervben hivatkozott `research/01–05` és `INSTALLED.md` még nincs a repóban.
-- `.env.example` és `.env.local` még nincs a repóban. A B0 hozza létre a `web/.env.example`-t (kulcsnevek, értékek nélkül). A `web/.env.local`-t mindenki helyben készíti el belőle. A README gyökér `.env` lépése a B0 után ehhez igazodik.
+<!-- END:nextjs-agent-rules -->
 
-## Parancsok (a `web/` létrejötte után)
+<!-- BEGIN:nextjs-agent-upgrade -->
 
-- Indítás tiszta gépen: `cd web && npm install && npm run setup && npm run dev` → http://localhost:3000
-- Tesztek: `cd web && npm test`
+## Next.js upgrade reminders
 
-## Csapatszabályok
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
-- A stabil ág a `main`. Új munka `feature/<rovid-nev>` ágon készül, és csak pull requesten keresztül kerül a `main`-re, legalább egy csapattag átnézése után.
-- A kód és a commit üzenetek angolul, a dokumentáció magyarul.
-- Titkot soha ne commitolj. A titkok csak a `web/.env.local`-ban lehetnek, és az nincs commitolva.
+<!-- END:nextjs-agent-upgrade -->
