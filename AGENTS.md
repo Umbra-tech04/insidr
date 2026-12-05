@@ -15,3 +15,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Database rule
+
+- Run every database write inside `prisma.$transaction`, including capacity checks (read and write in the same transaction).
+- Why: the SQLite adapter uses a single connection. A write outside a transaction issued while another transaction is open becomes part of that transaction and is silently lost if it rolls back. Transactions themselves are queued, so they are safe.
+- Send mails with the transaction client (`sendMail(..., tx)`), so they commit or roll back with the state change.
