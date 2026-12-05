@@ -12,7 +12,8 @@ export const SESSION_DAYS = 7;
 export const SESSION_TOKEN_BYTES = 32;
 export const ADMIN_SESSION_HOURS = 8;
 export const ADMIN_KEY_SALT = "insidr-admin-cookie-v1";
-export const ADMIN_KEY_SCRYPT_N = 2 ** 15;
+export const ADMIN_KEY_SCRYPT_OPTIONS = { N: 2 ** 15, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
+export const ADMIN_KEY_BYTES = 32;
 export const ADMIN_PASSWORD_PLACEHOLDER = "change-me";
 export const HOST_LOGIN_PATH = "/host/login";
 export const ADMIN_LOGIN_PATH = "/admin/login";
@@ -20,7 +21,6 @@ export const ADMIN_LOGIN_PATH = "/admin/login";
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const ADMIN_COOKIE_PATTERN = /^(-?\d+)\.([0-9a-f]{64})$/;
-const ADMIN_KEY_SCRYPT_MAXMEM = 64 * 1024 * 1024;
 // Match the cost of the stored host password hashes for unknown emails.
 const DUMMY_HOST_PASSWORD_HASH = "$2b$10$1WXwKd7rUyqDGw259/FLcuewShWCQkbtWrLdYDmLI53EBXMQhvfdS";
 
@@ -59,12 +59,7 @@ function configuredAdminPassword(): string | undefined {
 function adminSigningKey(password: string): Buffer {
   let key = adminSigningKeys.get(password);
   if (!key) {
-    key = scryptSync(password, ADMIN_KEY_SALT, 32, {
-      N: ADMIN_KEY_SCRYPT_N,
-      r: 8,
-      p: 1,
-      maxmem: ADMIN_KEY_SCRYPT_MAXMEM,
-    });
+    key = scryptSync(password, ADMIN_KEY_SALT, ADMIN_KEY_BYTES, ADMIN_KEY_SCRYPT_OPTIONS);
     adminSigningKeys.set(password, key);
   }
   return key;
