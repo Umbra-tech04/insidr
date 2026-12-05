@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ActionForm } from "@/components/host/ActionForm";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { dayLabel } from "@/lib/ui/format";
-import { getDashboard } from "@/lib/ui/hostData";
+import { getDashboard, paidUntil } from "@/lib/ui/hostData";
 import { pay } from "./actions";
 
 export const metadata: Metadata = { title: "My plan" };
@@ -43,7 +43,8 @@ const usage = (used: number, max: number | null, word: string) =>
   max === null ? `${used} ${word}s` : `${used} of ${max} ${max === 1 ? word : `${word}s`}`;
 
 async function Plan() {
-  const { subscription: sub, limits } = await getDashboard();
+  const { host, subscription: sub, limits } = await getDashboard();
+  const until = await paidUntil(host.id);
   const proPrice = PRO_PRICE - (sub.isFounder ? FOUNDER_DISCOUNT : 0);
   return (
     <section className="panel grid gap-4 p-5" aria-label="Your plan">
@@ -51,7 +52,7 @@ async function Plan() {
         <strong className="display text-3xl">{sub.plan === "PRO" ? "Pro" : "Standard"}</strong>
         {sub.active ? (
           <span className="font-bold text-ok">
-            Active{sub.currentPeriodEndsAt && ` until ${dayLabel(sub.currentPeriodEndsAt)}`}
+            Active{until && ` until ${dayLabel(until)}`}
           </span>
         ) : (
           <span className="font-bold text-bad">Expired – guests cannot find you</span>
@@ -71,7 +72,7 @@ async function Plan() {
       <ActionForm action={pay} className="grid gap-3">
         <div className="flex flex-wrap gap-3">
           <button className="btn" name="plan" value={sub.plan}>
-            Pay this month (simulated)
+            Pay this month
           </button>
           {sub.plan === "STANDARD" && (
             <button className="btn-line" name="plan" value="PRO">
@@ -79,6 +80,7 @@ async function Plan() {
             </button>
           )}
         </div>
+        <p className="text-sm text-mute">Payments are simulated in this version.</p>
       </ActionForm>
     </section>
   );

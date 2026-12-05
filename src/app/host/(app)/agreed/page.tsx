@@ -26,7 +26,6 @@ async function Agreements() {
   const sorted = agreements.toSorted((a, b) => a.slot.startsAt.localeCompare(b.slot.startsAt));
   const days = Map.groupBy(sorted, (a) => dayKey(a.slot.startsAt));
   const cash = agreements.reduce((sum, a) => sum + a.finalPriceEur, 0);
-  const devTools = process.env.DEV_TOOLS === "true";
   return (
     <>
       <Lead>
@@ -37,7 +36,7 @@ async function Agreements() {
         <section key={list[0].slot.startsAt} className="panel" aria-label={dayLabel(list[0].slot.startsAt)}>
           <h2 className="border-b border-line px-5 py-3.5 text-lg font-extrabold">{dayLabel(list[0].slot.startsAt)}</h2>
           {list.map((a) => (
-            <Agreement key={a.id} a={a} devTools={devTools} />
+            <Agreement key={a.id} a={a} />
           ))}
         </section>
       ))}
@@ -45,7 +44,7 @@ async function Agreements() {
   );
 }
 
-function Agreement({ a, devTools }: { a: HostAgreementView; devTools: boolean }) {
+function Agreement({ a }: { a: HostAgreementView }) {
   return (
     <article className="grid gap-3 border-b border-edge px-5 py-[18px] last:border-b-0">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -79,7 +78,7 @@ function Agreement({ a, devTools }: { a: HostAgreementView; devTools: boolean })
           {a.touristEmail}
         </a>
       </div>
-      <AgreementActions bookingId={a.id} name={a.touristName} devTools={devTools} />
+      <AgreementActions bookingId={a.id} name={a.touristName} />
     </article>
   );
 }
