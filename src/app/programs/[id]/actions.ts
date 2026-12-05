@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { BookingError, createRequest } from "@/lib/services/bookings";
 import { errorText } from "@/lib/ui/format";
+import { placeText } from "@/lib/ui/guides";
 import { composeRoots, parseLanguages } from "@/lib/ui/roots";
 
 export type RequestFields = {
@@ -25,7 +26,7 @@ export async function requestBooking(_prev: RequestState, form: FormData): Promi
     story: text("story"),
   };
   // A family-village request carries its place, languages and story in the message (see roots.ts).
-  const rootsPlace = text("rootsPlace").slice(0, 80);
+  const rootsPlace = placeText(form.get("rootsPlace"));
   if (rootsPlace && !fields.story)
     return {
       error: "Tell us what you know about your family and the place.",
