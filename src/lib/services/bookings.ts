@@ -1,89 +1,33 @@
 // Booking service (B3): request, agreement, cancellation. Every write runs in prisma.$transaction
 // and every mail is sent with the transaction client (see AGENTS.md "Database rule").
 import { prisma } from "@/lib/db";
-import type { Prisma } from "@/generated/prisma/client";
-import { effectiveStatus, type BookingStatus } from "@/lib/domain/bookingStatus";
-import { canConfirm, type GroupType } from "@/lib/domain/capacity";
+import type { BookingStatus } from "@/lib/domain/bookingStatus";
 import { isBookable, type Interval } from "@/lib/domain/slots";
+import {
+  BookingError,
+  currentStatus,
+  hasRoom,
+  HOST_LINK,
+  loadById,
+  loadByToken,
+  PENDING,
+  relevantSlot,
+  totalPrice,
+  touristLink,
+  TX_OPTIONS,
+  when,
+  type LoadedBooking,
+  type LoadedProgram as Program,
+  type Tx,
+} from "./bookingCore";
 import { sendMail } from "./mail";
 
-export type BookingErrorCode = "NOT_FOUND" | "FORBIDDEN" | "FULL" | "NOT_BOOKABLE" | "BAD_STATE" | "INVALID_INPUT";
-
-/** Domain error with a stable code; the UI translates the code, the message is English for logs. */
-export class BookingError extends Error {
-  constructor(
-    public readonly code: BookingErrorCode,
-    message: string,
-  ) {
-    super(message);
-    this.name = "BookingError";
-  }
-}
+export { BookingError, type BookingErrorCode } from "./bookingCore";
 
 export type HostAction =
   | { kind: "ACCEPT" }
   | { kind: "DECLINE"; reply?: string }
   | { kind: "COUNTER"; slotId?: string; priceEur?: number; reply?: string };
-
-type Tx = Prisma.TransactionClient;
-
-// Transactions are queued on the single SQLite connection; give waiting ones enough time.
-const TX_OPTIONS = { maxWait: 10_000, timeout: 10_000 };
-
-const PENDING: BookingStatus[] = ["EMAIL_PENDING", "REQUESTED", "COUNTER_OFFERED"];
-
-const bookingInclude = {
-  slot: { include: { program: { include: { host: true } } } },
-  counterSlot: true,
-} as const;
-
-type LoadedBooking = Prisma.BookingGetPayload<{ include: typeof bookingInclude }>;
-type Program = LoadedBooking["slot"]["program"];
-
-function loadById(tx: Tx, id: string) {
-  return tx.booking.findUnique({ where: { id }, include: bookingInclude });
-}
-
-function loadByToken(tx: Tx, token: string) {
-  return tx.booking.findUnique({ where: { token }, include: bookingInclude });
-}
-
-/** The slot that decides expiry: the offered one for a counter offer with a new slot. */
-function relevantSlot(b: LoadedBooking): Interval {
-  return b.status === "COUNTER_OFFERED" && b.counterSlot ? b.counterSlot : b.slot;
-}
-
-function currentStatus(b: LoadedBooking, now: Date): BookingStatus {
-  return effectiveStatus(b.status as BookingStatus, relevantSlot(b), now);
-}
-
-/** Total price of an agreement: per-person price x guests, or the group price. */
-function totalPrice(program: Program, guests: number): number {
-  return program.priceMode === "PER_GROUP" ? program.priceEur : program.priceEur * guests;
-}
-
-async function hasRoom(tx: Tx, program: Program, slotId: string, guests: number): Promise<boolean> {
-  const confirmed = await tx.booking.aggregate({
-    where: { slotId, status: "CONFIRMED" },
-    _sum: { guests: true },
-    _count: true,
-  });
-  return canConfirm(
-    { groupType: program.groupType as GroupType, maxGuests: program.maxGuests },
-    confirmed._sum.guests ?? 0,
-    confirmed._count,
-    guests,
-  );
-}
-
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Europe/Belgrade",
-  dateStyle: "medium",
-  timeStyle: "short",
-});
-const when = (d: Date) => dateFormat.format(d);
-const touristLink = (token: string) => `/b/${token}`;
-const HOST_LINK = "/host";
 
 /** A private slot allows one agreement: decline every other pending request for it, with a mail each. */
 async function declineOthersOnPrivateSlot(tx: Tx, program: Program, slotId: string, keepId: string) {
