@@ -10,7 +10,7 @@ import { dayKey, dayLabel, tagLabel } from "@/lib/ui/format";
 import { PEOPLE_MAX, parseSearch, searchGuides, searchHref, type SearchInput } from "@/lib/ui/guides";
 
 // The root template does not apply to the root segment's own page.
-export const metadata: Metadata = { title: { absolute: "Explore · insidrs" } };
+export const metadata: Metadata = { title: { absolute: "Explore · insidRS" } };
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -24,7 +24,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
           aria-hidden="true"
           className="pointer-events-none absolute top-[-2vw] left-[-1.5vw] -z-1 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--amber)_50%,transparent),color-mix(in_srgb,var(--ember)_8%,transparent)_78%,transparent)] bg-clip-text font-display text-[15vw] leading-[0.8] tracking-[-0.04em] whitespace-nowrap text-transparent uppercase select-none [font-variation-settings:'wdth'_150,'wght'_900]"
         >
-          insidrs
+          insidRS
         </div>
         <div className="grid max-w-[660px] gap-[18px] pt-[clamp(30px,6.5vw,104px)]">
           <h1 className="display on-scene text-[clamp(38px,5.6vw,86px)] leading-[0.94] tracking-[-0.02em]">Knock on a local&apos;s door.</h1>

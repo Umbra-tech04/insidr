@@ -9,8 +9,8 @@ export function TopBar() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-[var(--topbg)] backdrop-blur-md">
       <div className="relative flex items-center justify-between gap-4 px-[clamp(12px,4vw,52px)] py-3">
-        <Link href="/" className="mark" aria-label="insidrs, home">
-          insidrs
+        <Link href="/" className="mark" aria-label="insidRS, home">
+          insidRS
         </Link>
         {/* The session cookie is read at request time, so it streams in after the static bar. */}
         <Suspense fallback={<TopNavPlaceholder />}>
