@@ -42,12 +42,12 @@ export function BookPanel(p: Props) {
 
   if (!p.slots.length)
     return (
-      <p className="text-soft">
-        {p.firstName} has no free times right now.{" "}
-        <Link href={p.roots ? "/roots" : "/"} className="link">
+      <div className="grid justify-items-start gap-3">
+        <p className="text-soft">{p.firstName} has no free times right now.</p>
+        <Link href={p.roots ? "/roots" : "/"} className="btn-line">
           Find another local
         </Link>
-      </p>
+      </div>
     );
 
   const pickDay = (d: string) => {
@@ -153,7 +153,7 @@ export function BookPanel(p: Props) {
               p.roots.languages.length ? ` and speak ${andList(p.roots.languages.map((l) => ROOTS_LANGUAGES[l]))}` : ""
             }.`}
           />
-          <p id="bk-story-hint" className="mt-1 text-[13px] text-mute">
+          <p id="bk-story-hint" className="mt-1 text-[13px] text-soft">
             {ROOTS_PROMISE}
           </p>
         </div>
@@ -176,7 +176,7 @@ export function BookPanel(p: Props) {
       <button type="submit" className="btn-accent w-full" disabled={pending || !slot}>
         {pending ? "Sending…" : p.roots ? "Send my request" : "Request to book"}
       </button>
-      <p className="text-[13px] text-mute">No payment now. {p.firstName} answers first.</p>
+      <p className="text-[13px] text-soft">No payment now. {p.firstName} answers first.</p>
     </form>
   );
 }
@@ -214,7 +214,7 @@ function Field({
       </label>
       <input id={id} name={name} className="inp" aria-describedby={hint ? `${id}-hint` : undefined} {...input} />
       {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-[13px] text-mute">
+        <p id={`${id}-hint`} className="mt-1 text-[13px] text-soft">
           {hint}
         </p>
       )}

@@ -67,7 +67,7 @@ async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
           <p className="text-sm text-soft">
             {when(b.slot)} · {people(b.guests)}
           </p>
-          <Link href={`/programs/${b.program.id}`} className="link justify-self-start text-sm">
+          <Link href={`/programs/${b.program.id}`} className="btn-line px-3 py-2 text-sm mt-1 justify-self-start">
             {host}&apos;s page
           </Link>
         </div>
@@ -84,15 +84,13 @@ async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
         )}
         <State b={b} host={host} token={token} fullClosed={sp.closed === "full"} roots={roots} />
         {roots && <Told roots={roots} host={host} />}
-        {roots && open && <p className="text-[13px] text-mute">{ROOTS_PROMISE}</p>}
+        {roots && open && <p className="text-[13px] text-soft">{ROOTS_PROMISE}</p>}
       </section>
 
       {closed && (
-        <p>
-          <Link href={roots ? `/roots?${new URLSearchParams({ place: roots.place })}` : "/"} className="link">
-            Find another local
-          </Link>
-        </p>
+        <Link href={roots ? `/roots?${new URLSearchParams({ place: roots.place })}` : "/"} className="btn justify-self-start">
+          Find another local
+        </Link>
       )}
     </>
   );
@@ -166,12 +164,12 @@ function State({
             We sent a link to <strong className="text-fg">{b.touristEmail}</strong>. Open it to send your request to {host}.
           </p>
           <p className="text-sm text-soft">
-            No email after a few minutes? Look in your spam folder. Wrong address?{" "}
-            <Link href={`/programs/${b.program.id}?${again}`} className="link">
-              Send a new request
-            </Link>
-            . This one never reaches {host} and holds no place.
+            No email after a few minutes? Look in your spam folder. Wrong address? Send a new request: this one never reaches {host} and
+            holds no place.
           </p>
+          <Link href={`/programs/${b.program.id}?${again}`} className="btn-line justify-self-start">
+            Send a new request
+          </Link>
         </>
       );
     case "REQUESTED":
@@ -225,7 +223,7 @@ function State({
               {b.program.meetingPoint}
               <br />
               <a
-                className="link text-sm"
+                className="btn-line px-3 py-2 text-sm mt-2"
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(b.program.meetingPoint)}`}
                 target="_blank"
                 rel="noreferrer"
@@ -238,17 +236,18 @@ function State({
             <Fact term="Bring">€{b.finalPriceEur} in cash, on the day</Fact>
             {b.contact && (
               <Fact term={`Reach ${host}`}>
-                {b.contact.hostPhone && (
-                  <>
-                    <a className="link" href={`tel:${b.contact.hostPhone.replace(/\s/g, "")}`}>
-                      {b.contact.hostPhone}
+                {b.contact.hostPhone && <span className="block">{b.contact.hostPhone}</span>}
+                <span className="block [overflow-wrap:anywhere]">{b.contact.hostEmail}</span>
+                <span className="mt-2 flex flex-wrap gap-2">
+                  {b.contact.hostPhone && (
+                    <a className="btn-line px-3 py-2 text-sm" href={`tel:${b.contact.hostPhone.replace(/\s/g, "")}`}>
+                      Call {host}
                     </a>
-                    <br />
-                  </>
-                )}
-                <a className="link" href={`mailto:${b.contact.hostEmail}`}>
-                  {b.contact.hostEmail}
-                </a>
+                  )}
+                  <a className="btn-line px-3 py-2 text-sm" href={`mailto:${b.contact.hostEmail}`}>
+                    Email {host}
+                  </a>
+                </span>
               </Fact>
             )}
           </dl>
@@ -345,7 +344,7 @@ function Quote({ label, children }: { label: string; children: React.ReactNode }
 function Fact({ term, children }: { term: string; children: React.ReactNode }) {
   return (
     <div className="bg-panel px-4 py-3">
-      <dt className="text-[13px] font-bold text-mute">{term}</dt>
+      <dt className="text-[13px] font-bold text-soft">{term}</dt>
       <dd className="font-bold">{children}</dd>
     </div>
   );

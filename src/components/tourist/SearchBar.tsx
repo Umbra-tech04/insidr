@@ -1,10 +1,10 @@
 "use client";
 
 import Form from "next/form";
-import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { LocationView, Tag } from "@/lib/views";
 import { DayPicker } from "./DayPicker";
+import { PeopleStepper } from "./PeopleStepper";
 
 type Place = { location: LocationView; guides: number };
 type Props = {
@@ -15,15 +15,13 @@ type Props = {
   today: string;
   places: Place[];
   total: number;
-  /** Server-built links for the stepper, so it works without JavaScript too. */
-  fewerHref: string | null;
-  moreHref: string | null;
+  maxPeople: number;
 };
 
 const locals = (n: number) => `${n} ${n === 1 ? "local" : "locals"}`;
 const kindLabel = (l: LocationView) => (l.kind === "CITY" ? "City" : "Countryside");
 const cell = "relative grid content-center gap-0.5 border-t border-line px-4 first:border-t-0 sm:border-t-0 sm:border-l py-2.5 first:border-l-0 focus-within:shadow-[inset_0_-4px_0_var(--ember)]";
-const cap = "text-xs font-bold text-mute";
+const cap = "text-xs font-bold text-soft";
 const big = "font-display text-[21px] [font-variation-settings:'wdth'_110,'wght'_800]";
 
 /** The one-line search: Where (own dropdown), When (own calendar), People (stepper). A GET form to "/". */
@@ -69,10 +67,9 @@ export function SearchBar(p: Props) {
   }
 
   return (
-    <Form action="/" className="grid grid-cols-1 border-2 border-strong bg-card text-fg shadow-[0_18px_50px_-18px_rgba(0,0,0,0.6)] sm:grid-cols-[minmax(0,1.2fr)_minmax(170px,1fr)_auto]">
+    <Form action="/" scroll={false} className="grid grid-cols-1 border-2 border-strong bg-card text-fg shadow-[0_18px_50px_-18px_color-mix(in_srgb,var(--bg)_70%,transparent)] sm:grid-cols-[minmax(0,1.2fr)_minmax(170px,1fr)_auto]">
       <input type="hidden" name="where" defaultValue={p.where ?? ""} ref={whereRef} />
       {p.tags.length > 0 && <input type="hidden" name="tags" defaultValue={p.tags.join(",")} />}
-      <input type="hidden" name="people" defaultValue={p.people} />
 
       <div className={cell} ref={boxRef}>
         <span className={cap} id={`${id}-l`}>
@@ -104,7 +101,7 @@ export function SearchBar(p: Props) {
             id={`${id}-list`}
             role="listbox"
             aria-labelledby={`${id}-l`}
-            className="absolute -inset-x-px top-[calc(100%+8px)] z-10 min-w-[min(310px,90vw)] border-2 border-strong bg-card p-1.5 text-fg shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]"
+            className="absolute -inset-x-px top-[calc(100%+8px)] z-10 min-w-[min(310px,90vw)] border-2 border-strong bg-card p-1.5 text-fg shadow-[0_24px_60px_-20px_color-mix(in_srgb,var(--bg)_80%,transparent)]"
           >
             {options.map((o, i) => (
               <li
@@ -120,7 +117,7 @@ export function SearchBar(p: Props) {
               >
                 <span>
                   <strong className="block font-display text-lg leading-tight [font-variation-settings:'wdth'_110,'wght'_800]">{o.name}</strong>
-                  <small className="block text-[13px] font-semibold text-mute">{o.sub}</small>
+                  <small className="block text-[13px] font-semibold text-soft">{o.sub}</small>
                 </span>
                 <b className={`flex-none px-2.5 py-1 text-[13px] whitespace-nowrap ${i === current ? "bg-amber text-onamber" : "bg-panel"}`}>
                   {locals(o.count)}
@@ -142,31 +139,12 @@ export function SearchBar(p: Props) {
         <span className={cap} id={`${id}-p`}>
           People
         </span>
-        <div className="flex items-center gap-1" role="group" aria-labelledby={`${id}-p`}>
-          <Step href={p.fewerHref} label="Fewer people" sign="−" />
-          <output className={`${big} w-10 text-center`} aria-live="polite">
-            {p.people}
-          </output>
-          <Step href={p.moreHref} label="More people" sign="+" />
-        </div>
+        <PeopleStepper value={p.people} max={p.maxPeople} labelId={`${id}-p`} submitAfter={500} />
       </div>
       {/* Lets the date be sent with Enter or without JavaScript; hidden until focused. */}
       <button type="submit" className="sr-only focus:not-sr-only focus:p-2">
         Search
       </button>
     </Form>
-  );
-}
-
-function Step({ href, label, sign }: { href: string | null; label: string; sign: string }) {
-  const cls = "grid size-8 place-items-center border border-line bg-panel text-xl font-extrabold";
-  return href ? (
-    <Link href={href} scroll={false} className={`${cls} hover:bg-amber hover:text-onamber`} aria-label={label}>
-      {sign}
-    </Link>
-  ) : (
-    <span className={`${cls} opacity-40`} aria-hidden="true">
-      {sign}
-    </span>
   );
 }

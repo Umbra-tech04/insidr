@@ -139,7 +139,7 @@ export function DayPicker({
         <div
           role="dialog"
           aria-label="Choose a day"
-          className="absolute top-[calc(100%+8px)] left-0 z-10 grid w-[min(316px,calc(100vw-32px))] gap-2 border-2 border-strong bg-card p-3 text-fg shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]"
+          className="absolute top-[calc(100%+8px)] left-0 z-10 grid w-[min(316px,calc(100vw-32px))] gap-2 border-2 border-strong bg-card p-3 text-fg shadow-[0_24px_60px_-20px_color-mix(in_srgb,var(--bg)_80%,transparent)]"
         >
           <div className="flex items-center justify-between gap-2">
             <button
@@ -160,7 +160,7 @@ export function DayPicker({
           </div>
           <div ref={gridRef} className="grid grid-cols-7 gap-1 text-center" onKeyDown={onGridKey}>
             {WEEK.map((w) => (
-              <span key={w} className="py-1 text-xs font-bold text-mute" aria-hidden="true">
+              <span key={w} className="py-1 text-xs font-bold text-soft" aria-hidden="true">
                 {w}
               </span>
             ))}
@@ -192,10 +192,10 @@ export function DayPicker({
             )}
           </div>
           <div className="flex justify-between gap-2 border-t border-line pt-2">
-            <button type="button" className="link text-sm" onClick={() => pick("")}>
+            <button type="button" className="btn-line px-3 py-2 text-sm" onClick={() => pick("")}>
               Clear
             </button>
-            <button type="button" className="link text-sm" onClick={() => pick(min)}>
+            <button type="button" className="btn-line px-3 py-2 text-sm" onClick={() => pick(min)}>
               Today
             </button>
           </div>
