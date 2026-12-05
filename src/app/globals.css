@@ -1,28 +1,29 @@
 @import "tailwindcss";
 
-/* Design tokens. The site has one theme, dark.
+/* Design tokens. The site has one theme, light.
 */
 :root {
-  color-scheme: dark;
-  --bg: #0c2114;
-  --fg: #f3f6e8;
-  --on: #0c2114;
-  --mute: #a5bba0;
-  --soft: #d5e3cc;
-  --panel: #12301d;
-  --card: #193f27;
-  --line: rgba(255, 255, 255, 0.22);
-  --strong: rgba(255, 255, 255, 0.45);
-  --edge: rgba(255, 255, 255, 0.14);
-  --amber: #f6c945;
-  --ember: #e59a2f;
-  --acc: #f6c945;
-  --onamber: #16210a;
-  --ok: #9be28a;
-  --bad: #ff9b85;
-  --glow-a: rgba(120, 190, 70, 0.5);
-  --glow-b: rgba(246, 201, 69, 0.35);
-  --topbg: rgba(12, 33, 20, 0.6);
+  color-scheme: light;
+  /* Lake Palić: fresh green ground, bright green buttons, deep blue for prices and links. */
+  --bg: #ddf3e6;
+  --fg: #0b2a1d;
+  --on: #f6fcf8;
+  --mute: #35594a;
+  --soft: #1d3d30;
+  --panel: #e9f8ef;
+  --card: #f6fcf8;
+  --line: rgba(11, 42, 29, 0.28);
+  --strong: rgba(11, 42, 29, 0.55);
+  --edge: rgba(11, 42, 29, 0.16);
+  --amber: #22c46a;
+  --ember: #109a50;
+  --acc: #1259c9;
+  --onamber: #04230f;
+  --ok: #0f7a3f;
+  --bad: #c0261a;
+  --glow-a: rgba(34, 196, 106, 0.4);
+  --glow-b: rgba(18, 89, 201, 0.3);
+  --topbg: #ddf3e6eb;
 }
 
 
@@ -432,4 +433,3 @@ body:has(.plain)::after {
     translate: -1.5% -1%;
   }
 }
-
