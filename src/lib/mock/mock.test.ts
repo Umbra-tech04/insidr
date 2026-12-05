@@ -8,9 +8,10 @@ import {
   mockStandardHostDashboard,
   mockPrograms,
   mockSearchResult,
+  rankMockCards,
   searchMockPrograms,
 } from "@/lib/mock";
-import type { BookingStatus, SlotView } from "@/lib/views";
+import type { BookingStatus, SlotView, Tag } from "@/lib/views";
 
 describe("view fixtures", () => {
   it("links search cards to details and keeps featured and organic separate", () => {
@@ -37,7 +38,7 @@ describe("view fixtures", () => {
 
     for (const booking of mockBookings) {
       if (booking.status === "CONFIRMED") {
-        expect(booking.contact?.hostPhone).toBeTruthy();
+        expect(booking.contact).not.toBeNull();
         expect(booking.contact?.hostEmail).toBeTruthy();
       } else {
         expect(booking.contact).toBeNull();
@@ -133,7 +134,7 @@ describe("view fixtures", () => {
     await expect(searchMockPrograms({ kind: "BOTH", tags: [] })).resolves.toEqual(mockSearchResult);
   });
 
-  it("ranks by tag matches, verification, and rating, and breaks ties by ID", async () => {
+  it("ranks by tag matches, verification, and rating, keeping input order for ties", async () => {
     const result = await searchMockPrograms({
       kind: "BOTH",
       tags: ["history", "nature", "wine", "nightlife", "art-music", "food"],
@@ -143,11 +144,37 @@ describe("view fixtures", () => {
       "novi-sad-danube-walk",
       "fruska-gora-village-walk",
     ]);
+    // Music walk and monastery walk both score 8; input order decides, as in rankPrograms (PR #4).
     expect(result.organic.map(({ id }) => id)).toEqual([
-      "krusedol-monastery-walk",
       "novi-sad-music-walk",
+      "krusedol-monastery-walk",
       "novi-sad-market-walk",
     ]);
     expect(result.organic.every(({ badges }) => !badges.featured)).toBe(true);
+  });
+
+  it("breaks score ties by input order, not by ID", () => {
+    const [a, b] = [getMockProgram("krusedol-monastery-walk"), getMockProgram("novi-sad-music-walk")];
+    if (!a || !b) throw new Error("missing fixtures");
+    const tags: Tag[] = ["history", "nature", "nightlife", "art-music"];
+    expect(rankMockCards([a, b], tags).featured.map(({ id }) => id)).toEqual([a.id, b.id]);
+    expect(rankMockCards([b, a], tags).featured.map(({ id }) => id)).toEqual([b.id, a.id]);
+  });
+
+  it("counts repeated tags once and never lists a program twice", () => {
+    const market = getMockProgram("novi-sad-market-walk");
+    if (!market) throw new Error("missing fixture");
+    const repeated = { ...market, tags: ["food", "food", "food"] as Tag[], avgRating: 0.5 };
+    const other = { ...market, id: "other-food-walk", tags: ["food"] as Tag[], avgRating: 1 };
+    // repeated: 3*1 + 0.5 = 3.5 < other: 3*1 + 1 = 4 (would be 9.5 if repeats counted)
+    const { featured, organic } = rankMockCards([repeated, other, repeated], ["food"]);
+    expect(featured).toEqual([]);
+    expect(organic.map(({ id }) => id)).toEqual(["other-food-walk", market.id]);
+  });
+
+  it("keeps contact for a confirmed booking whose host has no phone", () => {
+    const booking = getMockBooking("demo-confirmed-no-phone");
+    expect(booking?.status).toBe("CONFIRMED");
+    expect(booking?.contact).toEqual({ hostPhone: null, hostEmail: expect.any(String) });
   });
 });

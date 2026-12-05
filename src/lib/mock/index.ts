@@ -347,6 +347,27 @@ const confirmed = {
   canCancel: true,
 } satisfies BookingView;
 
+// Jelena has no phone on file: contact is still present, hostPhone is null.
+const confirmedNoPhone = {
+  ...bookingDefaults,
+  host: regionalHost,
+  id: "booking-confirmed-no-phone",
+  token: "demo-confirmed-no-phone",
+  status: "CONFIRMED",
+  program: bookingProgram(monasteryProgram),
+  // Private slot taken by this booking, so it is not listed among the bookable slots.
+  slot: { id: "monastery-dec-16", startsAt: "2026-12-16T09:00:00Z", endsAt: "2026-12-16T11:00:00Z" },
+  guests: 2,
+  message: "Is the monastery open to visitors on weekdays?",
+  touristName: "Riley Park",
+  touristEmail: "riley@example.com",
+  touristPhone: null,
+  finalPriceEur: monasteryProgram.priceEur,
+  hostReply: "Yes, it is. Meet me at the entrance.",
+  contact: { hostPhone: null, hostEmail: "jelena@example.com" },
+  canCancel: true,
+} satisfies BookingView;
+
 const completed = {
   ...bookingDefaults,
   id: "booking-completed",
@@ -442,7 +463,7 @@ const expired = {
 } satisfies BookingView;
 
 export const mockBookings: BookingView[] = [
-  emailPending, requested, counterOffered, confirmed, completed,
+  emailPending, requested, counterOffered, confirmed, confirmedNoPhone, completed,
   completedReviewed, declined, cancelled, expired,
 ];
 
@@ -554,37 +575,47 @@ type SearchFilter = {
 
 type SearchResult = { featured: ProgramCardView[]; organic: ProgramCardView[] };
 
-function rankMockPrograms({ kind, locationSlug, tags }: SearchFilter): SearchResult {
+function hostPlan(card: ProgramCardView): Plan {
+  return mockHosts.find((mockHost) => mockHost.id === card.host.id)?.plan ?? "STANDARD";
+}
+
+// Mirrors rankPrograms in src/lib/domain/ranking.ts (PR #4); call rankPrograms once that is merged.
+export function rankMockCards(cards: ProgramCardView[], tags: Tag[]): SearchResult {
   const selectedTags = new Set(tags);
-  const ranked = publicCards
-    .filter((card) =>
-      (kind === "BOTH" || card.location.kind === kind) &&
-      (locationSlug === undefined || card.location.slug === locationSlug),
-    )
-    .map((card) => {
-      const matches = card.tags.filter((tag) => selectedTags.has(tag)).length;
-      const verifiedBonus = card.badges.verifiedSince === null ? 0 : 2;
-      return { card, matches, score: 3 * matches + verifiedBonus + (card.avgRating ?? 0) };
-    })
-    .filter(({ matches }) => selectedTags.size === 0 || matches > 0)
-    .sort((a, b) => b.score - a.score || a.card.id.localeCompare(b.card.id));
+  const seenIds = new Set<string>();
+  const ranked: { card: ProgramCardView; score: number }[] = [];
 
-  const featuredIds = new Set(
-    ranked
-      .filter(({ card }) => mockHosts.some((host) => host.id === card.host.id && host.plan === "PRO"))
-      .slice(0, 2)
-      .map(({ card }) => card.id),
-  );
+  for (const card of cards) {
+    if (seenIds.has(card.id)) continue;
+    seenIds.add(card.id);
+
+    const matches = new Set(card.tags.filter((tag) => selectedTags.has(tag))).size;
+    if (selectedTags.size > 0 && matches === 0) continue;
+    const verifiedBonus = card.badges.verifiedSince === null ? 0 : 2;
+    ranked.push({ card, score: 3 * matches + verifiedBonus + (card.avgRating ?? 0) });
+  }
+
+  // Array.prototype.sort is stable: equal scores keep their input order.
+  ranked.sort((a, b) => b.score - a.score);
+
   const result: SearchResult = { featured: [], organic: [] };
-
   for (const { card } of ranked) {
-    const featured = featuredIds.has(card.id);
+    const featured = hostPlan(card) === "PRO" && result.featured.length < 2;
     const rankedCard = { ...card, badges: { ...card.badges, featured } };
     if (featured) result.featured.push(rankedCard);
     else result.organic.push(rankedCard);
   }
 
   return result;
+}
+
+function rankMockPrograms({ kind, locationSlug, tags }: SearchFilter): SearchResult {
+  const filtered = publicCards.filter(
+    (card) =>
+      (kind === "BOTH" || card.location.kind === kind) &&
+      (locationSlug === undefined || card.location.slug === locationSlug),
+  );
+  return rankMockCards(filtered, tags);
 }
 
 export const mockSearchResult: SearchResult = rankMockPrograms({ kind: "BOTH", tags: [] });

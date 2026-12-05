@@ -149,7 +149,8 @@ export type BookingView = {
   /** Latest message from the host, when one exists. */
   hostReply: string | null;
   /** Populated only for effective CONFIRMED. */
-  contact: { hostPhone: string; hostEmail: string } | null;
+  /** hostPhone is null when the host has no phone on file (Host.phone is optional). */
+  contact: { hostPhone: string | null; hostEmail: string } | null;
   reviews: { tourist: ReviewView | null; host: ReviewView | null };
   canCancel: boolean;
   canReview: boolean;
