@@ -1,0 +1,82 @@
+import bcrypt from "bcryptjs";
+import { describe, expect, it } from "vitest";
+import { prisma } from "@/lib/db";
+import { TX_OPTIONS } from "./bookingCore";
+import { registerHost } from "./hosts";
+
+const DAY_MS = 86_400_000;
+const input = {
+  email: "  Milena@Example.COM  ",
+  password: "a test password",
+  name: "Milena",
+  phone: "+381 60 111 2222",
+  locationSlug: "novi-sad",
+};
+
+function seedLocation() {
+  return prisma.$transaction(
+    (tx) => tx.location.create({
+      data: { slug: input.locationSlug, name: "Novi Sad", kind: "CITY" },
+    }),
+    TX_OPTIONS,
+  );
+}
+
+describe("registerHost", () => {
+  it("returns the host ID, normalizes email, hashes the password, and links the location", async () => {
+    const location = await seedLocation();
+    const id = await registerHost(input);
+    const host = await prisma.host.findUniqueOrThrow({
+      where: { id },
+      include: { locations: true, subscriptions: true },
+    });
+
+    expect(host).toMatchObject({
+      email: "milena@example.com",
+      name: input.name,
+      phone: input.phone,
+      isFounder: false,
+      locations: [{ locationId: location.id }],
+      subscriptions: [],
+    });
+    expect(await bcrypt.compare(input.password, host.passwordHash)).toBe(true);
+  });
+
+  it("rejects an email already registered with different casing", async () => {
+    await seedLocation();
+    await registerHost(input);
+
+    await expect(registerHost({ ...input, email: "MILENA@example.com" })).rejects.toMatchObject({
+      name: "BookingError",
+      code: "INVALID_INPUT",
+      message: expect.stringMatching(/email already exists/i),
+    });
+    expect(await prisma.host.count()).toBe(1);
+  });
+
+  it("rejects an unknown location without creating a host", async () => {
+    await expect(registerHost(input)).rejects.toMatchObject({
+      name: "BookingError",
+      code: "NOT_FOUND",
+    });
+    expect(await prisma.host.count()).toBe(0);
+  });
+
+  it("creates a free 90-day Standard trial at the founder's signup time", async () => {
+    await seedLocation();
+    const id = await registerHost({ ...input, isFounder: true });
+    const host = await prisma.host.findUniqueOrThrow({
+      where: { id },
+      include: { subscriptions: true },
+    });
+
+    expect(host).toMatchObject({ plan: "STANDARD", isFounder: true });
+    expect(host.subscriptions).toMatchObject([{
+      plan: "STANDARD",
+      pricePaid: 0,
+      isFounder: true,
+      startsAt: host.createdAt,
+      endsAt: new Date(host.createdAt.getTime() + 90 * DAY_MS),
+    }]);
+  });
+});

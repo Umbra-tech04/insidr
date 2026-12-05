@@ -14,7 +14,11 @@ Kell hozzá: Node.js 24+, npm.
 
 1. Klónozás: `git clone https://github.com/Umbra-tech04/insidr.git && cd insidr`
 2. Függőségek telepítése: `npm install` (a Prisma kliens ekkor generálódik)
-3. Beállítás: másold a `.env.example`-t `.env` néven, és töltsd ki (`ADMIN_PASSWORD`, opcionálisan `GEMINI_API_KEY`)
+3. Beállítás: másold a `.env.example`-t `.env` néven, és töltsd ki:
+   - `ADMIN_PASSWORD`: **kötelező valódi értékre átírni.** A `.env.example`-ben szándékosan `change-me` áll, és ezzel az értékkel (vagy üresen) az admin-belépés **ki van kapcsolva** (az `src/lib/services/auth.ts` `ADMIN_PASSWORD_PLACEHOLDER` konstansa). Ha a teszteknél vagy a demónál nem lehet belépni a `/admin`-ba, először ezt nézd meg.
+   - `GEMINI_API_KEY` (opcionális): az igazolások AI-előszűréséhez. Kulcs nélkül minden igazolás `PENDING` marad, és az admin dönt. Az ingyenes keretbe csak kitalált dokumentum mehet. A modell a `GEMINI_MODEL`-ben állítható.
+   - `DEV_TOOLS`: `"true"` esetén működnek a demó-eszközök (például „End slot now”, amivel egy megerősített foglalás azonnal lezárható és értékelhető). Élesben legyen `"false"`.
+   - `DATABASE_URL`: maradhat az alapértelmezett `file:./dev.db`.
 4. Adatbázis és demo adat: `npm run setup` (migrációk, kliens, seed; adatot nem töröl)
 5. Indítás: `npm run dev` (cím: http://localhost:3000)
 
@@ -33,6 +37,25 @@ Tesztek futtatása: `npm test` (Vitest). Lint: `npm run lint`.
 - `src/lib/db.ts` – Prisma kliens (Prisma 7, SQLite adapter)
 - `prisma/` – adatmodell, migrációk, demo adat (`seed.ts`)
 - `docs/` – tervek, specifikációk, kutatási források
+
+## Backend szolgáltatások oldalanként (a frontendnek)
+
+Minden függvény szerveroldali (Server Component, Server Action, Route Handler), mert Prismát használ. Hiba esetén `BookingError` jön `code` mezővel (`NOT_FOUND`, `FORBIDDEN`, `FULL`, `NOT_BOOKABLE`, `BAD_STATE`, `INVALID_INPUT`); a felület a kódot fordítsa le, a `message` csak naplózásra való. A visszaadott adatok típusai a `src/lib/views.ts`-ben vannak (leírás: [`docs/views.md`](docs/views.md)), a `src/lib/mock` ugyanezekkel a típusokkal ad mock adatot. A házigazda azonosítóját mindig a munkamenetből vedd (`requireHost()`), soha ne a klienstől.
+
+| Oldal | Függvények | Modul |
+|---|---|---|
+| Kereső `/` | `searchPrograms({ kind, locationSlug?, tags })` → `{ featured, organic }` | `services/queries` |
+| Programoldal `/programs/[id]` | `getProgram(id)` (a megtekintést is számolja), foglalási űrlap: `createRequest(input)` | `services/queries`, `services/bookings` |
+| Turista foglalása `/b/[token]` | `getBookingForTourist`, `confirmEmail`, `touristAcceptCounter`, `cancel({ token }, id)`, `addReview({ token }, id, rating, text)` | `services/bookings` |
+| Házigazda belépés és munkamenet | `loginHost`, `logoutHost`, `currentHost`, `requireHost` (cookie: `insidr_session`, 7 nap) | `services/auth` |
+| Regisztráció, előfizetés | `registerHost(input)`, `simulatePayment(hostId, plan)` | `services/hosts`, `services/subscription` |
+| Dashboard `/host` | `getHostDashboard(hostId)`, `hostRespond(hostId, bookingId, action)`, `cancel({ hostId }, id)`, `endSlotNow` (csak `DEV_TOOLS`) | `services/queries`, `services/bookings` |
+| Programok és időpontok | `createProgram(hostId, input)` (megállókkal, csomaglimit), `addSlot(hostId, programId, startsAt)` → az új időpont azonosítója | `services/programs` |
+| Igazolás | `submitVerification(hostId, locationId, file)` (jpg/png/pdf, max 5 MB) | `services/verification` |
+| Admin `/admin` | `adminLogin`, `requireAdmin`, `adminLogout`, `listPendingVerifications`, `decideVerification(id, döntés, "ADMIN")` | `services/auth`, `services/verification` |
+| Fejlesztői postafiók `/dev/mail` | a `DevMail` tábla (a levelek itt jelennek meg) | `services/mail` |
+
+A cookie-t beállító függvények (`loginHost`, `logoutHost`, `adminLogin`, `adminLogout`) csak Server Actionből vagy Route Handlerből hívhatók.
 
 ## Adatbázis
 

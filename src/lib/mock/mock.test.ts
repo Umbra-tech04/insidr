@@ -177,4 +177,23 @@ describe("view fixtures", () => {
     expect(booking?.status).toBe("CONFIRMED");
     expect(booking?.contact).toEqual({ hostPhone: null, hostEmail: expect.any(String) });
   });
+
+  it("keeps the search output that the mirrored ranking produced", async () => {
+    const ids = (r: { featured: { id: string }[]; organic: { id: string }[] }) => ({
+      featured: r.featured.map(({ id }) => id),
+      organic: r.organic.map(({ id }) => id),
+    });
+    expect(ids(mockSearchResult)).toEqual({
+      featured: ["novi-sad-danube-walk", "fruska-gora-village-walk"],
+      organic: ["novi-sad-music-walk", "krusedol-monastery-walk", "novi-sad-market-walk"],
+    });
+    expect(ids(await searchMockPrograms({ kind: "CITY", tags: ["food", "nightlife"] }))).toEqual({
+      featured: ["novi-sad-music-walk"],
+      organic: ["novi-sad-market-walk"],
+    });
+    expect(ids(await searchMockPrograms({ kind: "REGION", tags: [] }))).toEqual({
+      featured: ["fruska-gora-village-walk", "krusedol-monastery-walk"],
+      organic: [],
+    });
+  });
 });
