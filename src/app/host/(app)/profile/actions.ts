@@ -1,7 +1,7 @@
 "use server";
 
 import type { FormState } from "@/app/host/(app)/actions";
-import { pendingText, saveHostProfile, type ProfileInput } from "@/lib/ui/pending";
+import { actionErrorText, saveHostProfile, type ProfileInput } from "@/lib/ui/pending";
 import { requireHostId } from "@/lib/ui/session";
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
@@ -28,7 +28,7 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
   try {
     await saveHostProfile(hostId, input);
   } catch (e) {
-    const message = pendingText(e);
+    const message = actionErrorText(e);
     if (message) return { error: message };
     throw e;
   }

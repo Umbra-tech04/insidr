@@ -1,5 +1,12 @@
-// shortcut: these backend services do not exist yet; each throws PendingBackendError. Swap each body for the real service call once the backend lands.
+import { BookingError } from "@/lib/services/bookings";
+import { registerHost as registerHostService } from "@/lib/services/hosts";
+import { addSlot as addSlotService, createProgram as createProgramService } from "@/lib/services/programs";
+import { simulatePayment as simulatePaymentService } from "@/lib/services/subscription";
+import { submitVerification as submitVerificationService } from "@/lib/services/verification";
+import { errorText } from "@/lib/ui/format";
 import type { GroupType, Plan, PriceMode, Tag } from "@/lib/views";
+
+// Thin adapters from the host pages to the backend services. saveHostProfile still has no backend.
 
 export class PendingBackendError extends Error {
   constructor(public service: string) {
@@ -7,17 +14,20 @@ export class PendingBackendError extends Error {
   }
 }
 
-/** The sentence shown above a form whose save step is not wired yet; null for any other error. */
-export function pendingText(e: unknown): string | null {
-  return e instanceof PendingBackendError
-    ? `Not connected yet: this step needs the backend service ${e.service}, which is still on its way. Nothing was saved.`
-    : null;
+/**
+ * The sentence for an error from these calls, or null if it is not one we expect (then rethrow it).
+ * INVALID_INPUT messages are written for people ("Conflicts with the slot on …"), so they are shown as they are.
+ */
+export function actionErrorText(e: unknown): string | null {
+  if (e instanceof PendingBackendError)
+    return `Not connected yet: this step needs the backend service ${e.service}, which is still on its way. Nothing was saved.`;
+  if (e instanceof BookingError) return e.code === "INVALID_INPUT" ? e.message : errorText(e.code);
+  return null;
 }
 
-export async function addSlot(hostId: string, programId: string, startsAt: Date): Promise<void> {
-  void [hostId, programId, startsAt];
-  throw new PendingBackendError("addSlot");
-}
+/** Returns the new slot's id. */
+export const addSlot = (hostId: string, programId: string, startsAt: Date): Promise<string> =>
+  addSlotService(hostId, programId, startsAt);
 
 export type StopInput = { name: string; lat: number; lng: number; note: string | null };
 export type ProgramInput = {
@@ -33,9 +43,10 @@ export type ProgramInput = {
   meetingPoint: string;
   stops: StopInput[];
 };
-export async function createProgram(hostId: string, input: ProgramInput): Promise<{ id: string }> {
-  void [hostId, input];
-  throw new PendingBackendError("createProgram");
+/** Returns the new tour's id. */
+export function createProgram(hostId: string, input: ProgramInput): Promise<string> {
+  const stops = input.stops.map(({ note, ...stop }) => (note === null ? stop : { ...stop, note }));
+  return createProgramService(hostId, { ...input, stops });
 }
 
 export type ProfileInput = {
@@ -50,31 +61,22 @@ export async function saveHostProfile(hostId: string, input: ProfileInput): Prom
   throw new PendingBackendError("saveHostProfile");
 }
 
-export async function simulatePayment(hostId: string, plan: Plan): Promise<void> {
-  void [hostId, plan];
-  throw new PendingBackendError("simulatePayment");
-}
+export const simulatePayment = (hostId: string, plan: Plan): Promise<void> => simulatePaymentService(hostId, plan);
 
-export async function submitVerification(
+export const submitVerification = (
   hostId: string,
   locationId: string,
   file: File,
-): Promise<{ id: string; status: "PENDING" | "APPROVED" }> {
-  void [hostId, locationId, file];
-  throw new PendingBackendError("submitVerification");
-}
+): Promise<{ id: string; status: "PENDING" | "APPROVED" }> => submitVerificationService(hostId, locationId, file);
 
 export type RegisterInput = {
   name: string;
   email: string;
   password: string;
   phone: string;
-  bio: string;
-  languages: string[];
-  locationId: string;
+  locationSlug: string;
   isFounder: boolean;
 };
-export async function registerHost(input: RegisterInput): Promise<void> {
-  void input;
-  throw new PendingBackendError("registerHost");
+export async function registerHost({ phone, ...input }: RegisterInput): Promise<void> {
+  await registerHostService({ ...input, ...(phone ? { phone } : {}) });
 }

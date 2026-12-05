@@ -9,13 +9,13 @@ import type { BookingSlot } from "@/lib/views";
 
 export const metadata: Metadata = { title: "My times" };
 
-export default function TimesPage() {
+export default function TimesPage({ searchParams }: PageProps<"/host/times">) {
   return (
     <>
       <HostTitle>My times</HostTitle>
       <Lead>These are the times guests can ask for.</Lead>
       <Suspense fallback={<p className="text-mute">Loading…</p>}>
-        <Times />
+        <Times searchParams={searchParams} />
       </Suspense>
     </>
   );
@@ -23,8 +23,10 @@ export default function TimesPage() {
 
 type Row = { id: string; startsAt: string; title: string; spotsLeft: number; requests: number; agreedWith: string[] };
 
-async function Times() {
+async function Times({ searchParams }: { searchParams: PageProps<"/host/times">["searchParams"] }) {
   const d = await getDashboard();
+  const fresh = (await searchParams).new;
+  const newTour = d.programs.find((p) => p.id === fresh);
   // Full times drop out of upcomingSlots, so agreed and requested times are added from their bookings.
   const rows = new Map<string, Row>();
   const row = (slot: BookingSlot, title: string, spotsLeft = 0) => {
@@ -44,7 +46,14 @@ async function Times() {
   return (
     <>
       {d.programs.length > 0 ? (
-        <AddTimeForm programs={d.programs.map(({ id, title }) => ({ id, title }))} today={dayKey(week[0])} />
+        <>
+          {newTour && <p className="note-ok">Tour saved. Now add a time guests can ask for.</p>}
+          <AddTimeForm
+            programs={d.programs.map(({ id, title }) => ({ id, title }))}
+            today={dayKey(week[0])}
+            selected={newTour?.id}
+          />
+        </>
       ) : (
         <p className="panel p-5">
           Times belong to a tour.{" "}

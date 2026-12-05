@@ -1,7 +1,8 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import type { FormState } from "@/app/host/(app)/actions";
-import { pendingText, simulatePayment } from "@/lib/ui/pending";
+import { actionErrorText, simulatePayment } from "@/lib/ui/pending";
 import { requireHostId } from "@/lib/ui/session";
 
 export async function pay(_: FormState, form: FormData): Promise<FormState> {
@@ -11,9 +12,10 @@ export async function pay(_: FormState, form: FormData): Promise<FormState> {
   try {
     await simulatePayment(hostId, plan);
   } catch (e) {
-    const message = pendingText(e);
+    const message = actionErrorText(e);
     if (message) return { error: message };
     throw e;
   }
-  return { error: null, ok: "Paid (simulated). You are active for another month." };
+  revalidatePath("/host", "layout");
+  return { error: null, ok: plan === "PRO" ? "You are on Pro now (simulated payment)." : "Paid (simulated). You are covered for another month." };
 }
