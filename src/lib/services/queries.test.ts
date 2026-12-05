@@ -5,7 +5,7 @@ import { at, createBooking, createHost, createProgram, createSlot, NOW } from "@
 import { BookingError } from "./bookingCore";
 import { getHostDashboard, getProgram, searchPrograms } from "./queries";
 
-const ALL_PROGRAMS = { kind: "BOTH", tags: [] } as const;
+const ALL_PROGRAMS = { kind: "BOTH", tags: [] } satisfies Parameters<typeof searchPrograms>[0];
 
 function slotView(slot: { id: string; startsAt: Date; endsAt: Date }): BookingSlot {
   return { id: slot.id, startsAt: slot.startsAt.toISOString(), endsAt: slot.endsAt.toISOString() };
@@ -95,6 +95,94 @@ describe("public program queries", () => {
       { verifiedSince: null, licensedGuide: false, featured: false },
     ]);
     expect((await getProgram(rated.id, NOW))?.badges.featured).toBe(false);
+  });
+
+  it("filters by the Belgrade start day across midnight during daylight saving time", async () => {
+    const host = await createHost();
+    const eveningProgram = await createProgram(host.id);
+    const overnightProgram = await createProgram(host.id);
+    const evening = await createSlot(
+      eveningProgram.id, new Date("2027-03-28T21:30:00Z"), new Date("2027-03-28T22:30:00Z"),
+    );
+    const overnight = await createSlot(
+      overnightProgram.id, new Date("2027-03-28T22:30:00Z"), new Date("2027-03-28T23:30:00Z"),
+    );
+
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: "2027-03-28" }, NOW)).resolves.toMatchObject({
+      featured: [], organic: [{ id: eveningProgram.id, nextSlot: slotView(evening) }],
+    });
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: "2027-03-29" }, NOW)).resolves.toMatchObject({
+      featured: [], organic: [{ id: overnightProgram.id, nextSlot: slotView(overnight) }],
+    });
+  });
+
+  it("matches a 23:30 winter slot on its Belgrade date and not on the next day", async () => {
+    const host = await createHost();
+    const program = await createProgram(host.id);
+    const late = await createSlot(program.id, at("23:30", "2026-12-11"), at("23:59", "2026-12-11"));
+
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: "2026-12-11" }, NOW)).resolves.toMatchObject({
+      featured: [], organic: [{ id: program.id, nextSlot: slotView(late) }],
+    });
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: "2026-12-12" }, NOW)).resolves.toEqual({
+      featured: [], organic: [],
+    });
+  });
+
+  it("uses remaining capacity and picks the first slot matching both filters", async () => {
+    const host = await createHost();
+    const program = await createProgram(host.id);
+    const split = await createProgram(host.id);
+    const privateProgram = await createProgram(host.id, { groupType: "PRIVATE" });
+    const day = "2026-12-11";
+
+    const earlier = await createSlot(program.id, at("10:00"), at("11:00"));
+    const eligible = await createSlot(program.id, at("14:00", day), at("15:00", day));
+    await createSlot(program.id, at("16:00", day), at("17:00", day));
+    const partial = await createSlot(split.id, at("10:00", day), at("11:00", day));
+    const otherDay = await createSlot(split.id, at("10:00", "2026-12-12"), at("11:00", "2026-12-12"));
+    const occupied = await createSlot(privateProgram.id, at("10:00", day), at("11:00", day));
+    await createBooking(partial.id, { status: "CONFIRMED", guests: 2 });
+    await createBooking(occupied.id, { status: "CONFIRMED", guests: 1 });
+
+    const byGuests = await searchPrograms({ ...ALL_PROGRAMS, guests: 4 }, NOW);
+    expect(byGuests.organic).toHaveLength(2);
+    expect(byGuests.organic).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: program.id, nextSlot: { ...slotView(earlier), spotsLeft: 4 } }),
+      expect.objectContaining({ id: split.id, nextSlot: { ...slotView(otherDay), spotsLeft: 4 } }),
+    ]));
+
+    const byDate = await searchPrograms({ ...ALL_PROGRAMS, date: day }, NOW);
+    expect(byDate.organic).toHaveLength(2);
+    expect(byDate.organic).toContainEqual(expect.objectContaining({
+      id: split.id, nextSlot: { ...slotView(partial), spotsLeft: 2 },
+    }));
+
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: day, guests: 4 }, NOW)).resolves.toMatchObject({
+      featured: [], organic: [{ id: program.id, nextSlot: { ...slotView(eligible), spotsLeft: 4 } }],
+    });
+    const unfiltered = await searchPrograms({ ...ALL_PROGRAMS, date: undefined, guests: undefined }, NOW);
+    expect(unfiltered).toEqual(await searchPrograms(ALL_PROGRAMS, NOW));
+    expect(unfiltered.organic).toContainEqual(expect.objectContaining({ id: privateProgram.id, nextSlot: null }));
+  });
+
+  it("returns no matches for a valid day whose slots have already started", async () => {
+    const host = await createHost();
+    const program = await createProgram(host.id);
+    const day = "2026-12-09";
+    await createSlot(program.id, at("10:00", day), at("11:00", day));
+
+    await expect(searchPrograms({ ...ALL_PROGRAMS, date: day }, NOW)).resolves.toEqual({ featured: [], organic: [] });
+  });
+
+  it.each([
+    { date: "" }, { date: "2026-2-03" }, { date: "2026-02-30" }, { guests: 0 }, { guests: -1 }, { guests: 1.5 },
+  ])("rejects invalid search filters %j", async (filter) => {
+    const result = searchPrograms({ ...ALL_PROGRAMS, ...filter }, NOW);
+    await expect(result).rejects.toBeInstanceOf(BookingError);
+    await expect(result).rejects.toMatchObject({
+      code: "INVALID_INPUT", message: expect.any(String),
+    });
   });
 
   it("maps the complete public views, shares sorted availability and increments each detail view atomically", async () => {
