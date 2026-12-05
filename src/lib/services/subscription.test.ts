@@ -60,29 +60,22 @@ describe("simulatePayment", () => {
     });
   });
 
-  it("renews after the latest end of the periods containing now", async () => {
+  it("queues a second payment after the already-paid period, without overlap", async () => {
     const host = await createHost();
-    const endsAt = new Date(NOW.getTime() + 25 * DAY_MS);
-    await prisma.$transaction(async (tx) => {
-      await tx.subscriptionPeriod.createMany({
-        data: [
-          { hostId: host.id, plan: "STANDARD", startsAt: NOW, endsAt, pricePaid: 5 },
-          {
-            hostId: host.id,
-            plan: "STANDARD",
-            startsAt: new Date(NOW.getTime() + DAY_MS),
-            endsAt: new Date(NOW.getTime() + 40 * DAY_MS),
-            pricePaid: 5,
-          },
-        ],
-      });
-    }, TX_OPTIONS);
+    const active = await latestPeriod(host.id);
 
     await simulatePayment(host.id, "PRO", NOW);
+    await simulatePayment(host.id, "PRO", NOW);
 
-    expect(await prisma.subscriptionPeriod.findFirstOrThrow({
+    const paid = await prisma.subscriptionPeriod.findMany({
       where: { hostId: host.id, plan: "PRO" },
-    })).toMatchObject({ startsAt: endsAt });
+      orderBy: { startsAt: "asc" },
+    });
+    const day = (n: number) => new Date(active.endsAt.getTime() + n * DAY_MS);
+    expect(paid.map((p) => [p.startsAt, p.endsAt])).toEqual([
+      [day(0), day(30)],
+      [day(30), day(60)],
+    ]);
   });
 
   it("charges zero during a founder's trial", async () => {

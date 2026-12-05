@@ -16,11 +16,10 @@ export async function simulatePayment(hostId: string, plan: Plan, now = new Date
     if (!host) throw new BookingError("NOT_FOUND", "Host not found.");
 
     const periods = host.subscriptions.map((period) => ({ ...period, plan: period.plan as Plan }));
+    // Start after everything already paid for (active or queued), so repeat payments never overlap.
     let startsAt = now;
     for (const period of periods) {
-      if (period.startsAt <= now && period.endsAt > startsAt) {
-        startsAt = period.endsAt;
-      }
+      if (period.endsAt > startsAt) startsAt = period.endsAt;
     }
 
     await tx.subscriptionPeriod.create({
