@@ -276,15 +276,29 @@ describe("endSlotNow", () => {
     expect(await reviewsOf(b.id)).toHaveLength(1);
   });
 
-  it.each([undefined, "false"])("is FORBIDDEN and leaves the slot unchanged when DEV_TOOLS is %s", async (value) => {
+  it("leaves another REQUESTED booking on the same slot REQUESTED", async () => {
+    vi.stubEnv("DEV_TOOLS", "true");
+    const { host, X } = await setup();
+    const b = await createBooking(X.id, { status: "CONFIRMED", finalPriceEur: 40 });
+    const pending = await createBooking(X.id, { status: "REQUESTED" });
+    await endSlotNow(host.id, b.id, NOW);
+    const view = await getBookingForTourist(pending.token, NOW);
+    expect(view.status).toBe("REQUESTED");
+    expect(view.slot).toEqual({ id: X.id, startsAt: at("10:00").toISOString(), endsAt: at("12:00").toISOString() });
+  });
+
+  it.each([undefined, "false"])("is FORBIDDEN and leaves the slots unchanged when DEV_TOOLS is %s", async (value) => {
     if (value === undefined) vi.stubEnv("DEV_TOOLS", undefined);
     else vi.stubEnv("DEV_TOOLS", value);
     const { host, X } = await setup();
     const b = await createBooking(X.id, { status: "CONFIRMED" });
+    const slotCount = await prisma.slot.count();
     await expectBookingError(endSlotNow(host.id, b.id, NOW), "FORBIDDEN");
     const slot = await prisma.slot.findUniqueOrThrow({ where: { id: X.id } });
     expect(slot.startsAt).toEqual(X.startsAt);
     expect(slot.endsAt).toEqual(X.endsAt);
+    expect((await prisma.booking.findUniqueOrThrow({ where: { id: b.id } })).slotId).toBe(X.id);
+    expect(await prisma.slot.count()).toBe(slotCount);
   });
 
   it("is FORBIDDEN for another host", async () => {
