@@ -24,8 +24,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         <div className="grid max-w-[660px] gap-[18px] pt-[clamp(30px,6.5vw,104px)]">
           <h1 className="display text-[clamp(38px,5.6vw,86px)] leading-[0.94] tracking-[-0.02em]">Knock on a local&apos;s door.</h1>
           <p className="max-w-[44ch] text-lg text-soft">
-            Bakers, students, winemakers, fishermen. People who live here and have time for you. Say where, when and how many
-            of you.
+            Bakers, students, winemakers, fishermen. People who live here and have time for you. Say where, when and how many of you.
           </p>
         </div>
       </section>
@@ -48,7 +47,10 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
   // Unknown places are dropped, so every link below starts from the cleaned search.
   const search: SearchInput = { ...s, where: r.where?.slug };
   const most = Math.max(1, ...Object.values(r.tagCounts));
-  const cardQuery = new URLSearchParams({ ...(search.date && { date: search.date }), people: String(search.people) });
+  const cardQuery = new URLSearchParams({
+    ...(search.date && { date: search.date }),
+    people: String(search.people),
+  });
 
   return (
     <>
@@ -68,7 +70,12 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
           />
           <nav className="flex flex-wrap gap-2" aria-label="Places and how many locals are free in each">
             {r.places.map(({ location, guides }) => (
-              <Place key={location.slug} href={searchHref(search, { where: location.slug })} on={search.where === location.slug} count={guides}>
+              <Place
+                key={location.slug}
+                href={searchHref(search, { where: location.slug })}
+                on={search.where === location.slug}
+                count={guides}
+              >
                 {location.name}
               </Place>
             ))}
@@ -76,6 +83,12 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
               Anywhere
             </Place>
           </nav>
+          <p className="text-sm text-soft">
+            Looking for the village your family came from?{" "}
+            <Link href="/roots" className="link font-bold">
+              Find my family&apos;s village
+            </Link>
+          </p>
         </div>
         <nav className="flex max-w-[470px] flex-wrap content-center justify-center gap-1 justify-self-center" aria-label="What you like">
           {TAGS.map((t) => {
@@ -92,7 +105,9 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
             return n ? (
               <Link
                 key={t}
-                href={searchHref(search, { tags: on ? search.tags.filter((x) => x !== t) : [...search.tags, t] })}
+                href={searchHref(search, {
+                  tags: on ? search.tags.filter((x) => x !== t) : [...search.tags, t],
+                })}
                 scroll={false}
                 aria-current={on ? "true" : undefined}
                 data-tag={t}

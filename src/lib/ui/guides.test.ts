@@ -115,3 +115,23 @@ describe("toPublicProgram", () => {
     expect(r).toEqual(rest);
   });
 });
+
+describe("andList", () => {
+  it("joins names the way people write them", async () => {
+    const { andList } = await import("@/components/tourist/languages");
+    expect(andList([])).toBe("");
+    expect(andList(["Hungarian"])).toBe("Hungarian");
+    expect(andList(["Hungarian", "English"])).toBe("Hungarian and English");
+    expect(andList(["Hungarian", "English", "Serbian"])).toBe("Hungarian, English and Serbian");
+  });
+});
+
+describe("mentionsFirst", () => {
+  it("puts locals whose bio names the place first, keeping the order otherwise", async () => {
+    const { mentionsFirst } = await import("./guides");
+    const l = [{ bio: "Guide at the fortress" }, { bio: "Baker from Karlovci" }, { bio: "Winemaker" }];
+    expect(mentionsFirst(l, "Sremski Karlovci").map((x) => x.bio)).toEqual(["Baker from Karlovci", "Guide at the fortress", "Winemaker"]);
+    expect(mentionsFirst(l, "Kać")).toEqual(l);
+    expect(mentionsFirst(l, undefined)).toEqual(l);
+  });
+});

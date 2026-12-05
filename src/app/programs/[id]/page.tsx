@@ -5,8 +5,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BookBar } from "@/components/tourist/BookBar";
 import { BookPanel } from "@/components/tourist/BookPanel";
+import { languageName } from "@/components/tourist/languages";
 import { dayKey, durationLabel, priceModeLabel, tagLabel } from "@/lib/ui/format";
 import { getGuidePage, getProgram, parseSearch } from "@/lib/ui/guides";
+import { parseLanguages } from "@/lib/ui/roots";
 import type { ProgramCardView } from "@/lib/views";
 
 export async function generateMetadata({ params }: PageProps<"/programs/[id]">): Promise<Metadata> {
@@ -25,16 +27,6 @@ export default function GuidePage(props: PageProps<"/programs/[id]">) {
   );
 }
 
-const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
-/** "en" → "English"; anything that is not a language code stays as written. */
-function languageName(code: string) {
-  try {
-    return languageNames.of(code) ?? code;
-  } catch {
-    return code;
-  }
-}
-
 async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   await io(); // the clock is read below
@@ -46,7 +38,24 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
   const { host } = program;
   const firstName = host.name.split(" ")[0];
   const [opening, ...restOfBio] = host.bio.split(/(?<=[.!?])\s+/);
-  const keep = new URLSearchParams({ ...(search.date && { date: search.date }), people: String(search.people) });
+  // From /roots: the family's place (today's name) and languages; the panel then asks instead of booking.
+  const rootsPlace = String([sp.roots].flat()[0] ?? "")
+    .trim()
+    .slice(0, 80);
+  const roots = rootsPlace
+    ? {
+        place: rootsPlace,
+        languages: parseLanguages([sp.lang].flat().join(",")),
+      }
+    : undefined;
+  const keep = new URLSearchParams({
+    ...(search.date && { date: search.date }),
+    people: String(search.people),
+  });
+  if (roots) {
+    keep.set("roots", roots.place);
+    if (roots.languages.length) keep.set("lang", roots.languages.join(","));
+  }
   const tours: (ProgramCardView & { description?: string })[] = [program, ...otherTours];
   const badges = [
     host.verifiedSince && `✓ Verified local since ${host.verifiedSince}`,
@@ -100,7 +109,11 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
             {host.verifiedSince ? `, since ${host.verifiedSince}` : ""}
           </Fact>
           <Fact term="Speaks">{host.languages.map(languageName).join(", ") || "—"}</Fact>
-          <Fact term="Reviews">{avgRating !== null ? `${avgRating.toFixed(1)} ★ from ${reviews.length} ${reviews.length === 1 ? "guest" : "guests"}` : "No reviews yet"}</Fact>
+          <Fact term="Reviews">
+            {avgRating !== null
+              ? `${avgRating.toFixed(1)} ★ from ${reviews.length} ${reviews.length === 1 ? "guest" : "guests"}`
+              : "No reviews yet"}
+          </Fact>
         </dl>
 
         <h2 className="display mt-3 text-[26px]">What we can do together</h2>
@@ -115,7 +128,8 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
                   <small className="mt-1 block font-body text-xs font-bold text-mute">{priceModeLabel(t.priceMode)}</small>
                 </span>
                 <span className="text-sm font-bold text-mute">
-                  {durationLabel(t.durationMinutes)} · {t.groupType === "PRIVATE" ? "Private, just your group" : `Open group, up to ${t.maxGuests}`}
+                  {durationLabel(t.durationMinutes)} ·{" "}
+                  {t.groupType === "PRIVATE" ? "Private, just your group" : `Open group, up to ${t.maxGuests}`}
                 </span>
                 <span className="col-span-2 flex flex-wrap gap-1.5">
                   {t.tags.map((tag) => (
@@ -170,8 +184,13 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
         <p className="text-[13px] text-mute">Guests rate their host after the tour, from their booking page.</p>
       </article>
 
-      <aside id="book" className="panel grid scroll-mt-24 gap-4 p-[22px] lg:sticky lg:top-[86px] lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3">
-        <h2 className="display text-[25px] leading-[1.05]">Knock on {firstName}&apos;s door</h2>
+      <aside
+        id="book"
+        className="panel grid scroll-mt-24 gap-4 p-[22px] lg:sticky lg:top-[86px] lg:col-start-2 lg:row-span-2 lg:row-start-1 xl:col-start-3"
+      >
+        <h2 className="display text-[25px] leading-[1.05]">
+          {roots ? `Ask ${firstName} about ${roots.place}` : <>Knock on {firstName}&apos;s door</>}
+        </h2>
         <p className="font-bold">{program.title}</p>
         <BookPanel
           firstName={firstName}
@@ -182,12 +201,11 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
           priceMode={program.priceMode}
           date={search.date}
           people={search.people}
+          roots={roots}
         />
       </aside>
 
-      {program.slots.length > 0 && (
-        <BookBar target="book" />
-      )}
+      {program.slots.length > 0 && <BookBar target="book" />}
     </main>
   );
 }

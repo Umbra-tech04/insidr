@@ -13,6 +13,7 @@ import type {
   Tag,
 } from "@/lib/views";
 import { dayKey } from "./format";
+import { findPlace, rankLocals, type RootsLang } from "./roots";
 
 // The backend returns one card per tour; the visitor side shows one card per host.
 
@@ -54,14 +55,22 @@ export function groupByGuide(cards: ProgramCardView[]): GuideCard[] {
       fromPriceEur: cheapest.priceEur,
       priceMode: cheapest.priceMode,
       nextSlot: slots.reduce<SlotView | null>((a, b) => (!a || b.startsAt < a.startsAt ? b : a), null),
-      badges: { ...first.badges, featured: tours.some((t) => t.badges.featured) },
+      badges: {
+        ...first.badges,
+        featured: tours.some((t) => t.badges.featured),
+      },
       avgRating: reviewCount ? round1(ratingSum / reviewCount) : null,
       reviewCount,
     };
   });
 }
 
-export type SearchInput = { where?: string; date?: string; people: number; tags: Tag[] };
+export type SearchInput = {
+  where?: string;
+  date?: string;
+  people: number;
+  tags: Tag[];
+};
 export type SearchResult = {
   /** After the where filter, featured first. */
   guides: GuideCard[];
@@ -122,8 +131,7 @@ export async function searchGuides(input: SearchInput): Promise<SearchResult> {
         if (slot) free.set(c.id, slot);
       }),
   );
-  const fit = (cards: ProgramCardView[]) =>
-    cards.filter((c) => free.has(c.id)).map((c) => ({ ...c, nextSlot: free.get(c.id) ?? null }));
+  const fit = (cards: ProgramCardView[]) => cards.filter((c) => free.has(c.id)).map((c) => ({ ...c, nextSlot: free.get(c.id) ?? null }));
   const freeAll = fit(all);
   const freeTagged = fit(tagged);
 
@@ -135,14 +143,55 @@ export async function searchGuides(input: SearchInput): Promise<SearchResult> {
     guides: groupByGuide(freeTagged.filter(inWhere)),
     places: [...locations.values()]
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map((location) => ({ location, guides: distinctHosts(freeTagged.filter((c) => c.location.slug === location.slug)) })),
+      .map((location) => ({
+        location,
+        guides: distinctHosts(freeTagged.filter((c) => c.location.slug === location.slug)),
+      })),
     total: distinctHosts(freeTagged),
     // Counted inside the chosen place too, so a bubble never promises hosts the list will not show.
-    tagCounts: Object.fromEntries(
-      TAGS.map((t) => [t, distinctHosts(freeAll.filter((c) => inWhere(c) && c.tags.includes(t)))]),
-    ) as Record<Tag, number>,
+    tagCounts: Object.fromEntries(TAGS.map((t) => [t, distinctHosts(freeAll.filter((c) => inWhere(c) && c.tags.includes(t)))])) as Record<
+      Tag,
+      number
+    >,
     where,
   };
+}
+
+const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+
+/** Locals whose bio names the place ("baker from Karlovci") first; the order is kept otherwise. */
+export function mentionsFirst<T extends { bio: string }>(locals: T[], placeName: string | undefined): T[] {
+  const words = fold(placeName ?? "")
+    .split(/\s+/)
+    .filter((w) => w.length > 3);
+  const names = (l: T) => Number(words.some((w) => fold(l.bio).includes(w)));
+  return [...locals].sort((a, b) => names(b) - names(a));
+}
+
+export type Local = GuideCard & {
+  bio: string;
+  languages: string[];
+  shared: RootsLang[];
+};
+
+/** "Find my family's village": free locals around the typed place, those who share a language first. */
+export async function findLocals(input: { place: string; languages: RootsLang[]; date?: string; people: number }) {
+  const place = findPlace(input.place);
+  const { guides } = await searchGuides({
+    where: place?.area,
+    date: input.date,
+    people: input.people,
+    tags: [],
+  });
+  // shortcut: N+1 queries (one getProgram per host) for languages and bio, replace when search cards carry them
+  const withHost = await Promise.all(
+    guides.map(async (g) => {
+      const host = (await getProgram(g.firstProgramId))?.host;
+      return { ...g, bio: host?.bio ?? "", languages: host?.languages ?? [] };
+    }),
+  );
+  // rankLocals sorts stably, so among equal language matches those who name the place stay first.
+  return { place, locals: rankLocals(mentionsFirst(withHost, place?.name), input.languages) as Local[] };
 }
 
 /** What a visitor may see of a tour: no route, no meeting point. */
@@ -164,9 +213,7 @@ export type GuidePage = {
 export async function getGuidePage(programId: string): Promise<GuidePage | null> {
   const p = await getProgram(programId);
   if (!p) return null;
-  const otherTours = flat(await searchPrograms({ kind: "BOTH", tags: [] })).filter(
-    (c) => c.host.id === p.host.id && c.id !== p.id,
-  );
+  const otherTours = flat(await searchPrograms({ kind: "BOTH", tags: [] })).filter((c) => c.host.id === p.host.id && c.id !== p.id);
   const others = await Promise.all(otherTours.map((c) => getProgram(c.id)));
   const reviews = [...p.reviews, ...others.flatMap((o) => o?.reviews ?? [])];
   return {

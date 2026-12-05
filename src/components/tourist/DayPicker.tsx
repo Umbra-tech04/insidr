@@ -5,13 +5,31 @@ import { dayLabel } from "@/lib/ui/format";
 import { addDays, fullDate, monthGrid, monthTitle, parts, shiftMonth } from "./calendar";
 
 const WEEK = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const STEP: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+const STEP: Record<string, number> = {
+  ArrowLeft: -1,
+  ArrowRight: 1,
+  ArrowUp: -7,
+  ArrowDown: 7,
+};
 
 /**
  * Month calendar in the page's own style, posting a hidden "date" (YYYY-MM-DD) with its form.
- * Picking a day submits the form. Without JavaScript the native date input inside <noscript> is used.
+ * Picking a day submits the form, unless submit is false. Without JavaScript the native date input inside <noscript> is used.
  */
-export function DayPicker({ value, min, labelId, className = "" }: { value?: string; min: string; labelId: string; className?: string }) {
+export function DayPicker({
+  value,
+  min,
+  labelId,
+  submit = true,
+  className = "",
+}: {
+  value?: string;
+  min: string;
+  labelId: string;
+  submit?: boolean;
+  className?: string;
+}) {
+  const [chosen, setChosen] = useState(value || undefined);
   const [open, setOpen] = useState(false);
   const [focus, setFocus] = useState(value ?? min);
   const [view, setView] = useState(() => parts(value ?? min).slice(0, 2) as [number, number]);
@@ -25,7 +43,7 @@ export function DayPicker({ value, min, labelId, className = "" }: { value?: str
   const grid = monthGrid(view[0], view[1]);
   const shown = (d?: string) => (d && d >= min && grid.includes(d) ? d : undefined);
   // The one day Tab reaches in the month on screen, and where the arrow keys start: focused, chosen, today, first free.
-  const tabDay = shown(focus) ?? shown(value) ?? shown(min) ?? grid.find((d): d is string => !!d && d >= min) ?? focus;
+  const tabDay = shown(focus) ?? shown(chosen) ?? shown(min) ?? grid.find((d): d is string => !!d && d >= min) ?? focus;
 
   useEffect(() => {
     if (!open) return;
@@ -40,7 +58,7 @@ export function DayPicker({ value, min, labelId, className = "" }: { value?: str
   }, [open, focus]);
 
   function show() {
-    const start = value ?? min;
+    const start = chosen ?? min;
     setFocus(start);
     setView(parts(start).slice(0, 2) as [number, number]);
     setOpen(true);
@@ -50,7 +68,9 @@ export function DayPicker({ value, min, labelId, className = "" }: { value?: str
     setOpen(false);
     const input = inputRef.current!;
     input.value = day;
-    input.form?.requestSubmit();
+    setChosen(day || undefined);
+    if (submit) input.form?.requestSubmit();
+    else triggerRef.current?.focus();
   }
 
   function moveTo(day: string) {
@@ -74,7 +94,8 @@ export function DayPicker({ value, min, labelId, className = "" }: { value?: str
     }
   }
 
-  const nav = "grid size-9 place-items-center border border-line bg-panel text-lg font-extrabold hover:bg-amber hover:text-onamber disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-panel disabled:hover:text-fg";
+  const nav =
+    "grid size-9 place-items-center border border-line bg-panel text-lg font-extrabold hover:bg-amber hover:text-onamber disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-panel disabled:hover:text-fg";
 
   return (
     <div ref={boxRef} onKeyDown={onBoxKey} className={className}>
@@ -98,9 +119,16 @@ export function DayPicker({ value, min, labelId, className = "" }: { value?: str
         }}
       >
         <span id={`${id}-v`} className="truncate">
-          {value ? dayLabel(`${value}T12:00:00Z`) : "Any day"}
+          {chosen ? dayLabel(`${chosen}T12:00:00Z`) : "Any day"}
         </span>
-        <svg viewBox="0 0 16 16" className="size-4 flex-none opacity-60" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg
+          viewBox="0 0 16 16"
+          className="size-4 flex-none opacity-60"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          aria-hidden="true"
+        >
           <rect x="2" y="3" width="12" height="11" />
           <path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3" />
         </svg>
@@ -113,7 +141,13 @@ export function DayPicker({ value, min, labelId, className = "" }: { value?: str
           className="absolute top-[calc(100%+8px)] left-0 z-10 grid w-[min(316px,calc(100vw-32px))] gap-2 border-2 border-strong bg-card p-3 text-fg shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]"
         >
           <div className="flex items-center justify-between gap-2">
-            <button type="button" className={nav} aria-label="Previous month" disabled={atFirstMonth} onClick={() => setView(shiftMonth(view[0], view[1], -1))}>
+            <button
+              type="button"
+              className={nav}
+              aria-label="Previous month"
+              disabled={atFirstMonth}
+              onClick={() => setView(shiftMonth(view[0], view[1], -1))}
+            >
               ‹
             </button>
             <strong className="font-display text-lg [font-variation-settings:'wdth'_110,'wght'_800]" aria-live="polite">
@@ -138,11 +172,15 @@ export function DayPicker({ value, min, labelId, className = "" }: { value?: str
                   tabIndex={day === tabDay ? 0 : -1}
                   disabled={day < min}
                   aria-label={fullDate(day)}
-                  aria-pressed={day === value}
+                  aria-pressed={day === chosen}
                   aria-current={day === min ? "date" : undefined}
                   onClick={() => pick(day)}
                   className={`h-9 border text-sm font-bold disabled:cursor-not-allowed disabled:border-transparent disabled:text-mute disabled:opacity-50 ${
-                    day === value ? "border-amber bg-amber text-onamber" : day === min ? "border-fg" : "border-transparent hover:border-line"
+                    day === chosen
+                      ? "border-amber bg-amber text-onamber"
+                      : day === min
+                        ? "border-fg"
+                        : "border-transparent hover:border-line"
                   }`}
                 >
                   {parts(day)[2]}

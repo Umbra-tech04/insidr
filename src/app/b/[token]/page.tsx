@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { ActionForm, Submit } from "@/components/tourist/ActionForm";
 import { BookingError, getBookingForTourist } from "@/lib/services/bookings";
 import { dayLabel, timeLabel, totalPrice } from "@/lib/ui/format";
+import { parseRoots, ROOTS_LANGUAGES, ROOTS_PROMISE, type RootsRequest } from "@/lib/ui/roots";
 import type { BookingSlot, BookingView } from "@/lib/views";
 import { acceptOffer, cancelBooking, sendReview } from "./actions";
 
@@ -37,6 +38,8 @@ async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
   }
   const host = firstName(b.host.name);
   const closed = b.status === "DECLINED" || b.status === "CANCELLED" || b.status === "EXPIRED";
+  const roots = b.message ? parseRoots(b.message) : null;
+  const open = b.status === "EMAIL_PENDING" || b.status === "REQUESTED" || b.status === "COUNTER_OFFERED";
 
   return (
     <>
@@ -53,7 +56,14 @@ async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
         </div>
         <div className="grid min-w-0 gap-0.5">
           <h1 className="display text-[clamp(24px,4vw,34px)]">{b.host.name}</h1>
-          <p className="font-bold">{b.program.title}</p>
+          {roots ? (
+            <>
+              <p className="font-bold">Family village visit with {host}</p>
+              <p className="font-bold text-acc">{roots.place}</p>
+            </>
+          ) : (
+            <p className="font-bold">{b.program.title}</p>
+          )}
           <p className="text-sm text-soft">
             {when(b.slot)} · {people(b.guests)}
           </p>
@@ -63,7 +73,15 @@ async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
       {closed ? null : <Steps status={b.status} />}
 
       <section className="grid gap-4">
-        <State b={b} host={host} token={token} fullClosed={sp.closed === "full"} />
+        {roots && b.hostReply && (
+          <figure className="grid gap-2 border-2 border-amber bg-panel px-5 py-4">
+            <figcaption className="label mb-0 text-acc">{host}&apos;s reply</figcaption>
+            <blockquote className="text-lg whitespace-pre-line">{b.hostReply}</blockquote>
+          </figure>
+        )}
+        <State b={b} host={host} token={token} fullClosed={sp.closed === "full"} roots={roots} />
+        {roots && <Told roots={roots} host={host} />}
+        {roots && open && <p className="text-[13px] text-mute">{ROOTS_PROMISE}</p>}
       </section>
 
       {closed && (
@@ -79,9 +97,13 @@ async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
 
 function Steps({ status }: { status: BookingView["status"] }) {
   const steps = ["Requested", ...(status === "COUNTER_OFFERED" ? ["New offer"] : []), "Agreed", "Done"];
-  const now = { EMAIL_PENDING: "Requested", REQUESTED: "Requested", COUNTER_OFFERED: "New offer", CONFIRMED: "Agreed", COMPLETED: "Done" }[
-    status as string
-  ];
+  const now = {
+    EMAIL_PENDING: "Requested",
+    REQUESTED: "Requested",
+    COUNTER_OFFERED: "New offer",
+    CONFIRMED: "Agreed",
+    COMPLETED: "Done",
+  }[status as string];
   const at = steps.indexOf(now ?? "");
   return (
     <ol className="grid auto-cols-fr grid-flow-col gap-1" aria-label="Where your booking stands">
@@ -98,7 +120,19 @@ function Steps({ status }: { status: BookingView["status"] }) {
   );
 }
 
-function State({ b, host, token, fullClosed }: { b: BookingView; host: string; token: string; fullClosed: boolean }) {
+function State({
+  b,
+  host,
+  token,
+  fullClosed,
+  roots,
+}: {
+  b: BookingView;
+  host: string;
+  token: string;
+  fullClosed: boolean;
+  roots: RootsRequest | null;
+}) {
   const h2 = "display text-[clamp(26px,4vw,36px)] leading-tight";
   const cancelForm = (label: string) =>
     b.canCancel && (
@@ -127,7 +161,7 @@ function State({ b, host, token, fullClosed }: { b: BookingView; host: string; t
         <>
           <h2 className={h2}>{host} has your request.</h2>
           <p className="text-soft">Hosts usually answer within a day.</p>
-          {b.message && <Quote label="Your message">{b.message}</Quote>}
+          {b.message && !roots && <Quote label="Your message">{b.message}</Quote>}
           {cancelForm("Cancel request")}
         </>
       );
@@ -135,24 +169,26 @@ function State({ b, host, token, fullClosed }: { b: BookingView; host: string; t
       const offer = b.counterOffer;
       return (
         <>
-          <h2 className={h2}>{host} suggests something else</h2>
+          <h2 className={h2}>{roots ? "Agree on the visit" : `${host} suggests something else`}</h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="panel grid gap-1 border-amber p-4">
-              <span className="label">New offer</span>
+              <span className="label">{roots ? `${host} offers` : "New offer"}</span>
               <strong>{offer?.slot ? when(offer.slot) : `${when(b.slot)} (same time)`}</strong>
               <span>
                 €{offer?.priceEur ?? totalPrice(b.program.priceEur, b.program.priceMode, b.guests)} in total, {people(b.guests)}
               </span>
             </div>
-            <div className="panel grid gap-1 p-4 text-soft">
-              <span className="label">You asked for</span>
-              <span>{when(b.slot)}</span>
-              <span>
-                €{totalPrice(b.program.priceEur, b.program.priceMode, b.guests)} in total, {people(b.guests)}
-              </span>
-            </div>
+            {!roots && (
+              <div className="panel grid gap-1 p-4 text-soft">
+                <span className="label">You asked for</span>
+                <span>{when(b.slot)}</span>
+                <span>
+                  €{totalPrice(b.program.priceEur, b.program.priceMode, b.guests)} in total, {people(b.guests)}
+                </span>
+              </div>
+            )}
           </div>
-          {b.hostReply && <Quote label={`${host} says`}>{b.hostReply}</Quote>}
+          {b.hostReply && !roots && <Quote label={`${host} says`}>{b.hostReply}</Quote>}
           <div className="flex flex-wrap gap-3">
             <ActionForm action={acceptOffer.bind(null, token)}>
               <Submit className="btn-accent">Accept</Submit>
@@ -202,7 +238,10 @@ function State({ b, host, token, fullClosed }: { b: BookingView; host: string; t
                 <div className="flex gap-1">
                   {[1, 2, 3, 4, 5].map((n) => (
                     // A star is lit when it or a later star is checked.
-                    <label key={n} className="cursor-pointer text-mute opacity-45 has-[:checked]:text-acc has-[:checked]:opacity-100 [&:has(~label_:checked)]:text-acc [&:has(~label_:checked)]:opacity-100">
+                    <label
+                      key={n}
+                      className="cursor-pointer text-mute opacity-45 has-[:checked]:text-acc has-[:checked]:opacity-100 [&:has(~label_:checked)]:text-acc [&:has(~label_:checked)]:opacity-100"
+                    >
                       <input type="radio" name="rating" value={n} required className="peer sr-only" />
                       <span className="text-3xl peer-focus-visible:outline-2 peer-focus-visible:outline-amber">
                         ★<span className="sr-only">{n} of 5 stars</span>
@@ -236,7 +275,7 @@ function State({ b, host, token, fullClosed }: { b: BookingView; host: string; t
         <>
           <h2 className={h2}>{host} could not take this one.</h2>
           {fullClosed && <p className="note-bad">That time filled up in the meantime, so this request was closed.</p>}
-          {b.hostReply && <Quote label={`${host} says`}>{b.hostReply}</Quote>}
+          {b.hostReply && !roots && <Quote label={`${host} says`}>{b.hostReply}</Quote>}
         </>
       );
     case "CANCELLED":
@@ -244,6 +283,25 @@ function State({ b, host, token, fullClosed }: { b: BookingView; host: string; t
     case "EXPIRED":
       return <h2 className={h2}>This request ran out of time before it was answered.</h2>;
   }
+}
+
+/** The family story as the visitor wrote it, in paragraphs, with their languages. */
+function Told({ roots, host }: { roots: RootsRequest; host: string }) {
+  return (
+    <figure className="panel grid gap-2 px-4 py-3">
+      <figcaption className="label mb-0">What you told {host}</figcaption>
+      <blockquote className="grid gap-2">
+        {roots.story.split(/\n\s*\n/).map((para, i) => (
+          <p key={i} className="whitespace-pre-line">
+            {para}
+          </p>
+        ))}
+      </blockquote>
+      {roots.languages.length > 0 && (
+        <p className="text-sm text-soft">You speak: {roots.languages.map((l) => ROOTS_LANGUAGES[l]).join(", ")}</p>
+      )}
+    </figure>
+  );
 }
 
 function Quote({ label, children }: { label: string; children: React.ReactNode }) {

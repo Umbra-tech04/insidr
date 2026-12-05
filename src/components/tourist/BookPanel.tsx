@@ -2,7 +2,9 @@
 
 import { useActionState, useState } from "react";
 import { requestBooking, type RequestState } from "@/app/programs/[id]/actions";
-import { dayKey, dayLabel, timeLabel, totalPrice } from "@/lib/ui/format";
+import { dayKey, dayLabel, priceModeLabel, timeLabel, totalPrice } from "@/lib/ui/format";
+import { ROOTS_LANGUAGES, ROOTS_PROMISE, type RootsLang } from "@/lib/ui/roots";
+import { andList } from "./languages";
 import type { GroupType, PriceMode, SlotView } from "@/lib/views";
 
 type Props = {
@@ -15,9 +17,14 @@ type Props = {
   /** From the search: preselected day and group size. */
   date?: string;
   people: number;
+  /** Family-village mode: the visitor asks about this place; the price is agreed in the host's reply. */
+  roots?: { place: string; languages: RootsLang[] };
 };
 
-const EMPTY: RequestState = { error: null, fields: { name: "", email: "", phone: "", message: "" } };
+const EMPTY: RequestState = {
+  error: null,
+  fields: { name: "", email: "", phone: "", message: "", story: "" },
+};
 
 /** Pick a time and group size, leave your details, send the request. Only public tour data comes in here. */
 export function BookPanel(p: Props) {
@@ -50,7 +57,7 @@ export function BookPanel(p: Props) {
         </p>
       )}
       <fieldset className="grid gap-2">
-        <legend className="label">When</legend>
+        <legend className="label">{p.roots ? `A time ${p.firstName} is free` : "When"}</legend>
         <div className="flex flex-wrap gap-1.5">
           {days.map((d) => (
             <button key={d} type="button" aria-pressed={d === day} className={`${tile} ${d === day ? on : off}`} onClick={() => pickDay(d)}>
@@ -60,8 +67,18 @@ export function BookPanel(p: Props) {
         </div>
         <div className="flex flex-wrap gap-1.5">
           {dayslots.map((s) => (
-            <label key={s.id} className={`${tile} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-amber ${s.id === slotId ? on : off}`}>
-              <input type="radio" name="slotId" value={s.id} checked={s.id === slotId} onChange={() => setSlotId(s.id)} className="sr-only" />
+            <label
+              key={s.id}
+              className={`${tile} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-amber ${s.id === slotId ? on : off}`}
+            >
+              <input
+                type="radio"
+                name="slotId"
+                value={s.id}
+                checked={s.id === slotId}
+                onChange={() => setSlotId(s.id)}
+                className="sr-only"
+              />
               {timeLabel(s.startsAt)}
               <small className="block text-xs font-semibold opacity-80">
                 {p.groupType === "PRIVATE" ? "Private" : `${s.spotsLeft} ${s.spotsLeft === 1 ? "place" : "places"} left`}
@@ -85,10 +102,17 @@ export function BookPanel(p: Props) {
           </div>
           <input type="hidden" name="guests" value={guests} />
         </div>
-        <p className="text-right text-sm font-bold text-soft">
-          <span className="display block text-[28px] text-acc">€{totalPrice(p.priceEur, p.priceMode, guests)}</span>
-          in cash, on the day
-        </p>
+        {p.roots ? (
+          <p className="max-w-[30ch] text-sm font-bold text-soft">
+            You agree on the price in {p.firstName}&apos;s reply. {p.firstName}
+            &apos;s usual price is €{p.priceEur} {priceModeLabel(p.priceMode)}.
+          </p>
+        ) : (
+          <p className="text-right text-sm font-bold text-soft">
+            <span className="display block text-[28px] text-acc">€{totalPrice(p.priceEur, p.priceMode, guests)}</span>
+            in cash, on the day
+          </p>
+        )}
       </div>
 
       <Field label="Your name" name="name" required defaultValue={f.name} autoComplete="name" />
@@ -101,15 +125,47 @@ export function BookPanel(p: Props) {
         autoComplete="tel"
         hint={`${p.firstName} only sees it after you both agree.`}
       />
-      <div>
-        <label className="label" htmlFor="bk-message">
-          Message
-        </label>
-        <textarea id="bk-message" name="message" rows={3} className="inp" defaultValue={f.message} placeholder={`Anything ${p.firstName} should know?`} />
-      </div>
+      {p.roots ? (
+        <div>
+          <input type="hidden" name="rootsPlace" value={p.roots.place} />
+          <input type="hidden" name="rootsLang" value={p.roots.languages.join(",")} />
+          <label className="label" htmlFor="bk-story">
+            What do you know?<span aria-hidden="true"> *</span>
+          </label>
+          <textarea
+            id="bk-story"
+            name="story"
+            rows={4}
+            required
+            className="inp"
+            defaultValue={f.story}
+            aria-describedby="bk-story-hint"
+            placeholder={`My grandmother grew up near ${p.roots.place}. We have one afternoon${
+              p.roots.languages.length ? ` and speak ${andList(p.roots.languages.map((l) => ROOTS_LANGUAGES[l]))}` : ""
+            }.`}
+          />
+          <p id="bk-story-hint" className="mt-1 text-[13px] text-mute">
+            {ROOTS_PROMISE}
+          </p>
+        </div>
+      ) : (
+        <div>
+          <label className="label" htmlFor="bk-message">
+            Message
+          </label>
+          <textarea
+            id="bk-message"
+            name="message"
+            rows={3}
+            className="inp"
+            defaultValue={f.message}
+            placeholder={`Anything ${p.firstName} should know?`}
+          />
+        </div>
+      )}
 
       <button type="submit" className="btn-accent w-full" disabled={pending || !slot}>
-        {pending ? "Sending…" : "Request to book"}
+        {pending ? "Sending…" : p.roots ? "Send my request" : "Request to book"}
       </button>
       <p className="text-[13px] text-mute">No payment now. {p.firstName} answers first.</p>
     </form>
@@ -130,7 +186,16 @@ function StepButton({ label, sign, disabled, onClick }: { label: string; sign: s
   );
 }
 
-function Field({ label, name, hint, ...input }: { label: string; name: string; hint?: string } & React.ComponentProps<"input">) {
+function Field({
+  label,
+  name,
+  hint,
+  ...input
+}: {
+  label: string;
+  name: string;
+  hint?: string;
+} & React.ComponentProps<"input">) {
   const id = `bk-${name}`;
   return (
     <div>
