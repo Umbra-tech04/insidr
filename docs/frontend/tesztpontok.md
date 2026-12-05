@@ -60,7 +60,7 @@ Az FR1 és FR2 minden „Jelents” pontjánál ezt futtatom végig az adott ág
 | | End tour now (demo) | eltűnik innen; a turista oldalán `COMPLETED` és értékelhető |
 | FR2-3 | My times | a következő 7 nap, kérések/megállapodások jelölve |
 | | Új túra: útvonal-szerkesztő | a térkép betölt (nincs SSR-hiba a konzolon), megálló hozzáadható, átrendezhető, törölhető, billentyűzetről is |
-| | mentés a varraton át | „Not connected yet” üzenet, a beírt adat megmarad; hibás bemenetnél már a szerveroldali ellenőrzés szól |
+| | mentés a varraton át | a valódi backend menti; hibás bemenetnél a backend üzenete jelenik meg, a beírt adat megmarad |
 | | Standard házigazda 3 túrával | „New tour” helyett a csomag-üzenet |
 | FR2-4 | My page, Plan, Verify, Start, Register | az űrlapok ellenőrzése működik (6 MB-os fájl, `.exe`, 7 karakteres jelszó, be nem jelölt nyilatkozat → érthető hiba) |
 
@@ -88,6 +88,7 @@ Megjött és bekötés alatt van: belépés, admin, regisztráció, `createProgr
 
 | Kell | Miért | Hol várja a frontend |
 |---|---|---|
+| ~~profilmezők~~ megjött (`updateHostProfile`), bekötve (FR2-8); a bio és a nyelvek mentése még hiányzik | | |
 | **fotók a seedben** (`Host.photoUrl`) | a dizájn a nagy arcképekre épül, most mindenhol kezdőbetű van | kereső, házigazda oldala |
 | profilmezők a `Host`-on (nyitómondat, 3 válasz, több fotó) + mentés + megjelenés a `ProgramDetailView.host`-ban; bio és nyelvek a `registerHost`-ban | részletes bemutatkozás – „a házigazda a termék” | `saveHostProfile` (`src/lib/ui/pending.ts`), a házigazda oldala |
 | keresés napra és létszámra, vagy számláló nélküli program-olvasás | most programonként külön `getProgram` megy, és mindegyik növeli a megtekintést | `src/lib/ui/guides.ts` |
