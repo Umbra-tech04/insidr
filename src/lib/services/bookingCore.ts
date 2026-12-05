@@ -80,6 +80,7 @@ const dateFormat = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Belgrade",
   dateStyle: "medium",
   timeStyle: "short",
+  hourCycle: "h23",
 });
 
 /** Slot time for mail texts, in Europe/Belgrade, e.g. "10 Dec 2026, 10:00". */
