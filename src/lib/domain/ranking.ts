@@ -23,6 +23,12 @@ export function organicScore(item: RankInput, selected: Tag[]): number {
   return scoreWithMatches(item, countMatches(item.tags, new Set(selected)));
 }
 
+/**
+ * Splits programs into at most two featured PRO programs and an organic list.
+ * Duplicate ids are dropped (first occurrence wins). With selected tags, programs with no
+ * matching tag are excluded; with no selected tags every program matches. Both lists are
+ * sorted by organic score descending; equal scores keep their input order.
+ */
 export function rankPrograms(items: RankInput[], selected: Tag[]): { featured: RankInput[]; organic: RankInput[] } {
   const selectedTags = new Set(selected);
   const seenIds = new Set<string>();

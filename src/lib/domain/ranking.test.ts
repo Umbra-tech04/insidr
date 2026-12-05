@@ -38,6 +38,20 @@ describe("rankPrograms", () => {
     expect(rankPrograms(items, [])).toEqual({ featured: [unmatched], organic: [first] });
   });
 
+  it("treats every program as matching when no tag is selected and still features the top two PRO programs", () => {
+    const low = program("low", { tags: ["wine"], plan: "PRO", avgRating: 1 });
+    const standard = program("standard", { tags: ["history"], avgRating: 4 });
+    const high = program("high", { tags: ["nature"], plan: "PRO", verified: true, avgRating: 4 });
+    const mid = program("mid", { tags: ["sport"], plan: "PRO", avgRating: 3 });
+
+    const { featured, organic } = rankPrograms([low, standard, high, mid], []);
+
+    expect(featured).toEqual([high, mid]);
+    expect(organic).toEqual([standard, low]);
+    const ids = [...featured, ...organic].map(({ id }) => id).sort();
+    expect(ids).toEqual(["high", "low", "mid", "standard"]);
+  });
+
   it("preserves ties across the featured cutoff and in organic results without mutating inputs", () => {
     const standard = program("standard");
     const firstPro = program("first-pro", { plan: "PRO" });
