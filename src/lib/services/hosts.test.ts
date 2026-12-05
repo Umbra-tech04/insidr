@@ -89,8 +89,16 @@ describe("registerHost", () => {
     expect(await prisma.host.findUniqueOrThrow({ where: { id } })).toMatchObject({ languages: "hu,en,sr" });
   });
 
+  it("saves languages beyond the first five that the picker offers", async () => {
+    await seedLocation();
+    const id = await registerHost({ ...input, languages: ["hu", "hr", "ja", "hr"] });
+
+    expect(await prisma.host.findUniqueOrThrow({ where: { id } })).toMatchObject({ languages: "hu,hr,ja" });
+  });
+
   it.each([
     { languages: ["hu", "xx"], message: /unknown language "xx"/i },
+    { languages: ["hu", "<script>"], message: /unknown language "<script>"/i },
     { languages: [], message: /at least one language/i },
   ])("rejects languages $languages without creating a host", async ({ languages, message }) => {
     await seedLocation();
