@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Demo mailbox" };
 export default function DevMailPage() {
   if (process.env.DEV_TOOLS !== "true") notFound();
   return (
-    <main className="plain mx-auto grid max-w-3xl gap-5 px-4 pb-24 pt-8">
+    <main className="plain mx-auto grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-5 px-4 pb-24 pt-8">
       <div className="grid gap-2">
         <h1 className="display text-[clamp(34px,4.4vw,58px)] tracking-tight">Demo mailbox</h1>
         <p className="text-lg text-soft">Emails are not sent in the demo. They land here.</p>
@@ -28,12 +28,12 @@ async function Mails() {
   const mails = await listDevMail();
   if (mails.length === 0) return <p className="text-mute">No emails yet.</p>;
   return (
-    <ol className="grid gap-3">
+    <ol className="grid min-w-0 gap-3">
       {mails.map((m) => {
         const sent = m.createdAt.toISOString();
         return (
-          <li key={m.id} className="panel grid min-w-0 gap-2 p-5 wrap-anywhere">
-            <div className="flex flex-wrap justify-between gap-x-4 text-sm text-mute">
+          <li key={m.id} className="panel grid min-w-0 gap-2 p-5 [overflow-wrap:anywhere]">
+            <div className="flex min-w-0 flex-wrap justify-between gap-x-4 text-sm text-mute">
               <span>To {m.to}</span>
               <time dateTime={sent}>
                 {dayLabel(sent)}, {timeLabel(sent)}
@@ -43,7 +43,7 @@ async function Mails() {
             <p className="whitespace-pre-wrap text-soft">{m.body}</p>
             {/* Only same-site paths become links: a mail body never sends anyone off the app. */}
             {m.link?.startsWith("/") && !m.link.startsWith("//") && (
-              <Link className="link w-fit" href={m.link}>
+              <Link className="link w-fit max-w-full [overflow-wrap:anywhere]" href={m.link}>
                 {m.link}
               </Link>
             )}
