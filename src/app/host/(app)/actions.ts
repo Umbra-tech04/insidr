@@ -7,7 +7,7 @@ import { errorText } from "@/lib/ui/format";
 import { requireHostId, signOut } from "@/lib/ui/session";
 
 /** What a host form action returns: an error to show, and the values to put back into the form. */
-export type FormState = { error: string | null; values?: Record<string, string | string[]> };
+export type FormState = { error: string | null; ok?: string; values?: Record<string, string | string[]> };
 
 const optional = (v: FormDataEntryValue | null) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
