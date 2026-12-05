@@ -4,6 +4,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { LocationView, Tag } from "@/lib/views";
+import { DayPicker } from "./DayPicker";
 
 type Place = { location: LocationView; guides: number };
 type Props = {
@@ -21,11 +22,11 @@ type Props = {
 
 const locals = (n: number) => `${n} ${n === 1 ? "local" : "locals"}`;
 const kindLabel = (l: LocationView) => (l.kind === "CITY" ? "City" : "Countryside");
-const cell = "relative grid content-center gap-0.5 border-l border-on/20 px-4 py-2.5 first:border-l-0 focus-within:shadow-[inset_0_-4px_0_var(--ember)]";
-const cap = "text-xs font-bold opacity-60";
+const cell = "relative grid content-center gap-0.5 border-t border-line px-4 first:border-t-0 sm:border-t-0 sm:border-l py-2.5 first:border-l-0 focus-within:shadow-[inset_0_-4px_0_var(--ember)]";
+const cap = "text-xs font-bold text-mute";
 const big = "font-display text-[21px] [font-variation-settings:'wdth'_110,'wght'_800]";
 
-/** The one-line search: Where (own dropdown), When (native date), People (stepper). A GET form to "/". */
+/** The one-line search: Where (own dropdown), When (own calendar), People (stepper). A GET form to "/". */
 export function SearchBar(p: Props) {
   // Row 0 is "Anywhere"; the rest are the places.
   const options = [{ slug: "", name: "Anywhere", sub: "Everywhere we have locals", count: p.total }].concat(
@@ -68,7 +69,7 @@ export function SearchBar(p: Props) {
   }
 
   return (
-    <Form action="/" className="grid grid-cols-1 bg-fg text-on shadow-[0_18px_50px_-18px_rgba(0,0,0,0.6)] sm:grid-cols-[minmax(0,1.2fr)_minmax(170px,1fr)_auto]">
+    <Form action="/" className="grid grid-cols-1 border-2 border-strong bg-card text-fg shadow-[0_18px_50px_-18px_rgba(0,0,0,0.6)] sm:grid-cols-[minmax(0,1.2fr)_minmax(170px,1fr)_auto]">
       <input type="hidden" name="where" defaultValue={p.where ?? ""} ref={whereRef} />
       {p.tags.length > 0 && <input type="hidden" name="tags" defaultValue={p.tags.join(",")} />}
       <input type="hidden" name="people" defaultValue={p.people} />
@@ -103,7 +104,7 @@ export function SearchBar(p: Props) {
             id={`${id}-list`}
             role="listbox"
             aria-labelledby={`${id}-l`}
-            className="absolute -inset-x-px top-[calc(100%+8px)] z-10 min-w-[min(310px,90vw)] border border-line bg-card p-1.5 text-fg shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]"
+            className="absolute -inset-x-px top-[calc(100%+8px)] z-10 min-w-[min(310px,90vw)] border-2 border-strong bg-card p-1.5 text-fg shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7)]"
           >
             {options.map((o, i) => (
               <li
@@ -121,7 +122,7 @@ export function SearchBar(p: Props) {
                   <strong className="block font-display text-lg leading-tight [font-variation-settings:'wdth'_110,'wght'_800]">{o.name}</strong>
                   <small className="block text-[13px] font-semibold text-mute">{o.sub}</small>
                 </span>
-                <b className={`flex-none px-2.5 py-1 text-[13px] whitespace-nowrap ${i === current ? "bg-amber text-[#111]" : "bg-panel"}`}>
+                <b className={`flex-none px-2.5 py-1 text-[13px] whitespace-nowrap ${i === current ? "bg-amber text-onamber" : "bg-panel"}`}>
                   {locals(o.count)}
                 </b>
               </li>
@@ -131,18 +132,10 @@ export function SearchBar(p: Props) {
       </div>
 
       <div className={cell}>
-        <label className={cap} htmlFor={`${id}-d`}>
+        <span className={cap} id={`${id}-d`}>
           When
-        </label>
-        <input
-          id={`${id}-d`}
-          type="date"
-          name="date"
-          min={p.today}
-          defaultValue={p.date ?? ""}
-          className={`${big} h-[34px] w-full min-w-0 bg-transparent text-lg [color-scheme:light] focus:outline-none [.light_&]:[color-scheme:dark]`}
-          onChange={(e) => e.currentTarget.form?.requestSubmit()}
-        />
+        </span>
+        <DayPicker value={p.date} min={p.today} labelId={`${id}-d`} />
       </div>
 
       <div className={cell}>
@@ -166,9 +159,9 @@ export function SearchBar(p: Props) {
 }
 
 function Step({ href, label, sign }: { href: string | null; label: string; sign: string }) {
-  const cls = "grid size-8 place-items-center bg-on text-xl font-extrabold text-fg";
+  const cls = "grid size-8 place-items-center border border-line bg-panel text-xl font-extrabold";
   return href ? (
-    <Link href={href} scroll={false} className={`${cls} hover:bg-amber hover:text-[#111]`} aria-label={label}>
+    <Link href={href} scroll={false} className={`${cls} hover:bg-amber hover:text-onamber`} aria-label={label}>
       {sign}
     </Link>
   ) : (

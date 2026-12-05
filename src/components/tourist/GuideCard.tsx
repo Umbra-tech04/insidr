@@ -23,7 +23,7 @@ export function GuideCard({ g, href }: { g: Guide; href: string }) {
       {/* Fixed dark fade: the text on it is always light, in both themes. */}
       <span className="absolute inset-0 bg-[linear-gradient(180deg,transparent_30%,rgba(9,9,11,0.94)_88%)]" aria-hidden="true" />
       {badges.featured && (
-        <span className="tag absolute top-3.5 left-3.5 z-10 border-transparent bg-amber text-[#111]">Featured</span>
+        <span className="tag absolute top-3.5 left-3.5 z-10 border-transparent bg-amber text-onamber">Featured</span>
       )}
       <span className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-2">
         <span className="grid min-w-0 gap-1.5 pb-4 pl-[18px] text-sm leading-snug text-[#DAD5CC]">
