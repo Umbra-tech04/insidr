@@ -4,6 +4,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/host/ActionForm";
 import { requireAdmin } from "@/lib/services/auth";
+import { adminStats } from "@/lib/ui/adminStats";
 import { listPendingVerifications, type PendingVerificationView } from "@/lib/services/verification";
 import { dayLabel, timeLabel } from "@/lib/ui/format";
 import { decide, logOutAdmin } from "./actions";
@@ -14,6 +15,9 @@ export const metadata: Metadata = { title: "Verification queue" };
 export default function AdminPage({ searchParams }: PageProps<"/admin">) {
   return (
     <main className="plain mx-auto grid max-w-4xl gap-5 px-4 pb-24 pt-8">
+      <Suspense fallback={<p className="text-mute">Loading the numbers…</p>}>
+        <Stats />
+      </Suspense>
       <div className="flex flex-wrap items-baseline justify-between gap-4">
         <h1 className="display text-[clamp(34px,4.4vw,58px)] tracking-tight">Verification queue</h1>
         <form action={logOutAdmin}>
@@ -24,6 +28,30 @@ export default function AdminPage({ searchParams }: PageProps<"/admin">) {
         <Queue searchParams={searchParams} />
       </Suspense>
     </main>
+  );
+}
+
+async function Stats() {
+  await io(); // requireAdmin and the paying count read the clock
+  await requireAdmin();
+  const s = await adminStats(new Date());
+  const cards: [number, string, string?][] = [
+    [s.pending, "Pending verifications"],
+    [s.hosts, "Hosts", `${s.verified} verified`],
+    [s.paying, "Paying hosts"],
+    [s.bookings, "Bookings", `${s.waiting} waiting`],
+    [s.reviews, "Reviews", s.avgRating === null ? "no ratings yet" : `${s.avgRating.toFixed(1)} ★ average`],
+  ];
+  return (
+    <section aria-label="Overview" className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+      {cards.map(([n, label, sub]) => (
+        <div key={label} className="panel grid content-start gap-1 p-4">
+          <span className="display text-[40px] leading-none">{n}</span>
+          <span className="font-bold">{label}</span>
+          {sub && <span className="text-sm text-soft">{sub}</span>}
+        </div>
+      ))}
+    </section>
   );
 }
 
