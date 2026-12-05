@@ -1,0 +1,265 @@
+import type { Metadata } from "next";
+import { io } from "next/cache";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ActionForm, Submit } from "@/components/tourist/ActionForm";
+import { BookingError, getBookingForTourist } from "@/lib/services/bookings";
+import { dayLabel, timeLabel, totalPrice } from "@/lib/ui/format";
+import type { BookingSlot, BookingView } from "@/lib/views";
+import { acceptOffer, cancelBooking, sendReview } from "./actions";
+
+export const metadata: Metadata = { title: "Your booking" };
+
+export default function BookingPage(props: PageProps<"/b/[token]">) {
+  return (
+    <main className="mx-auto grid max-w-3xl gap-6 px-4 pt-8 pb-20">
+      <Suspense fallback={<p className="text-mute">Loading…</p>}>
+        <Booking {...props} />
+      </Suspense>
+    </main>
+  );
+}
+
+const when = (s: BookingSlot) => `${dayLabel(s.startsAt)}, ${timeLabel(s.startsAt)}`;
+const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
+const firstName = (name: string) => name.split(" ")[0];
+
+async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
+  const [{ token }, sp] = await Promise.all([params, searchParams]);
+  await io(); // the service reads the clock
+  let b: BookingView;
+  try {
+    b = await getBookingForTourist(token);
+  } catch (e) {
+    if (e instanceof BookingError && e.code === "NOT_FOUND") notFound();
+    throw e;
+  }
+  const host = firstName(b.host.name);
+  const closed = b.status === "DECLINED" || b.status === "CANCELLED" || b.status === "EXPIRED";
+
+  return (
+    <>
+      <header className="panel flex items-center gap-4 p-4">
+        <div className="relative size-20 flex-none overflow-hidden bg-card">
+          {b.host.photoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- host photos come from any host, no fixed domain for next/image
+            <img src={b.host.photoUrl} alt="" className="size-full object-cover" />
+          ) : (
+            <span aria-hidden="true" className="display grid size-full place-items-center text-4xl text-amber">
+              {b.host.name[0]}
+            </span>
+          )}
+        </div>
+        <div className="grid min-w-0 gap-0.5">
+          <h1 className="display text-[clamp(24px,4vw,34px)]">{b.host.name}</h1>
+          <p className="font-bold">{b.program.title}</p>
+          <p className="text-sm text-soft">
+            {when(b.slot)} · {people(b.guests)}
+          </p>
+        </div>
+      </header>
+
+      {closed ? null : <Steps status={b.status} />}
+
+      <section className="grid gap-4">
+        <State b={b} host={host} token={token} fullClosed={sp.closed === "full"} />
+      </section>
+
+      {closed && (
+        <p>
+          <Link href="/" className="link">
+            Find another local
+          </Link>
+        </p>
+      )}
+    </>
+  );
+}
+
+function Steps({ status }: { status: BookingView["status"] }) {
+  const steps = ["Requested", ...(status === "COUNTER_OFFERED" ? ["New offer"] : []), "Agreed", "Done"];
+  const now = { EMAIL_PENDING: "Requested", REQUESTED: "Requested", COUNTER_OFFERED: "New offer", CONFIRMED: "Agreed", COMPLETED: "Done" }[
+    status as string
+  ];
+  const at = steps.indexOf(now ?? "");
+  return (
+    <ol className="grid auto-cols-fr grid-flow-col gap-1" aria-label="Where your booking stands">
+      {steps.map((s, i) => (
+        <li
+          key={s}
+          aria-current={i === at ? "step" : undefined}
+          className={`border-t-4 pt-2 text-sm font-bold ${i < at ? "border-ok text-soft" : i === at ? "border-amber text-fg" : "border-line text-mute"}`}
+        >
+          {s}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function State({ b, host, token, fullClosed }: { b: BookingView; host: string; token: string; fullClosed: boolean }) {
+  const h2 = "display text-[clamp(26px,4vw,36px)] leading-tight";
+  const cancelForm = (label: string) =>
+    b.canCancel && (
+      <ActionForm action={cancelBooking.bind(null, token)}>
+        <Submit className="btn-line justify-self-start">{label}</Submit>
+      </ActionForm>
+    );
+
+  switch (b.status) {
+    case "EMAIL_PENDING":
+      return (
+        <>
+          <h2 className={h2}>Check your email.</h2>
+          <p className="text-soft">
+            We sent a link to <strong className="text-fg">{b.touristEmail}</strong>. Your request goes to {host} once you open it.
+          </p>
+          {process.env.DEV_TOOLS === "true" && (
+            <Link href="/dev/mail" className="link justify-self-start">
+              Demo: open the mailbox
+            </Link>
+          )}
+        </>
+      );
+    case "REQUESTED":
+      return (
+        <>
+          <h2 className={h2}>{host} has your request.</h2>
+          <p className="text-soft">Hosts usually answer within a day.</p>
+          {b.message && <Quote label="Your message">{b.message}</Quote>}
+          {cancelForm("Cancel request")}
+        </>
+      );
+    case "COUNTER_OFFERED": {
+      const offer = b.counterOffer;
+      return (
+        <>
+          <h2 className={h2}>{host} suggests something else</h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="panel grid gap-1 border-amber p-4">
+              <span className="label">New offer</span>
+              <strong>{offer?.slot ? when(offer.slot) : when(b.slot)}</strong>
+              <span>
+                €{offer?.priceEur ?? totalPrice(b.program.priceEur, b.program.priceMode, b.guests)} in total, {people(b.guests)}
+              </span>
+            </div>
+            <div className="panel grid gap-1 p-4 text-soft">
+              <span className="label">You asked for</span>
+              <span>{when(b.slot)}</span>
+              <span>
+                €{totalPrice(b.program.priceEur, b.program.priceMode, b.guests)} in total, {people(b.guests)}
+              </span>
+            </div>
+          </div>
+          {b.hostReply && <Quote label={`${host} says`}>{b.hostReply}</Quote>}
+          <div className="flex flex-wrap gap-3">
+            <ActionForm action={acceptOffer.bind(null, token)}>
+              <Submit className="btn-accent">Accept</Submit>
+            </ActionForm>
+            {cancelForm("No, thanks")}
+          </div>
+        </>
+      );
+    }
+    case "CONFIRMED":
+      return (
+        <>
+          <h2 className={h2}>You are in.</h2>
+          <dl className="panel grid gap-px sm:grid-cols-2">
+            <Fact term="Meet at">{b.program.meetingPoint}</Fact>
+            <Fact term="When">{when(b.slot)}</Fact>
+            <Fact term="Who">{people(b.guests)}</Fact>
+            <Fact term="Bring">€{b.finalPriceEur} in cash, on the day</Fact>
+            {b.contact && (
+              <Fact term={`Reach ${host}`}>
+                {b.contact.hostPhone && (
+                  <>
+                    <a className="link" href={`tel:${b.contact.hostPhone.replace(/\s/g, "")}`}>
+                      {b.contact.hostPhone}
+                    </a>
+                    <br />
+                  </>
+                )}
+                <a className="link" href={`mailto:${b.contact.hostEmail}`}>
+                  {b.contact.hostEmail}
+                </a>
+              </Fact>
+            )}
+          </dl>
+          {cancelForm("Cancel")}
+        </>
+      );
+    case "COMPLETED": {
+      const mine = b.reviews.tourist;
+      return (
+        <>
+          <h2 className={h2}>How was it with {host}?</h2>
+          {b.canReview ? (
+            <ActionForm action={sendReview.bind(null, token)} className="panel p-5">
+              <fieldset>
+                <legend className="label">Your rating</legend>
+                <div className="flex gap-1">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    // A star is lit when it or a later star is checked.
+                    <label key={n} className="cursor-pointer text-mute has-[:checked]:text-acc [&:has(~label_:checked)]:text-acc">
+                      <input type="radio" name="rating" value={n} required className="peer sr-only" />
+                      <span className="text-3xl peer-focus-visible:outline-2 peer-focus-visible:outline-amber">
+                        ★<span className="sr-only">{n} of 5 stars</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <div>
+                <label className="label" htmlFor="review-text">
+                  Your words (optional)
+                </label>
+                <textarea id="review-text" name="text" rows={4} className="inp" placeholder={`What was it like with ${host}?`} />
+              </div>
+              <Submit className="btn justify-self-start">Send review</Submit>
+            </ActionForm>
+          ) : mine ? (
+            <Quote label="Your review">
+              <span className="text-acc" role="img" aria-label={`${mine.rating} of 5 stars`}>
+                {"★".repeat(mine.rating)}
+                {"☆".repeat(5 - mine.rating)}
+              </span>
+              {mine.text && <span className="mt-1 block">{mine.text}</span>}
+            </Quote>
+          ) : null}
+        </>
+      );
+    }
+    case "DECLINED":
+      return (
+        <>
+          <h2 className={h2}>{host} could not take this one.</h2>
+          {fullClosed && <p className="note-bad">That time filled up in the meantime, so this request was closed.</p>}
+          {b.hostReply && <Quote label={`${host} says`}>{b.hostReply}</Quote>}
+        </>
+      );
+    case "CANCELLED":
+      return <h2 className={h2}>This request was cancelled.</h2>;
+    case "EXPIRED":
+      return <h2 className={h2}>This request ran out of time before it was answered.</h2>;
+  }
+}
+
+function Quote({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <figure className="panel grid gap-1 px-4 py-3">
+      <figcaption className="label mb-0">{label}</figcaption>
+      <blockquote>{children}</blockquote>
+    </figure>
+  );
+}
+
+function Fact({ term, children }: { term: string; children: React.ReactNode }) {
+  return (
+    <div className="bg-panel px-4 py-3">
+      <dt className="text-[13px] font-bold text-mute">{term}</dt>
+      <dd className="font-bold">{children}</dd>
+    </div>
+  );
+}
