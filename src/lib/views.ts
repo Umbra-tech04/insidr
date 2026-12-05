@@ -1,25 +1,18 @@
+import type { BookingStatus } from "./domain/bookingStatus";
+import type { GroupType } from "./domain/capacity";
 import type { Plan } from "./domain/plans";
 import type { Tag } from "./domain/tags";
 
-/** Tag (F2, F3) and Plan (F5) are owned by domain/tags.ts and domain/plans.ts; re-exported so imports from @/lib/views keep working. */
-export type { Plan, Tag };
+/**
+ * Domain-owned unions, re-exported so imports from @/lib/views keep working:
+ * Tag (domain/tags.ts), Plan (domain/plans.ts), BookingStatus (domain/bookingStatus.ts;
+ * views carry the status after effectiveStatus) and GroupType (domain/capacity.ts).
+ */
+export type { BookingStatus, GroupType, Plan, Tag };
 
-// The remaining literal unions mirror the plan; BookingStatus and GroupType move to
-// domain/bookingStatus.ts and domain/capacity.ts once those land on main.
-/** Effective state returned by getBookingForTourist and getHostDashboard for F4 and F5. */
-export type BookingStatus =
-  | "EMAIL_PENDING"
-  | "REQUESTED"
-  | "COUNTER_OFFERED"
-  | "CONFIRMED"
-  | "COMPLETED"
-  | "DECLINED"
-  | "CANCELLED"
-  | "EXPIRED";
+// The remaining literal unions mirror the plan's string fields.
 /** Location classification returned by program and dashboard queries for F2, F3, and F5. */
 export type LocationKind = "CITY" | "REGION";
-/** Booking group format returned by program queries and getBookingForTourist for F2–F4. */
-export type GroupType = "PRIVATE" | "OPEN";
 /** Price basis returned by program queries and getBookingForTourist for F2–F4. */
 export type PriceMode = "PER_PERSON" | "PER_GROUP";
 /** Review author returned by getProgram and getBookingForTourist for F3 and F4. */
