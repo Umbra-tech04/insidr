@@ -1,9 +1,149 @@
-// Placeholder until FR1 builds Explore here (docs/frontend/fr1-turista.md, task 1).
-export default function Home() {
+import type { Metadata } from "next";
+import { io } from "next/cache";
+import Link from "next/link";
+import { Suspense } from "react";
+import { GuideCard } from "@/components/tourist/GuideCard";
+import { SearchBar } from "@/components/tourist/SearchBar";
+import { TAGS } from "@/lib/domain/tags";
+import { dayKey, dayLabel, tagLabel } from "@/lib/ui/format";
+import { PEOPLE_MAX, parseSearch, searchGuides, searchHref, type SearchInput } from "@/lib/ui/guides";
+
+export const metadata: Metadata = { title: "Explore" };
+
+export default function Home({ searchParams }: PageProps<"/">) {
   return (
-    <main className="mx-auto max-w-5xl p-8">
-      <h1 className="display text-5xl">Knock on a local&apos;s door.</h1>
-      <p className="mt-4 text-soft">Explore is being built.</p>
+    <main className="overflow-x-clip pb-24">
+      <section className="relative isolate px-[max(16px,4vw)] pt-[clamp(28px,5vw,64px)]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-[-2vw] left-[-1.5vw] -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--amber)_50%,transparent),color-mix(in_srgb,var(--ember)_8%,transparent)_78%,transparent)] bg-clip-text font-display text-[15vw] leading-[0.8] tracking-[-0.04em] whitespace-nowrap text-transparent uppercase select-none [font-variation-settings:'wdth'_150,'wght'_900]"
+        >
+          insidrs
+        </div>
+        <div className="grid max-w-[660px] gap-[18px] pt-[clamp(30px,6.5vw,104px)]">
+          <h1 className="display text-[clamp(38px,5.6vw,86px)] leading-[0.94] tracking-[-0.02em]">Knock on a local&apos;s door.</h1>
+          <p className="max-w-[44ch] text-lg text-soft">
+            Bakers, students, winemakers, fishermen. People who live here and have time for you. Say where, when and how many
+            of you.
+          </p>
+        </div>
+      </section>
+      <Suspense fallback={<p className="px-[max(16px,4vw)] py-8 text-mute">Finding who is free…</p>}>
+        <Explore searchParams={searchParams} />
+      </Suspense>
     </main>
+  );
+}
+
+const pad = "px-[max(16px,4vw)]";
+const people = (n: number) => `${n} ${n === 1 ? "person" : "people"}`;
+
+async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchParams"] }) {
+  const sp = await searchParams;
+  await io(); // the clock may only be read at request time
+  const today = dayKey(new Date().toISOString());
+  const s = parseSearch(sp, today);
+  const r = await searchGuides(s);
+  // Unknown places are dropped, so every link below starts from the cleaned search.
+  const search: SearchInput = { ...s, where: r.where?.slug };
+  const most = Math.max(1, ...Object.values(r.tagCounts));
+  const cardQuery = new URLSearchParams({ ...(search.date && { date: search.date }), people: String(search.people) });
+
+  return (
+    <>
+      <section className={`${pad} grid items-center gap-x-10 gap-y-6 pt-5 pb-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]`}>
+        <div className="grid max-w-[660px] gap-2.5">
+          <SearchBar
+            key={searchHref(search)}
+            where={search.where ?? null}
+            date={search.date}
+            people={search.people}
+            tags={search.tags}
+            today={today}
+            places={r.places}
+            total={r.total}
+            fewerHref={search.people > 1 ? searchHref(search, { people: search.people - 1 }) : null}
+            moreHref={search.people < PEOPLE_MAX ? searchHref(search, { people: search.people + 1 }) : null}
+          />
+          <nav className="flex flex-wrap gap-2" aria-label="Places and how many locals are free in each">
+            {r.places.map(({ location, guides }) => (
+              <Place key={location.slug} href={searchHref(search, { where: location.slug })} on={search.where === location.slug} count={guides}>
+                {location.name}
+              </Place>
+            ))}
+            <Place href={searchHref(search, { where: undefined })} on={!search.where} count={r.total}>
+              Anywhere
+            </Place>
+          </nav>
+        </div>
+        <nav className="flex max-w-[470px] flex-wrap content-center justify-center gap-1 justify-self-center" aria-label="What you like">
+          {TAGS.map((t) => {
+            const n = r.tagCounts[t];
+            const on = search.tags.includes(t);
+            const size = n ? Math.round(98 + (26 * n) / most) : 90;
+            const cls = "-m-[3px] grid place-items-center content-center rounded-full border px-2 text-center text-sm leading-tight font-extrabold";
+            const body = (
+              <>
+                {tagLabel(t)}
+                <small className="mt-0.5 block text-xs opacity-70">{n}</small>
+              </>
+            );
+            return n ? (
+              <Link
+                key={t}
+                href={searchHref(search, { tags: on ? search.tags.filter((x) => x !== t) : [...search.tags, t] })}
+                scroll={false}
+                aria-current={on ? "true" : undefined}
+                className={`${cls} ${on ? "border-amber bg-amber text-[#111]" : "border-line bg-card hover:border-fg"}`}
+                style={{ width: size, height: size }}
+              >
+                {body}
+              </Link>
+            ) : (
+              <span key={t} className={`${cls} border-edge bg-card text-mute opacity-50`} style={{ width: size, height: size }}>
+                {body}
+              </span>
+            );
+          })}
+        </nav>
+      </section>
+
+      <div className={`${pad} flex flex-wrap items-baseline justify-between gap-3 pb-4`}>
+        <h2 className="display text-[clamp(22px,2.4vw,32px)]">{r.where ? `Doors in ${r.where.name}` : "Doors open now"}</h2>
+        <p className="font-semibold text-mute" aria-live="polite">
+          {r.guides.length} {r.guides.length === 1 ? "local" : "locals"} free for {people(search.people)}
+          {search.date && ` on ${dayLabel(`${search.date}T12:00:00Z`)}`}
+        </p>
+      </div>
+      <section className={`${pad} grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-[18px]`} aria-label="Locals">
+        {r.guides.map((g) => (
+          <GuideCard key={g.host.id} g={g} href={`/programs/${g.firstProgramId}?${cardQuery}`} />
+        ))}
+        {r.guides.length === 0 && (
+          <p className="col-span-full border border-dashed border-edge p-7 font-semibold text-mute">
+            No one is free then. Try another day, fewer people or fewer interests.{" "}
+            <Link href="/" className="link">
+              Clear filters
+            </Link>
+          </p>
+        )}
+      </section>
+    </>
+  );
+}
+
+function Place({ href, on, count, children }: { href: string; on: boolean; count: number; children: React.ReactNode }) {
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      aria-current={on ? "true" : undefined}
+      className={`flex items-center gap-2.5 border py-1.5 pr-1.5 pl-3.5 text-sm font-bold ${
+        on ? "border-amber bg-amber text-[#111]" : `border-line bg-card hover:border-fg ${count ? "" : "text-mute"}`
+      }`}
+    >
+      {children}
+      <b className={`min-w-7 px-1.5 py-0.5 text-center ${on ? "bg-[#111] text-amber" : "bg-panel"}`}>{count}</b>
+    </Link>
   );
 }

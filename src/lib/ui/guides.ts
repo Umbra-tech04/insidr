@@ -1,0 +1,140 @@
+import { TAGS, isTag } from "@/lib/domain/tags";
+import { getProgram, searchPrograms } from "@/lib/services/queries";
+import type {
+  BadgesView,
+  HostSummaryView,
+  LocationView,
+  PriceMode,
+  ProgramCardView,
+  SlotView,
+  Tag,
+} from "@/lib/views";
+import { dayKey } from "./format";
+
+// The backend returns one card per tour; the visitor side shows one card per host.
+
+export type GuideCard = {
+  host: HostSummaryView;
+  location: LocationView;
+  firstProgramId: string;
+  tourCount: number;
+  tags: Tag[];
+  fromPriceEur: number;
+  priceMode: PriceMode;
+  nextSlot: SlotView | null;
+  badges: BadgesView;
+  avgRating: number | null;
+  reviewCount: number;
+};
+
+const round1 = (n: number) => Math.round(n * 10) / 10;
+
+/** One host = one card. Input order is kept: a host stands where their first tour stood. */
+export function groupByGuide(cards: ProgramCardView[]): GuideCard[] {
+  const byHost = new Map<string, ProgramCardView[]>();
+  for (const c of cards) byHost.set(c.host.id, [...(byHost.get(c.host.id) ?? []), c]);
+  return [...byHost.values()].map((tours) => {
+    const [first] = tours;
+    const cheapest = tours.reduce((a, b) => (b.priceEur < a.priceEur ? b : a));
+    const slots = tours.flatMap((t) => (t.nextSlot ? [t.nextSlot] : []));
+    const reviewCount = tours.reduce((sum, t) => sum + t.reviewCount, 0);
+    const ratingSum = tours.reduce((sum, t) => sum + (t.avgRating ?? 0) * t.reviewCount, 0);
+    return {
+      host: first.host,
+      location: first.location,
+      firstProgramId: first.id,
+      tourCount: tours.length,
+      tags: [...new Set(tours.flatMap((t) => t.tags))],
+      fromPriceEur: cheapest.priceEur,
+      priceMode: cheapest.priceMode,
+      nextSlot: slots.reduce<SlotView | null>((a, b) => (!a || b.startsAt < a.startsAt ? b : a), null),
+      badges: { ...first.badges, featured: tours.some((t) => t.badges.featured) },
+      avgRating: reviewCount ? round1(ratingSum / reviewCount) : null,
+      reviewCount,
+    };
+  });
+}
+
+export type SearchInput = { where?: string; date?: string; people: number; tags: Tag[] };
+export type SearchResult = {
+  /** After the where filter, featured first. */
+  guides: GuideCard[];
+  /** Every location with bookable tours, with the free hosts there before the where filter. Sorted by name. */
+  places: { location: LocationView; guides: number }[];
+  /** Free hosts anywhere. */
+  total: number;
+  /** Free hosts per interest, without the interest filter. */
+  tagCounts: Record<Tag, number>;
+  /** The chosen location, or null when where is empty or unknown. */
+  where: LocationView | null;
+};
+
+const PEOPLE_DEFAULT = 2;
+export const PEOPLE_MAX = 12;
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+
+/** URL query → SearchInput. Bad people values are clamped, unknown tags and past or malformed dates dropped. */
+export function parseSearch(sp: Record<string, string | string[] | undefined>, today: string): SearchInput {
+  const people = Number.parseInt(first(sp.people) ?? "", 10);
+  const date = first(sp.date);
+  return {
+    where: first(sp.where) || undefined,
+    date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= today ? date : undefined,
+    people: Number.isNaN(people) ? PEOPLE_DEFAULT : Math.min(PEOPLE_MAX, Math.max(1, people)),
+    tags: [...new Set((first(sp.tags) ?? "").split(",").filter(isTag))],
+  };
+}
+
+/** "/?where=novi-sad&people=2…" with the patch applied. Empty values are left out. */
+export function searchHref(s: SearchInput, patch: Partial<SearchInput> = {}): string {
+  const n = { ...s, ...patch };
+  const q = new URLSearchParams();
+  if (n.where) q.set("where", n.where);
+  if (n.date) q.set("date", n.date);
+  q.set("people", String(n.people));
+  if (n.tags.length) q.set("tags", n.tags.join(","));
+  return `/?${q}`;
+}
+
+const distinctHosts = (cards: ProgramCardView[]) => new Set(cards.map((c) => c.host.id)).size;
+const flat = (r: { featured: ProgramCardView[]; organic: ProgramCardView[] }) => [...r.featured, ...r.organic];
+
+export async function searchGuides(input: SearchInput): Promise<SearchResult> {
+  const { people, date } = input;
+  const all = flat(await searchPrograms({ kind: "BOTH", tags: [] }));
+  const tagged = input.tags.length ? flat(await searchPrograms({ kind: "BOTH", tags: input.tags })) : all;
+
+  // Tours free for the whole group (on the chosen day), keyed by id, with nextSlot set to the fitting time.
+  const free = new Map<string, SlotView | null>();
+  await Promise.all(
+    all
+      .filter((c) => c.maxGuests >= people)
+      .map(async (c) => {
+        if (!date) return free.set(c.id, c.nextSlot);
+        // shortcut: N+1 queries (one getProgram per tour), replace when the backend can filter by day
+        const slot = (await getProgram(c.id))?.slots.find((s) => dayKey(s.startsAt) === date && s.spotsLeft >= people);
+        if (slot) free.set(c.id, slot);
+      }),
+  );
+  const fit = (cards: ProgramCardView[]) =>
+    cards.filter((c) => free.has(c.id)).map((c) => ({ ...c, nextSlot: free.get(c.id) ?? null }));
+  const freeAll = fit(all);
+  const freeTagged = fit(tagged);
+
+  const locations = new Map(all.map((c) => [c.location.slug, c.location]));
+  const where = (input.where && locations.get(input.where)) || null;
+  const inWhere = (c: ProgramCardView) => !where || c.location.slug === where.slug;
+
+  return {
+    guides: groupByGuide(freeTagged.filter(inWhere)),
+    places: [...locations.values()]
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((location) => ({ location, guides: distinctHosts(freeTagged.filter((c) => c.location.slug === location.slug)) })),
+    total: distinctHosts(freeTagged),
+    // Counted inside the chosen place too, so a bubble never promises hosts the list will not show.
+    tagCounts: Object.fromEntries(
+      TAGS.map((t) => [t, distinctHosts(freeAll.filter((c) => inWhere(c) && c.tags.includes(t)))]),
+    ) as Record<Tag, number>,
+    where,
+  };
+}
