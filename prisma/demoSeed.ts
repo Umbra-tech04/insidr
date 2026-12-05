@@ -1,7 +1,8 @@
 // Demo data for npm run setup (T15). The content lives in seedContent.ts.
 // Idempotent: setup may run any number of times. Rows are found by natural keys (host e-mail,
 // host + program title, program + stop order, program + slot start, tourist e-mail) and nothing is
-// ever deleted or reset. Seeded booking tokens are random once and kept on every re-run.
+// ever reset. The only deletion: each seeded host's HostPhoto rows are replaced by the seeded gallery.
+// Seeded booking tokens are random once and kept on every re-run.
 // All writes run in one prisma.$transaction (AGENTS.md "Database rule").
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
@@ -63,6 +64,9 @@ async function seedHosts(tx: Tx, now: Date, passwordHash: string) {
       phone: h.phone,
       bio: h.bio,
       languages: h.languages,
+      tagline: h.tagline,
+      answers: JSON.stringify(h.answers),
+      photoUrl: h.photos[0] ?? null,
       plan: h.plan,
       isFounder: h.isFounder,
       licensedGuide: h.licensedGuide,
@@ -77,6 +81,10 @@ async function seedHosts(tx: Tx, now: Date, passwordHash: string) {
       },
       update: { passwordHash, ...profile },
     });
+
+    // The gallery is replaced as a whole, so re-runs never duplicate photos.
+    await tx.hostPhoto.deleteMany({ where: { hostId: host.id } });
+    await tx.hostPhoto.createMany({ data: h.photos.map((url, order) => ({ hostId: host.id, url, order })) });
 
     for (const loc of h.locations) {
       const locationId = locationIds.get(loc.slug)!;
