@@ -1,0 +1,120 @@
+import { describe, expect, it } from "vitest";
+import {
+  getMockBooking,
+  getMockProgram,
+  mockBookings,
+  mockHostDashboard,
+  mockHosts,
+  mockStandardHostDashboard,
+  mockPrograms,
+  mockSearchResult,
+  searchMockPrograms,
+} from "@/lib/mock";
+import type { BookingStatus, SlotView } from "@/lib/views";
+
+describe("view fixtures", () => {
+  it("links search cards to details and keeps featured and organic separate", () => {
+    const { featured, organic } = mockSearchResult;
+    expect(featured).toHaveLength(2);
+    expect(organic.length).toBeGreaterThan(0);
+    const organicIds = new Set(organic.map(({ id }) => id));
+
+    for (const card of [...featured, ...organic]) {
+      const detail = getMockProgram(card.id);
+      expect(detail?.id).toBe(card.id);
+      expect(card.nextSlot).toEqual(detail?.slots[0] ?? null);
+    }
+    for (const card of featured) {
+      expect(organicIds.has(card.id)).toBe(false);
+      expect(card.badges.featured).toBe(true);
+      expect(mockHosts.find((host) => host.id === card.host.id)?.plan).toBe("PRO");
+    }
+    expect(organic.some((card) => card.badges.verifiedSince === null)).toBe(true);
+  });
+
+  it("shows host contact only on confirmed bookings", () => {
+    expect(mockBookings.map(({ status }) => status)).toContain("CONFIRMED");
+
+    for (const booking of mockBookings) {
+      if (booking.status === "CONFIRMED") {
+        expect(booking.contact?.hostPhone).toBeTruthy();
+        expect(booking.contact?.hostEmail).toBeTruthy();
+      } else {
+        expect(booking.contact).toBeNull();
+      }
+    }
+  });
+
+  it("keeps remaining spots within the corresponding program capacity", () => {
+    function expectCapacity(slot: SlotView, maxGuests: number) {
+      expect(slot.spotsLeft).toBeGreaterThanOrEqual(0);
+      expect(slot.spotsLeft).toBeLessThanOrEqual(maxGuests);
+    }
+
+    for (const card of [...mockSearchResult.featured, ...mockSearchResult.organic]) {
+      if (card.nextSlot) expectCapacity(card.nextSlot, card.maxGuests);
+    }
+    for (const program of mockPrograms) {
+      if (program.nextSlot) expectCapacity(program.nextSlot, program.maxGuests);
+      for (const slot of program.slots) expectCapacity(slot, program.maxGuests);
+    }
+    for (const program of [...mockHostDashboard.programs, ...mockStandardHostDashboard.programs]) {
+      const detail = getMockProgram(program.id);
+      if (!detail) throw new Error(`Missing program detail for ${program.id}`);
+      for (const slot of program.upcomingSlots) expectCapacity(slot, detail.maxGuests);
+    }
+  });
+
+  it("covers every effective status and exposes the appropriate booking fields", () => {
+    const statuses: BookingStatus[] = [
+      "EMAIL_PENDING", "REQUESTED", "COUNTER_OFFERED", "CONFIRMED",
+      "COMPLETED", "DECLINED", "CANCELLED", "EXPIRED",
+    ];
+    expect(new Set(mockBookings.map(({ status }) => status))).toEqual(new Set(statuses));
+
+    const requested = getMockBooking("demo-requested");
+    expect(requested?.touristPhone).toBeTruthy();
+    expect(requested?.contact).toBeNull();
+    expect(getMockBooking("demo-counter-offered")?.hostReply).toBeTruthy();
+    expect(getMockBooking("demo-declined")?.hostReply).toBeTruthy();
+    expect(getMockBooking("demo-completed")?.canReview).toBe(true);
+    expect(getMockBooking("demo-completed-reviewed")?.reviews.tourist).toBeTruthy();
+
+    for (const booking of mockBookings) {
+      const { status } = booking;
+      expect(booking.finalPriceEur !== null).toBe(status === "CONFIRMED" || status === "COMPLETED");
+      expect(booking.counterOffer !== null).toBe(status === "COUNTER_OFFERED");
+      expect(booking.canReview).toBe(status === "COMPLETED" && booking.reviews.tourist === null);
+      expect(booking.canCancel).toBe(
+        status === "REQUESTED" || status === "COUNTER_OFFERED" || status === "CONFIRMED",
+      );
+    }
+  });
+
+  it("sorts detail stops and slots and includes only slots with remaining capacity", () => {
+    for (const program of mockPrograms) {
+      const orders = program.stops.map(({ order }) => order);
+      const starts = program.slots.map(({ startsAt }) => startsAt);
+      expect(orders).toEqual([...orders].sort((a, b) => a - b));
+      expect(starts).toEqual([...starts].sort());
+      for (const slot of program.slots) expect(slot.spotsLeft).toBeGreaterThan(0);
+    }
+  });
+
+  it("returns null for an unknown program ID or booking token", () => {
+    expect(getMockProgram("unknown-program")).toBeNull();
+    expect(getMockBooking("unknown-token")).toBeNull();
+  });
+
+  it("filters by kind, location, and any matching tag within each list", async () => {
+    await expect(searchMockPrograms({ kind: "BOTH", tags: [] })).resolves.toEqual(
+      mockSearchResult,
+    );
+    await expect(
+      searchMockPrograms({ kind: "CITY", locationSlug: "novi-sad", tags: ["history", "sport"] }),
+    ).resolves.toEqual({ featured: mockSearchResult.featured.filter((card) => card.location.kind === "CITY"), organic: [] });
+    await expect(
+      searchMockPrograms({ kind: "REGION", locationSlug: "novi-sad", tags: [] }),
+    ).resolves.toEqual({ featured: [], organic: [] });
+  });
+});
