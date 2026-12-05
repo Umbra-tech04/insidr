@@ -1,9 +1,8 @@
-// Demo data. Task B1 fills this from the content in docs/seed-content.json.
+// Demo data runner for npm run setup. The content lives in demoSeed.ts (idempotent, no reset).
 import { prisma } from "../src/lib/db";
+import { seedDemo } from "./demoSeed";
 
-async function main() {}
-
-main()
+seedDemo(prisma)
   .then(() => prisma.$disconnect())
   .catch(async (e) => {
     console.error(e);
