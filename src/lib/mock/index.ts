@@ -9,6 +9,8 @@ import type {
   Tag,
 } from "@/lib/views";
 import { rankPrograms, type RankInput } from "@/lib/domain/ranking";
+import { matchesSlotFilter, slotFilterError, type SlotFilter } from "@/lib/domain/searchFilter";
+import { BookingError } from "@/lib/services/bookingCore";
 
 // Availability and booking flags are a snapshot as of 2026-12-06.
 const host = { id: "milena", name: "Milena Jovanović", photoUrl: null };
@@ -568,7 +570,7 @@ export function getMockBooking(token: string): BookingView | null {
   return mockBookings.find((booking) => booking.token === token) ?? null;
 }
 
-type SearchFilter = {
+type SearchFilter = SlotFilter & {
   kind: "CITY" | "REGION" | "BOTH";
   locationSlug?: string;
   tags: Tag[];
@@ -603,17 +605,26 @@ export function rankMockCards(cards: ProgramCardView[], tags: Tag[]): SearchResu
   return { featured: toCards(featured, true), organic: toCards(organic, false) };
 }
 
-function rankMockPrograms({ kind, locationSlug, tags }: SearchFilter): SearchResult {
+function rankMockPrograms(filter: SearchFilter): SearchResult {
+  const { kind, locationSlug, tags, date, guests } = filter;
   const filtered = publicCards.filter(
     (card) =>
       (kind === "BOTH" || card.location.kind === kind) &&
       (locationSlug === undefined || card.location.slug === locationSlug),
   );
-  return rankMockCards(filtered, tags);
+  if (date === undefined && guests === undefined) return rankMockCards(filtered, tags);
+
+  const qualifying = filtered.flatMap((card) => {
+    const nextSlot = getMockProgram(card.id)?.slots.find((slot) => matchesSlotFilter(slot, filter));
+    return nextSlot ? [{ ...card, nextSlot }] : [];
+  });
+  return rankMockCards(qualifying, tags);
 }
 
 export const mockSearchResult: SearchResult = rankMockPrograms({ kind: "BOTH", tags: [] });
 
 export async function searchMockPrograms(filter: SearchFilter): Promise<SearchResult> {
+  const error = slotFilterError(filter);
+  if (error !== null) throw new BookingError("INVALID_INPUT", error);
   return rankMockPrograms(filter);
 }

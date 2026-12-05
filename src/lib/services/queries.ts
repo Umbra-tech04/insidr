@@ -5,6 +5,7 @@ import { canConfirm, type GroupType } from "@/lib/domain/capacity";
 import { PLAN_LIMITS, type Plan } from "@/lib/domain/plans";
 import { isActive, monthlyPrice, type Period } from "@/lib/domain/pricing";
 import { rankPrograms } from "@/lib/domain/ranking";
+import { matchesSlotFilter, slotFilterError, type SlotFilter } from "@/lib/domain/searchFilter";
 import { isBookable, type Interval } from "@/lib/domain/slots";
 import { isTag } from "@/lib/domain/tags";
 import type {
@@ -126,9 +127,13 @@ function programCard(program: PublicProgram, slots: SlotView[], reviews: ReviewV
 }
 
 export async function searchPrograms(
-  f: { kind: "CITY" | "REGION" | "BOTH"; locationSlug?: string; tags: Tag[] },
+  f: { kind: "CITY" | "REGION" | "BOTH"; locationSlug?: string; tags: Tag[] } & SlotFilter,
   now: Date = new Date(),
 ): Promise<{ featured: ProgramCardView[]; organic: ProgramCardView[] }> {
+  const error = slotFilterError(f);
+  if (error !== null) throw new BookingError("INVALID_INPUT", error);
+  const hasSlotFilter = f.date !== undefined || f.guests !== undefined;
+
   return prisma.$transaction(async (tx) => {
     const programs = await tx.program.findMany({
       where: { location: { kind: f.kind === "BOTH" ? undefined : f.kind, slug: f.locationSlug } },
@@ -136,10 +141,15 @@ export async function searchPrograms(
       include: publicProgramInclude(now),
     });
     const active = programs.filter(({ host }) => isActive(subscriptionPeriods(host.subscriptions), now));
-    const reviews = await touristReviewsByProgram(tx, active.map(({ id }) => id));
+    const qualifying = active.flatMap((program) => {
+      const available = availableSlotViews(program, now);
+      const slots = hasSlotFilter ? available.filter((slot) => matchesSlotFilter(slot, f)) : available;
+      return hasSlotFilter && slots.length === 0 ? [] : [{ program, slots }];
+    });
+    const reviews = await touristReviewsByProgram(tx, qualifying.map(({ program }) => program.id));
     const cards = new Map<string, ProgramCardView>();
-    const candidates = active.map((program) => {
-      const card = programCard(program, availableSlotViews(program, now), reviews.get(program.id) ?? []);
+    const candidates = qualifying.map(({ program, slots }) => {
+      const card = programCard(program, slots, reviews.get(program.id) ?? []);
       cards.set(card.id, card);
       return {
         id: card.id,

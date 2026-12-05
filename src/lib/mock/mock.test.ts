@@ -11,6 +11,7 @@ import {
   rankMockCards,
   searchMockPrograms,
 } from "@/lib/mock";
+import { BookingError } from "@/lib/services/bookingCore";
 import type { BookingStatus, SlotView, Tag } from "@/lib/views";
 
 describe("view fixtures", () => {
@@ -117,6 +118,45 @@ describe("view fixtures", () => {
     await expect(
       searchMockPrograms({ kind: "REGION", locationSlug: "novi-sad", tags: [] }),
     ).resolves.toEqual({ featured: [], organic: [] });
+  });
+
+  it("uses the first Danube walk slot matching the date and party size", async () => {
+    const filter = { kind: "CITY", locationSlug: "novi-sad", tags: ["history"] } satisfies Parameters<typeof searchMockPrograms>[0];
+    const first = { id: "city-dec-08", spotsLeft: 1 };
+    const later = { id: "city-dec-10", spotsLeft: 6 };
+    const walk = { id: "novi-sad-danube-walk" };
+    const empty = { featured: [], organic: [] };
+
+    await expect(searchMockPrograms({ ...filter, date: "2026-12-08" })).resolves.toMatchObject({
+      featured: [{ ...walk, nextSlot: first }], organic: [],
+    });
+    await expect(searchMockPrograms({ ...filter, date: "2026-12-07" })).resolves.toEqual(empty);
+    await expect(searchMockPrograms({ ...filter, guests: 6 })).resolves.toMatchObject({
+      featured: [{ ...walk, nextSlot: later }], organic: [],
+    });
+    await expect(searchMockPrograms({ ...filter, guests: 7 })).resolves.toEqual(empty);
+    await expect(searchMockPrograms({ ...filter, date: "2026-12-08", guests: 6 })).resolves.toEqual(empty);
+    await expect(searchMockPrograms({ ...filter, date: "2026-12-10", guests: 6 })).resolves.toMatchObject({
+      featured: [{ ...walk, nextSlot: later }], organic: [],
+    });
+
+    await expect(searchMockPrograms({ kind: "BOTH", tags: [], date: undefined, guests: undefined })).resolves.toEqual(
+      mockSearchResult,
+    );
+    expect(mockSearchResult.featured).toContainEqual(expect.objectContaining({
+      ...walk, nextSlot: expect.objectContaining(first),
+    }));
+    expect(getMockProgram(walk.id)?.slots[0]).toMatchObject(first);
+  });
+
+  it.each([
+    { date: "" }, { date: "2026-2-03" }, { date: "2026-02-30" }, { guests: 0 }, { guests: -1 }, { guests: 1.5 },
+  ])("rejects invalid mock search filters %j", async (filter) => {
+    const result = searchMockPrograms({ kind: "BOTH", tags: [], ...filter });
+    await expect(result).rejects.toBeInstanceOf(BookingError);
+    await expect(result).rejects.toMatchObject({
+      code: "INVALID_INPUT", message: expect.any(String),
+    });
   });
 
   it("promotes a matching Pro program without changing fixture badges", async () => {
