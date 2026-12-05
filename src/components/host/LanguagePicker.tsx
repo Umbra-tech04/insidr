@@ -47,8 +47,12 @@ export function LanguagePicker({ selected = [] }: { selected?: string[] }) {
         ))}
         {codes.length === 0 && <p className="text-soft">No languages yet.</p>}
         {rest.length > 0 && !adding && (
-          <button ref={addButton} type="button" className="btn-line" onClick={() => setAdding(true)}>
-            + Add a language
+          <button ref={addButton} type="button" aria-label="Add a language" className="bubble size-[96px] cursor-pointer text-sm" onClick={() => setAdding(true)}>
+            <span aria-hidden className="text-[28px] leading-none">+</span>
+            <span>
+              Add a<br />
+              language
+            </span>
           </button>
         )}
         {adding && (

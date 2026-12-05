@@ -38,7 +38,7 @@ async function Stats() {
   const cards: [number, string, string?][] = [
     [s.pending, "Pending verifications"],
     [s.hosts, "Hosts", `${s.verified} verified`],
-    [s.paying, "Paying hosts"],
+    [s.paying, "Active plans"],
     [s.bookings, "Bookings", `${s.waiting} waiting`],
     [s.reviews, "Reviews", s.avgRating === null ? "no ratings yet" : `${s.avgRating.toFixed(1)} ★ average`],
   ];

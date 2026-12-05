@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Block, blockTitle } from "@/components/host/Block";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { Initial } from "@/components/host/Initial";
 import { RequestActions } from "@/components/host/RequestActions";
@@ -82,43 +83,55 @@ async function Requests() {
               const roots = parseRoots(r.message);
               const extra = extras.get(r.id);
               return (
-              <article key={r.id} className="grid gap-3 border-b border-edge px-5 py-[18px] last:border-b-0">
-                <div className="flex items-center gap-3.5">
-                  <Initial name={r.touristName} />
-                  <div>
-                    <strong className="block text-[19px] leading-tight">{r.touristName}</strong>
-                    <span className="text-sm font-semibold text-soft">{people(r.guests)}</span>
+              <article key={r.id} className="grid gap-5 border-b border-edge px-5 py-6 last:border-b-0">
+                <div className="grid gap-3">
+                  <div className="flex items-center gap-3.5">
+                    <Initial name={r.touristName} />
+                    <div>
+                      <strong className="display block text-[24px] leading-tight">{r.touristName}</strong>
+                      <span className="font-semibold text-soft">{people(r.guests)}</span>
+                    </div>
                   </div>
+                  {roots && (
+                    <div className="grid gap-2.5 border-l-[3px] border-amber pl-3.5">
+                      <span className="tag w-fit border-acc text-acc">Family village request</span>
+                      <p className="text-[22px] leading-tight font-extrabold text-amber">
+                        <span className="sr-only">Place: </span>
+                        {roots.place}
+                      </p>
+                      <div className="grid gap-1.5">
+                        <span className={blockTitle}>They speak</span>
+                        {roots.languages.length > 0 ? (
+                          <ul className="flex flex-wrap gap-2">
+                            {roots.languages.map((code) => (
+                              <li key={code} className="bubble size-[76px] text-[13px]">
+                                {languageName(code)}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <span className="text-soft">Not given</span>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </div>
-                {roots ? (
-                  <div className="grid gap-2">
-                    <span className="tag w-fit border-acc text-acc">Family village request</span>
-                    <dl className="grid gap-x-3 gap-y-0.5 sm:grid-cols-[110px_minmax(0,1fr)]">
-                      <dt className="text-soft">Place</dt>
-                      <dd className="font-bold">{roots.place}</dd>
-                      <dt className="text-soft">They speak</dt>
-                      <dd>{roots.languages.map(languageName).join(", ") || "Not given"}</dd>
-                    </dl>
-                    {roots.story && (
-                      <blockquote className="max-w-[64ch] whitespace-pre-wrap border-l-[3px] border-mute bg-card px-3.5 py-2.5 text-soft">
-                        {roots.story}
-                      </blockquote>
-                    )}
-                  </div>
-                ) : (
-                  r.message && (
-                    <blockquote className="max-w-[64ch] border-l-[3px] border-mute bg-card px-3.5 py-2.5 text-soft">
-                      {r.message}
+                {(roots ? roots.story : r.message) && (
+                  <Block title={roots ? "Their story" : "Their message"}>
+                    <blockquote className="max-w-[64ch] whitespace-pre-wrap border-l-[3px] border-mute bg-card px-3.5 py-2.5 text-soft">
+                      {roots ? roots.story : r.message}
                     </blockquote>
-                  )
+                  </Block>
                 )}
-                <dl className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-px border border-line bg-line">
-                  <Fact label="Asked for">{at(slot.startsAt)}</Fact>
-                  {roots && <Fact label="Asked through">{program.title}</Fact>}
-                  <Fact label="Asked on">
-                    {dayLabel(r.createdAt)}, {timeLabel(r.createdAt)}
-                  </Fact>
-                </dl>
+                <Block title="The request">
+                  <dl className="flex flex-wrap gap-px border border-line bg-line [&>*]:flex-[1_1_150px]">
+                    <Fact label="Asked for">{at(slot.startsAt)}</Fact>
+                    {roots && <Fact label="Asked through">{program.title}</Fact>}
+                    <Fact label="Asked on">
+                      {dayLabel(r.createdAt)}, {timeLabel(r.createdAt)}
+                    </Fact>
+                  </dl>
+                </Block>
                 <RequestActions
                   bookingId={r.id}
                   name={r.touristName}
@@ -143,7 +156,7 @@ async function Requests() {
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="bg-card px-3 py-2">
-      <dt className="text-xs font-bold tracking-wide text-soft uppercase">{label}</dt>
+      <dt className={blockTitle}>{label}</dt>
       <dd className="font-semibold">{children}</dd>
     </div>
   );
