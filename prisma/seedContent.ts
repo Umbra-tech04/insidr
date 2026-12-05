@@ -67,6 +67,12 @@ type HostContent = {
   phone: string | null;
   bio: string;
   languages: string;
+  /** One sentence in the host's voice, at most 120 characters. */
+  tagline: string;
+  /** One answer per PROFILE_QUESTIONS entry, in the same order, each at most 300 characters. */
+  answers: [string, string, string];
+  /** Gallery in order; the first one is also Host.photoUrl. Files live in public/hosts, credits in public/hosts/CREDITS.md. */
+  photos: string[];
   plan: Plan;
   isFounder: boolean;
   licensedGuide: boolean;
@@ -78,6 +84,9 @@ type HostContent = {
 
 export const DEMO_PASSWORD = "demo1234";
 
+/** The three seeded photos of a host: public/hosts/<slug>/1.jpg … 3.jpg. */
+const hostPhotos = (slug: string) => [1, 2, 3].map((n) => `/hosts/${slug}/${n}.jpg`);
+
 export const HOSTS: HostContent[] = [
   {
     key: "mila",
@@ -86,6 +95,13 @@ export const HOSTS: HostContent[] = [
     phone: "+381 60 000 0001",
     bio: "Born on Liman, cooking since I could reach the stove. I show friends of friends where Novi Sad really eats and goes out.",
     languages: "en,sr",
+    tagline: "I'll feed you the Novi Sad my friends eat, from the Futog market at dawn to a late plate of ćevapi.",
+    answers: [
+      "The pace. Mornings start with coffee on Zmaj Jovina, lunch is long and nobody rushes, and on summer nights Laze Telečkog is one big terrace. Novi Sad is small enough to walk and it still surprises me.",
+      "The back stalls of the Futog market (Futoška pijaca), where farmers from Srem sell kajmak, paprika and homemade sausages. Go before nine, taste everything and buy the cheese the grandmothers buy.",
+      "Real sarma and fresh kajmak, a glass of rakija somebody's uncle made, and the feeling that you ate with a friend's family instead of from a tourist menu.",
+    ],
+    photos: hostPhotos("mila-kovacevic"),
     plan: "STANDARD",
     isFounder: true,
     licensedGuide: false,
@@ -134,6 +150,13 @@ export const HOSTS: HostContent[] = [
     phone: "+381 60 000 0002",
     bio: "My family has made wine in Sremski Karlovci for three generations. I'll pour you bermet, the spiced dessert wine the town is known for.",
     languages: "en,sr,de",
+    tagline: "Three generations of my family have made wine in Karlovci, and I still open every bottle like it's the first.",
+    answers: [
+      "The town smells of wine at harvest time. In late September all of Karlovci celebrates the grape harvest, the cellars open their doors and the baroque square fills with music.",
+      "The old cellars under the houses around the Patriarchal Court. From the street you see a plain wooden gate; inside, brick vaults have kept the wine cool for centuries.",
+      "Bermet, the dark, spiced dessert wine of Karlovci, made with herbs and dried fruit. Guests taste it in the cellar next to our riesling and portugieser and usually leave with a bottle.",
+    ],
+    photos: hostPhotos("stevan-radic"),
     plan: "STANDARD",
     isFounder: false,
     licensedGuide: false,
@@ -165,6 +188,13 @@ export const HOSTS: HostContent[] = [
     phone: "+381 60 000 0003",
     bio: "Licensed tourist guide and history teacher. I know every gate of the fortress and most of the legends about it.",
     languages: "en,sr,hu",
+    tagline: "I teach history for a living and tell the fortress stories for love, from the back-to-front clock to the tunnels below.",
+    answers: [
+      "Petrovaradin Fortress above the Danube. From the walls you see the whole city, the bridges and the plain beyond, and every gate has a story from the Habsburg days, when people called it the Gibraltar of the Danube.",
+      "The underground military galleries: kilometres of tunnels on four levels under the fortress. Most visitors only see the entrance; I take small groups further in with a lamp and a good story.",
+      "The clock tower with its swapped hands: the big hand shows the hours, so boatmen on the Danube could read the time from afar. Everyone checks their own watch afterwards.",
+    ],
+    photos: hostPhotos("nikola-varga"),
     plan: "PRO",
     isFounder: false,
     licensedGuide: true,
@@ -215,6 +245,13 @@ export const HOSTS: HostContent[] = [
     phone: "+381 60 000 0004",
     bio: "Runner, street-art fan and a decent cook. I moved to Novi Sad for work and never left.",
     languages: "en,sr",
+    tagline: "I came to Novi Sad for a job and stayed for the river, the murals and the long Sunday lunches.",
+    answers: [
+      "The Danube quay. You can run from the Liberty Bridge past Štrand and Sunčani kej for kilometres without crossing a road, and before eight in the morning the city is still quiet.",
+      "The Chinese Quarter (Kineska četvrt), an old factory yard that artists and musicians took over. The walls change every few months, so even I find a new mural each time I go.",
+      "A run along the river, coffee on the quay, a walk through the street art and a home-cooked lunch at my place: beans, fresh bread and whatever the market had that morning.",
+    ],
+    photos: hostPhotos("ana-lukic"),
     plan: "PRO",
     isFounder: false,
     licensedGuide: false,
@@ -278,6 +315,13 @@ export const HOSTS: HostContent[] = [
     phone: "+381 60 000 0005",
     bio: "I grew up between the monasteries of Fruška Gora and drive the back roads every week.",
     languages: "en,sr,ru",
+    tagline: "I grew up between the Fruška Gora monasteries and still drive the back roads every week to find a quieter view.",
+    answers: [
+      "The mountain itself. Fruška Gora is low and gentle, but its forests hide sixteen monasteries, with lime trees in the yards, old frescoes and a silence you never find in the city.",
+      "Novo Hopovo early in the morning, before any coach arrives. The stone church in the middle of the yard is one of the oldest on the mountain, and you can hear every bird.",
+      "Krušedol, where Serbian royals and patriarchs are buried, the frescoes of Novo Hopovo, and the drive between them, with a stop at Iriški venac to look out over all of Srem.",
+    ],
+    photos: hostPhotos("milan-popovic"),
     plan: "STANDARD",
     isFounder: true,
     licensedGuide: false,
@@ -309,6 +353,13 @@ export const HOSTS: HostContent[] = [
     phone: "+381 60 000 0006",
     bio: "Mountain-bike and hiking guide at weekends, nurse during the week. Fruška Gora is my backyard.",
     languages: "en,sr",
+    tagline: "Nurse during the week, trail guide at weekends: Fruška Gora is my backyard.",
+    answers: [
+      "How fast you leave the city behind. Twenty minutes from Novi Sad you are in beech and oak forest on marked trails, with views over the Danube, and on a weekday you hardly meet anyone.",
+      "The forest above Stražilovo, past Branko Radičević's grave. The path up to Brankov čardak is steep and quiet, and in spring the ground is covered in wild garlic.",
+      "The view from the ridge after a proper climb, the smell of the forest after rain and a cold drink at the Stražilovo lodge at the end. I plan every route for your pace, by bike or on foot.",
+    ],
+    photos: hostPhotos("ivana-saric"),
     plan: "STANDARD",
     isFounder: true,
     licensedGuide: false,
@@ -340,6 +391,13 @@ export const HOSTS: HostContent[] = [
     phone: "+381 60 000 0007",
     bio: "Fourth-year engineering student. I know where you get the biggest pljeskavica for the least money.",
     languages: "en,sr",
+    tagline: "Fourth-year engineering student who knows where the pljeskavica is biggest and the beer is cheapest.",
+    answers: [
+      "It's a student town. The campus sits right by the Danube, everything is within walking or cycling distance, and any night of the week there is a gig, a quiz or a terrace full of people.",
+      "The small record shops and bars in the Old Town courtyards, where you dig through crates of Yugoslav vinyl while somebody's band plays in the corner.",
+      "A pljeskavica bigger than your plate for a few euros, a terrace on Laze Telečkog, and a night of live music that ends with new friends.",
+    ],
+    photos: hostPhotos("luka-djordjevic"),
     plan: "STANDARD",
     isFounder: false,
     licensedGuide: false,
@@ -387,6 +445,13 @@ export const HOSTS: HostContent[] = [
     phone: "+381 60 000 0008",
     bio: "Fisherman and cook on the Danube. Ask me about the river, the islands and the best fish soup.",
     languages: "en,sr,hu",
+    tagline: "Fisherman and cook on the Danube: I'll take you to the islands and cook fish soup the way my father did.",
+    answers: [
+      "The river. The Danube at Novi Sad is wide and slow, with willow islands, sandbanks and herons, and you can be on the water ten minutes after leaving the city centre.",
+      "The side channel behind Fisherman's Island (Ribarsko ostrvo), where boats and old huts sit on the water and fishermen still mend their nets in the evening.",
+      "Fish paprikash cooked in a kettle over a wood fire on the riverbank, with carp, catfish and plenty of paprika, eaten slowly while the sun goes down over the water.",
+    ],
+    photos: hostPhotos("zoran-horvat"),
     plan: "STANDARD",
     isFounder: false,
     licensedGuide: false,
@@ -418,6 +483,13 @@ export const HOSTS: HostContent[] = [
     phone: null,
     bio: "Hungarian-Serbian baker from Karlovci. My grandmother's kuglof recipe is the one thing I never change.",
     languages: "hu,en,sr",
+    tagline: "My grandmother baked kuglof in Karlóca, and I'll help you find the village your own family came from.",
+    answers: [
+      "Karlovci was always a town of many languages. My grandmother spoke Hungarian at home, Serbian at the market and German with the neighbours, and the baroque streets still keep traces of all of them.",
+      "The Catholic churchyard and the quiet side streets above the centre, where Hungarian and German families once lived. Old gravestones and house signs there have helped more than one guest find a family name.",
+      "Baking kuglof together in my kitchen, a walk through the village with someone who speaks your grandparents' language, and the moment you stand in front of the house your family left.",
+    ],
+    photos: hostPhotos("eva-molnar"),
     plan: "STANDARD",
     isFounder: false,
     licensedGuide: false,

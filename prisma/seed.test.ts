@@ -1,11 +1,15 @@
+import { existsSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
 import bcrypt from "bcryptjs";
 import { describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import { effectiveStatus, type BookingStatus } from "@/lib/domain/bookingStatus";
 import { PLAN_LIMITS, type Plan } from "@/lib/domain/plans";
 import { isActive, type Period } from "@/lib/domain/pricing";
+import { MAX_ANSWER_LENGTH, MAX_TAGLINE_LENGTH, PROFILE_QUESTIONS, validateProfile } from "@/lib/domain/profile";
 import { findConflict } from "@/lib/domain/slots";
 import { isTag } from "@/lib/domain/tags";
+import { HOST_PHOTO_CREDITS } from "@/lib/ui/hostPhotoCredits";
 import { seedDemo } from "./demoSeed";
 
 const NOW = new Date("2026-12-05T12:00:00+01:00");
@@ -48,6 +52,7 @@ async function counts() {
     bookings: await prisma.booking.count(),
     reviews: await prisma.review.count(),
     devMails: await prisma.devMail.count(),
+    hostPhotos: await prisma.hostPhoto.count(),
   };
 }
 
@@ -277,5 +282,130 @@ describe("seedDemo: re-runs", () => {
     await seedDemo(prisma, NOW);
     await seedDemo(prisma, later);
     expect(await demoPeriodsCovering(later)).toHaveLength(1);
+  });
+});
+
+describe("seedDemo: host profiles and photos", () => {
+  const PUBLIC_DIR = path.resolve("public");
+  const PHOTOS_PER_HOST = 3;
+  const MAX_PHOTO_BYTES = 260 * 1024;
+  // Free licences only: no NC (non-commercial) or ND (no derivatives), since the photos are cropped.
+  const ALLOWED_LICENCE = /^(CC0( 1\.0)?|Public domain|CC BY [0-9.]+|CC BY-SA [0-9.]+)$/;
+
+  async function seededHosts() {
+    await seedDemo(prisma, NOW);
+    const hosts = await prisma.host.findMany({ include: { photos: { orderBy: { order: "asc" } } }, orderBy: { email: "asc" } });
+    expect(hosts).toHaveLength(9);
+    return hosts;
+  }
+
+  async function seededPhotoUrls() {
+    const urls = (await seededHosts()).flatMap((h) => h.photos.map((p) => p.url));
+    expect(urls).toHaveLength(9 * PHOTOS_PER_HOST);
+    return urls;
+  }
+
+  /** Width of a baseline or progressive JPEG, read from its SOF segment. */
+  function jpegWidth(bytes: Buffer): number {
+    let i = 2;
+    while (i < bytes.length) {
+      const marker = bytes[i + 1];
+      const length = bytes.readUInt16BE(i + 2);
+      if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) return bytes.readUInt16BE(i + 7);
+      i += 2 + length;
+    }
+    throw new Error("no SOF segment");
+  }
+
+  /** Rows of public/hosts/CREDITS.md keyed by the file column (relative to public/hosts). */
+  function creditsMarkdownRows(): Map<string, string[]> {
+    const markdown = readFileSync(path.join(PUBLIC_DIR, "hosts", "CREDITS.md"), "utf8");
+    const rows = new Map<string, string[]>();
+    for (const line of markdown.split(/\r?\n/)) {
+      if (!line.startsWith("|") || line.startsWith("|---") || line.startsWith("| File ")) continue;
+      const cells = line.split("|").slice(1, -1).map((c) => c.trim());
+      rows.set(cells[0], cells);
+    }
+    return rows;
+  }
+
+  it("gives every host a tagline of at most 120 characters", async () => {
+    for (const h of await seededHosts()) {
+      expect(h.tagline.trim(), h.email).not.toBe("");
+      expect(h.tagline.length, h.email).toBeLessThanOrEqual(MAX_TAGLINE_LENGTH);
+    }
+  });
+
+  it("gives every host exactly three non-empty answers within the length limit", async () => {
+    for (const h of await seededHosts()) {
+      const answers: unknown = JSON.parse(h.answers);
+      expect(Array.isArray(answers), h.email).toBe(true);
+      expect(answers, h.email).toHaveLength(PROFILE_QUESTIONS.length);
+      for (const a of answers as unknown[]) {
+        expect(typeof a, h.email).toBe("string");
+        expect((a as string).trim(), h.email).not.toBe("");
+        expect((a as string).length, h.email).toBeLessThanOrEqual(MAX_ANSWER_LENGTH);
+      }
+    }
+  });
+
+  it("gives every host three ordered photos, the first one as photoUrl", async () => {
+    for (const h of await seededHosts()) {
+      expect(h.photos.map((p) => p.order), h.email).toEqual([0, 1, 2]);
+      expect(h.photoUrl, h.email).toBe(h.photos[0].url);
+    }
+  });
+
+  it("keeps every seeded profile valid for the profile form", async () => {
+    for (const h of await seededHosts()) {
+      const profile = { tagline: h.tagline, answers: JSON.parse(h.answers), photoUrls: h.photos.map((p) => p.url) };
+      expect(validateProfile(profile), h.email).toEqual(profile);
+    }
+  });
+
+  it("ships every photo file under public/", async () => {
+    for (const url of await seededPhotoUrls()) {
+      expect(url).toMatch(/^\/hosts\/[a-z-]+\/[1-3]\.jpg$/);
+      expect(existsSync(path.join(PUBLIC_DIR, url)), url).toBe(true);
+    }
+  });
+
+  it("keeps every photo 1200 px wide and at most 260 KB", async () => {
+    for (const url of await seededPhotoUrls()) {
+      const file = path.join(PUBLIC_DIR, url);
+      expect(statSync(file).size, url).toBeLessThanOrEqual(MAX_PHOTO_BYTES);
+      expect(jpegWidth(readFileSync(file)), url).toBe(1200);
+    }
+  });
+
+  it("credits every photo in public/hosts/CREDITS.md and on the credits page, with the same author and source", async () => {
+    const rows = creditsMarkdownRows();
+    for (const url of await seededPhotoUrls()) {
+      const credit = HOST_PHOTO_CREDITS.find((c) => c.file === url);
+      expect(credit, url).toBeDefined();
+      expect(credit!.author.trim(), url).not.toBe("");
+      expect(credit!.licence.trim(), url).not.toBe("");
+      expect(credit!.url, url).toMatch(/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+      const row = rows.get(url.slice("/hosts/".length));
+      expect(row, url).toBeDefined();
+      const [, title, author, licence, source] = row!;
+      expect({ title, author, licence, source }, url).toEqual({
+        title: credit!.title, author: credit!.author, licence: credit!.licence, source: credit!.url,
+      });
+    }
+  });
+
+  it("uses only CC0, public domain, CC BY or CC BY-SA licences", async () => {
+    const urls = await seededPhotoUrls();
+    const credits = HOST_PHOTO_CREDITS.filter((c) => urls.includes(c.file));
+    expect(credits).toHaveLength(urls.length);
+    for (const c of credits) expect(c.licence, c.file).toMatch(ALLOWED_LICENCE);
+  });
+
+  it("does not duplicate photos when setup is re-run", async () => {
+    await seedDemo(prisma, NOW);
+    await seedDemo(prisma, new Date(NOW.getTime() + DAY_MS));
+    expect(await prisma.hostPhoto.count()).toBe(9 * PHOTOS_PER_HOST);
+    for (const h of await seededHosts()) expect(h.photos, h.email).toHaveLength(PHOTOS_PER_HOST);
   });
 });
