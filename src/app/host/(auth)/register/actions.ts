@@ -17,7 +17,6 @@ async function parseRegistration(form: FormData): Promise<RegisterInput | string
   if (!name || name.length > 80) return "Enter your name.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return "Enter a valid email address.";
   if (password.length < 8 || password.length > 200) return "Use a password of at least 8 characters.";
-  if (phone.length > 40) return "Enter a shorter phone number.";
   if (!(await listLocations()).some((l) => l.slug === locationSlug)) return "Pick your place.";
   if (languages.length === 0) return "Pick at least one language you speak.";
   if (form.get("allowed") !== "on") return "Confirm that you are allowed to host guests under your local rules.";
