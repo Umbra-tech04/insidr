@@ -15,6 +15,27 @@ import { BookingError } from "@/lib/services/bookingCore";
 import type { BookingStatus, SlotView, Tag } from "@/lib/views";
 
 describe("view fixtures", () => {
+  it("shares host profile fields between program details and dashboards", () => {
+    for (const { host, programs } of [mockHostDashboard, mockStandardHostDashboard]) {
+      const detail = getMockProgram(programs[0].id);
+      expect(host.tagline).toEqual(expect.any(String));
+      expect(host.profile).toHaveLength(3);
+      expect(host.photos).toEqual(expect.any(Array));
+      expect(detail?.host).toMatchObject({ tagline: host.tagline, profile: host.profile, photos: host.photos });
+    }
+    expect(mockHostDashboard.host.photos.length).toBeGreaterThan(0);
+  });
+
+  it("keeps each host photoUrl equal to the first gallery photo", () => {
+    const { featured, organic } = mockSearchResult;
+    const hosts: { photoUrl: string | null; photos: string[] }[] = [mockHostDashboard.host, mockStandardHostDashboard.host];
+    for (const card of [...featured, ...organic]) {
+      const detail = getMockProgram(card.id);
+      if (detail) hosts.push(detail.host);
+    }
+    for (const host of hosts) expect(host.photoUrl).toBe(host.photos[0] ?? null);
+  });
+
   it("links search cards to details and keeps featured and organic separate", () => {
     const { featured, organic } = mockSearchResult;
     expect(featured).toHaveLength(2);
