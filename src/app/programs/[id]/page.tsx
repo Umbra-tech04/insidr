@@ -7,11 +7,13 @@ import { BookBar } from "@/components/tourist/BookBar";
 import { BookPanel } from "@/components/tourist/BookPanel";
 import { languageName } from "@/components/tourist/languages";
 import { PhotoViewer } from "@/components/tourist/PhotoViewer";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { dayKey, durationLabel, priceModeLabel } from "@/lib/ui/format";
 import { getCategories, getGuidePage, getProgram, parseSearch, placeText } from "@/lib/ui/guides";
 import { parseLanguages } from "@/lib/ui/roots";
 import { currentHostId } from "@/lib/ui/session";
 import type { ProgramCardView } from "@/lib/views";
+import Loading from "./loading";
 
 export async function generateMetadata({ params }: PageProps<"/programs/[id]">): Promise<Metadata> {
   const { id } = await params;
@@ -20,10 +22,11 @@ export async function generateMetadata({ params }: PageProps<"/programs/[id]">):
   return { title: p?.host.name ?? "Not found" };
 }
 
-// Own boundary: a client-side navigation to this route needs one inside the page, not only the root loading.tsx.
+// Own boundary: a client-side navigation to this route needs one inside the page, not only a loading.tsx.
+// Both show the same host-page skeleton.
 export default function GuidePage(props: PageProps<"/programs/[id]">) {
   return (
-    <Suspense fallback={<p className="p-8 text-mute">Loading…</p>}>
+    <Suspense fallback={<Loading />}>
       <Guide {...props} />
     </Suspense>
   );
@@ -96,6 +99,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
       <article className="grid min-w-0 gap-[18px] lg:row-start-2 xl:col-start-2 xl:row-start-1">
         <Link href={`/?${keep}`} className="btn-line px-3 py-2 text-sm justify-self-start">
           Back to all doors
+          <LinkPending variant="spinner" />
         </Link>
         <p className="font-bold text-acc">{program.location.name}</p>
         <h1 className="display text-[clamp(44px,5.6vw,96px)] leading-[0.9] tracking-[-0.02em] break-words">{host.name}</h1>
@@ -191,7 +195,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
                 {open && t.description && <p className="col-span-2 max-w-[56ch] text-soft">{t.description}</p>}
               </>
             );
-            const cls = "grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 border p-[18px]";
+            const cls = "relative grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 border p-[18px]";
             return open ? (
               <div key={t.id} className={`${cls} border-amber bg-panel shadow-[inset_4px_0_0_var(--amber)]`} aria-current="true">
                 {body}
@@ -199,6 +203,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
             ) : (
               <Link key={t.id} href={`/programs/${t.id}?${keep}`} scroll={false} className={`${cls} border-line bg-card hover:border-fg`}>
                 {body}
+                <LinkPending variant="bar" />
               </Link>
             );
           })}
@@ -252,6 +257,7 @@ async function Guide({ params, searchParams }: PageProps<"/programs/[id]">) {
             <p className="text-soft">This is your page. Guests book here.</p>
             <Link href="/host" className="btn-line">
               Go to my requests
+              <LinkPending variant="spinner" />
             </Link>
           </div>
         ) : (

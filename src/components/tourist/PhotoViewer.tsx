@@ -1,13 +1,17 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Spinner } from "@/components/ui/icons";
 
 /**
  * Full-screen photo view for links marked data-photo="<index>" anywhere on the page.
  * Without JavaScript those links simply open the photo. The native modal dialog keeps focus inside and closes on Esc.
+ * A large photo can take a moment: a spinner holds its place, and the photo fades in (opacity only) once it has loaded.
  */
 export function PhotoViewer({ photos, name }: { photos: string[]; name: string }) {
   const [at, setAt] = useState<number | null>(null);
+  // The photo that has finished loading (or failed); any other one shows the spinner.
+  const [ready, setReady] = useState<string | null>(null);
   const ref = useRef<HTMLDialogElement>(null);
   const startX = useRef<number | null>(null);
   const n = photos.length;
@@ -57,8 +61,24 @@ export function PhotoViewer({ photos, name }: { photos: string[]; name: string }
               Close
             </button>
           </div>
-          {/* eslint-disable-next-line @next/next/no-img-element -- host uploads or links, no fixed domain for next/image */}
-          <img src={photos[at]} alt={`${name}'s photo ${at + 1} of ${n}`} draggable={false} className="size-full object-contain select-none" />
+          <div className="relative grid min-h-0 place-items-center">
+            {ready !== photos[at] && (
+              <span className="absolute text-3xl text-soft" role="status" aria-label="Loading the photo">
+                <Spinner />
+              </span>
+            )}
+            {/* Keyed, so every photo gets its own element and its own load event, even from the cache. */}
+            {/* eslint-disable-next-line @next/next/no-img-element -- host uploads or links, no fixed domain for next/image */}
+            <img
+              key={photos[at]}
+              src={photos[at]}
+              alt={`${name}'s photo ${at + 1} of ${n}`}
+              draggable={false}
+              onLoad={() => setReady(photos[at])}
+              onError={() => setReady(photos[at])}
+              className={`size-full object-contain transition-opacity duration-150 select-none ${ready === photos[at] ? "" : "opacity-0"}`}
+            />
+          </div>
           {n > 1 && (
             <div className="flex justify-center gap-3">
               <button type="button" className={btn} aria-label="Previous photo" onClick={() => go(-1)}>

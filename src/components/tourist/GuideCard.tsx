@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { priceModeLabel } from "@/lib/ui/format";
 import type { GuideCard as Guide } from "@/lib/ui/guides";
 
@@ -45,6 +46,8 @@ export function GuideCard({ g, href }: { g: Guide; href: string }) {
           <small className="block font-body text-[11px] font-extrabold">{priceModeLabel(g.priceMode)}</small>
         </span>
       </span>
+      {/* While the host page loads: a thin bar grows along the card's top edge (.lift makes the card relative). */}
+      <LinkPending variant="bar" />
     </Link>
   );
 }

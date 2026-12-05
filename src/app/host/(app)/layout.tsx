@@ -1,14 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { HostNav } from "@/components/host/HostNav";
+import { SidebarSkeleton } from "@/components/host/Skeletons";
 import { Initial } from "@/components/host/Initial";
+import { LinkPending } from "@/components/ui/LinkPending";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { getDashboard } from "@/lib/ui/hostData";
 import { logOut } from "./actions";
 
 export default function HostLayout({ children }: LayoutProps<"/host">) {
   return (
     <div className="plain mx-auto grid max-w-[1180px] items-start gap-5 px-4 pb-24 pt-6 md:grid-cols-[250px_minmax(0,1fr)] md:gap-10 md:px-[4vw] md:pt-8">
-      <Suspense fallback={<aside className="text-mute">Loading…</aside>}>
+      <Suspense fallback={<SidebarSkeleton />}>
         <Sidebar />
       </Suspense>
       <main className="grid min-w-0 gap-5">{children}</main>
@@ -46,10 +49,13 @@ async function Sidebar() {
         {firstProgram && (
           <Link className="btn-line px-3.5 py-2 text-sm" href={`/programs/${firstProgram.id}`}>
             See my page as a visitor
+            <LinkPending variant="spinner" />
           </Link>
         )}
         <form action={logOut}>
-          <button className="btn-line px-3.5 py-2 text-sm">Log out</button>
+          <SubmitButton className="btn-line px-3.5 py-2 text-sm" busyLabel="Logging out…">
+            Log out
+          </SubmitButton>
         </form>
       </div>
     </aside>

@@ -6,6 +6,8 @@ import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { Initial } from "@/components/host/Initial";
 import { LanguageBubble } from "@/components/LanguageBubble";
 import { RequestActions } from "@/components/host/RequestActions";
+import { RequestsSkeleton } from "@/components/host/Skeletons";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { dayLabel, timeLabel } from "@/lib/ui/format";
 import { getDashboard, requestExtras } from "@/lib/ui/hostData";
 import { parseRoots } from "@/lib/ui/roots";
@@ -17,7 +19,7 @@ export default function RequestsPage() {
   return (
     <>
       <HostTitle>Requests</HostTitle>
-      <Suspense fallback={<Lead>Loading…</Lead>}>
+      <Suspense fallback={<RequestsSkeleton />}>
         <Requests />
       </Suspense>
     </>
@@ -44,6 +46,7 @@ async function Requests() {
         <div>
           <Link className="btn-line" href="/host/times">
             Go to My times
+            <LinkPending variant="spinner" />
           </Link>
         </div>
       </>

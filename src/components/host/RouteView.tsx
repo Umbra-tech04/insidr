@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 
 const RouteMap = dynamic(() => import("./RouteMap"), {
   ssr: false,
-  loading: () => <div className="grid h-[360px] place-items-center border border-line text-mute">Loading the map…</div>,
+  loading: () => <div className="skel grid h-[360px] place-items-center border border-line text-mute">Loading the map…</div>,
 });
 
 /** The saved route of a tour, read-only. */

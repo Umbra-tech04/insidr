@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { dayLabel } from "@/lib/ui/format";
 import { getDashboard, paidUntil } from "@/lib/ui/hostData";
 import { currentHostId } from "@/lib/ui/session";
@@ -32,6 +33,7 @@ function TopNavPlaceholder() {
       ].map(([href, label]) => (
         <Link key={href} href={href} className="hidden border border-line bg-card px-3.5 py-2 text-sm font-bold md:block">
           {label}
+          <LinkPending variant="dot" />
         </Link>
       ))}
       <span className="border border-line bg-card px-3 py-2 text-sm font-bold text-mute md:hidden">Menu</span>

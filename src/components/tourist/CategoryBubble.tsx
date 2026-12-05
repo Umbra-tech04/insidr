@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BubblePhoto } from "@/components/BubblePhoto";
+import { LinkPending } from "@/components/ui/LinkPending";
 
 type Props = {
   slug: string;
@@ -33,8 +34,12 @@ export function CategoryBubble({ slug, label, photoUrl, count, on, href, size }:
   const style = { width: size, height: size };
 
   return count ? (
-    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} data-tag={slug} className={cls} style={style}>
+    <Link href={href} scroll={false} aria-current={on ? "true" : undefined} data-tag={slug} className={`${cls} relative`} style={style}>
       {body}
+      {/* The search with this interest toggled is loading: a dot lights up under the count. Out of the flow, so the label stays centred. */}
+      <span className="pointer-events-none absolute bottom-[13%] left-1/2 flex -translate-x-1/2 [&>span]:ml-0">
+        <LinkPending variant="dot" />
+      </span>
     </Link>
   ) : (
     <span data-tag={slug} className={cls} style={style}>

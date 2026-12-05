@@ -5,7 +5,8 @@ import { useCallback, useRef, useState } from "react";
 
 const RouteMap = dynamic(() => import("./RouteMap"), {
   ssr: false,
-  loading: () => <div className="grid h-[360px] place-items-center border border-line text-mute">Loading the map…</div>,
+  // The map script loads after the page: hold its exact space with a sweeping block, so nothing jumps when it lands.
+  loading: () => <div className="skel grid h-[360px] place-items-center border border-line text-mute">Loading the map…</div>,
 });
 
 const MAX_STOPS = 20;
@@ -46,7 +47,7 @@ export function RouteEditor({ name, center }: { name: string; center: [number, n
           {stops.length >= MAX_STOPS && <p className="text-sm text-mute">That is the most stops a route can have.</p>}
           <ol className="grid gap-2">
             {stops.map((s, i) => (
-              <li key={s.key} className="grid grid-cols-[28px_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 border border-line bg-card p-2.5">
+              <li key={s.key} className="enter grid grid-cols-[28px_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 border border-line bg-card p-2.5">
                 <span className="grid h-7 place-items-center bg-amber text-sm font-extrabold text-onamber">{i + 1}</span>
                 <input
                   className="inp py-1.5"

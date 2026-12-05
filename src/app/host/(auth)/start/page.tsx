@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LinkPending } from "@/components/ui/LinkPending";
 
 export const metadata: Metadata = { title: "Become a host" };
 
@@ -48,9 +49,11 @@ export default function StartPage() {
       <div className="flex flex-wrap items-center gap-4">
         <Link className="btn" href="/host/register">
           Start hosting
+          <LinkPending variant="spinner" />
         </Link>
         <Link className="btn-line" href="/host/login">
           Log in
+          <LinkPending variant="spinner" />
         </Link>
       </div>
     </main>

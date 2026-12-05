@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { CategoriesSkel } from "@/components/admin/skeletons";
 import { EmptyRow, PageHead, Table } from "@/components/admin/ui";
 import { ActionForm } from "@/components/host/ActionForm";
+import { LinkPending } from "@/components/ui/LinkPending";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { MAX_PHOTO_BYTES, PHOTO_ACCEPT } from "@/app/host/(app)/profile/photoFile";
 import { requireAdmin } from "@/lib/services/auth";
 import { categoryUse, listCategories, type CategoryView } from "@/lib/services/categories";
@@ -16,7 +19,7 @@ const tooBig = "That photo is larger than 5 MB.";
 
 export default function CategoriesPage({ searchParams }: PageProps<"/admin/categories">) {
   return (
-    <Suspense fallback={<PageHead title="Categories" />}>
+    <Suspense fallback={<CategoriesSkel />}>
       <Categories searchParams={searchParams} />
     </Suspense>
   );
@@ -57,7 +60,9 @@ async function Categories({ searchParams }: { searchParams: PageProps<"/admin/ca
             </div>
           </div>
           <div>
-            <button className="btn">Add the category</button>
+            <SubmitButton className="btn" busyLabel="Adding…" doneLabel="Added">
+              Add the category
+            </SubmitButton>
           </div>
         </ActionForm>
       </section>
@@ -75,6 +80,7 @@ async function Categories({ searchParams }: { searchParams: PageProps<"/admin/ca
             <td>
               <Link className="btn-line px-3 py-1.5 text-sm" href={`/admin/categories?edit=${encodeURIComponent(c.slug)}#edit`}>
                 Edit
+                <LinkPending variant="spinner" />
               </Link>
             </td>
           </tr>
@@ -82,7 +88,9 @@ async function Categories({ searchParams }: { searchParams: PageProps<"/admin/ca
       </Table>
 
       {edit && !chosen && <p className="note-bad">This category no longer exists.</p>}
-      {chosen && <Edit c={chosen} used={use.get(chosen.slug) ?? 0} />}
+      {/* Not optimistic: names are cleaned and checked by the server, and a delete leaves the edit panel.
+          Each button shows it is working, then "Added"/"Renamed"/"Uploaded" when the page stays. */}
+      {chosen && <Edit key={chosen.slug} c={chosen} used={use.get(chosen.slug) ?? 0} />}
     </>
   );
 }
@@ -109,6 +117,7 @@ function Edit({ c, used }: { c: CategoryView; used: number }) {
         </h2>
         <Link className="btn-line px-3 py-1.5 text-sm" href="/admin/categories">
           Close
+          <LinkPending variant="spinner" />
         </Link>
       </div>
 
@@ -119,7 +128,9 @@ function Edit({ c, used }: { c: CategoryView; used: number }) {
         </label>
         <div className="flex flex-wrap gap-2">
           <input className="inp max-w-sm" id="edit-label" name="label" required maxLength={MAX_LABEL} defaultValue={c.label} />
-          <button className="btn-line">Rename</button>
+          <SubmitButton className="btn-line" busyLabel="Renaming…" doneLabel="Renamed">
+            Rename
+          </SubmitButton>
         </div>
         <p className="text-sm text-mute">The slug stays {c.slug}, so tours keep their category.</p>
       </ActionForm>
@@ -136,13 +147,17 @@ function Edit({ c, used }: { c: CategoryView; used: number }) {
               </label>
               <input className="inp" id="edit-photo" name="photo" type="file" accept={PHOTO_ACCEPT} required />
               <div>
-                <button className="btn-line">{c.photoUrl ? "Replace the photo" : "Add a photo"}</button>
+                <SubmitButton className="btn-line" busyLabel="Uploading…" doneLabel="Uploaded">
+                  {c.photoUrl ? "Replace the photo" : "Add a photo"}
+                </SubmitButton>
               </div>
             </ActionForm>
             {c.photoUrl && (
               <ActionForm action={removeCategoryPhoto}>
                 {slug}
-                <button className="btn-line">Remove the photo</button>
+                <SubmitButton className="btn-line" busyLabel="Removing…">
+                  Remove the photo
+                </SubmitButton>
               </ActionForm>
             )}
           </div>
@@ -167,7 +182,9 @@ function Edit({ c, used }: { c: CategoryView; used: number }) {
             {slug}
             <p className="text-sm text-soft">No tour uses it. Deleting cannot be undone.</p>
             <div>
-              <button className="btn-line">Delete the category</button>
+              <SubmitButton className="btn-line" busyLabel="Deleting…">
+                Delete the category
+              </SubmitButton>
             </div>
           </ActionForm>
         )}

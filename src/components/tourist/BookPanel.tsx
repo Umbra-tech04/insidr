@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { requestBooking, type RequestState } from "@/app/programs/[id]/actions";
+import { LinkPending } from "@/components/ui/LinkPending";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { dayKey, dayLabel, priceModeLabel, timeLabel, totalPrice } from "@/lib/ui/format";
 import { ROOTS_LANGUAGES, ROOTS_PROMISE, type RootsLang } from "@/lib/ui/roots";
 import { andList } from "./languages";
@@ -37,7 +39,7 @@ export function BookPanel(p: Props) {
   const max = Math.max(1, Math.min(p.maxGuests, slot?.spotsLeft ?? p.maxGuests));
   const [want, setWant] = useState(p.people);
   const guests = Math.min(Math.max(1, want), max);
-  const [state, action, pending] = useActionState(requestBooking, EMPTY);
+  const [state, action] = useActionState(requestBooking, EMPTY);
   const f = state.fields;
 
   if (!p.slots.length)
@@ -46,6 +48,7 @@ export function BookPanel(p: Props) {
         <p className="text-soft">{p.firstName} has no free times right now.</p>
         <Link href={p.roots ? "/roots" : "/"} className="btn-line">
           Find another local
+          <LinkPending variant="spinner" />
         </Link>
       </div>
     );
@@ -61,7 +64,7 @@ export function BookPanel(p: Props) {
   return (
     <form action={action} className="grid gap-4">
       {state.error && (
-        <p className="note-bad" role="alert">
+        <p className="note-bad enter" role="alert">
           {state.error}
         </p>
       )}
@@ -186,9 +189,10 @@ export function BookPanel(p: Props) {
         </div>
       )}
 
-      <button type="submit" className="btn-accent w-full" disabled={pending || !slot}>
-        {pending ? "Sending…" : p.roots ? "Send my request" : "Request to book"}
-      </button>
+      {/* Validated by the server, so never optimistic: busy until the booking page opens, or the error shows above. */}
+      <SubmitButton className="btn-accent w-full" disabled={!slot} busyLabel="Sending your request…">
+        {p.roots ? "Send my request" : "Request to book"}
+      </SubmitButton>
       <p className="text-[13px] text-soft">No payment now. {p.firstName} answers first.</p>
     </form>
   );

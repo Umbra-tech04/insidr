@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { BookingsSkel } from "@/components/admin/skeletons";
 import { Badge, EmptyRow, PageHead, Table, type Tone } from "@/components/admin/ui";
 import type { BookingStatus } from "@/lib/domain/bookingStatus";
 import { requireAdmin } from "@/lib/services/auth";
@@ -22,7 +23,7 @@ const STATUS: Record<BookingStatus, [string, Tone]> = {
 
 export default function BookingsPage() {
   return (
-    <Suspense fallback={<PageHead title="Bookings" />}>
+    <Suspense fallback={<BookingsSkel />}>
       <Bookings />
     </Suspense>
   );

@@ -3,9 +3,12 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CategoryBubble } from "@/components/tourist/CategoryBubble";
+import { ExploreSkeleton } from "@/components/tourist/ExploreSkeleton";
 import { GuideCard } from "@/components/tourist/GuideCard";
 import { Scene, type ScenePhoto } from "@/components/tourist/Scene";
 import { SearchBar } from "@/components/tourist/SearchBar";
+import { SearchNavProvider, SearchResults } from "@/components/tourist/SearchNav";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { dayKey, dayLabel } from "@/lib/ui/format";
 import { getCategories, PEOPLE_MAX, parseSearch, searchGuides, searchHref, type SearchInput } from "@/lib/ui/guides";
 
@@ -33,7 +36,8 @@ export default function Home({ searchParams }: PageProps<"/">) {
           </p>
         </div>
       </section>
-      <Suspense fallback={<p className="px-[max(16px,4vw)] py-8 text-mute">Finding who is free…</p>}>
+      {/* The hero is static; only this part waits for the request (first load: shaped like the cards below). */}
+      <Suspense fallback={<ExploreSkeleton />}>
         <Explore searchParams={searchParams} />
       </Suspense>
     </main>
@@ -68,7 +72,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
   });
 
   return (
-    <>
+    <SearchNavProvider>
       <section className={`${pad} grid items-center gap-x-10 gap-y-6 pt-5 pb-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]`}>
         <div className="grid max-w-[660px] gap-2.5">
           <SearchBar
@@ -109,6 +113,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
             </div>
             <Link href="/roots" className="btn-accent">
               Find my family&apos;s village
+              <LinkPending variant="spinner" />
             </Link>
           </section>
         </div>
@@ -130,27 +135,30 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
         </nav>
       </section>
 
-      <div className={`${pad} flex flex-wrap items-baseline justify-between gap-3 pb-4`}>
-        <h2 className="display text-[clamp(22px,2.4vw,32px)]">{r.where ? `Doors in ${r.where.name}` : "Doors open now"}</h2>
-        <p className="font-semibold text-soft" aria-live="polite">
-          {r.guides.length} {r.guides.length === 1 ? "local" : "locals"} free for {people(search.people)}
-          {search.date && ` on ${dayLabel(`${search.date}T12:00:00Z`)}`}
-        </p>
-      </div>
-      <section className={`${pad} grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-[18px]`} aria-label="Locals">
-        {r.guides.map((g) => (
-          <GuideCard key={g.host.id} g={g} href={`/programs/${g.firstProgramId}?${cardQuery}`} />
-        ))}
-        {r.guides.length === 0 && (
-          <div className="col-span-full grid justify-items-start gap-3 border border-dashed border-edge p-7">
-            <p className="font-semibold text-soft">No one is free then. Try another day, fewer people or fewer interests.</p>
-            <Link href="/" className="btn-line">
-              Clear filters
-            </Link>
-          </div>
-        )}
-      </section>
-    </>
+      <SearchResults>
+        <div className={`${pad} flex flex-wrap items-baseline justify-between gap-3 pb-4`}>
+          <h2 className="display text-[clamp(22px,2.4vw,32px)]">{r.where ? `Doors in ${r.where.name}` : "Doors open now"}</h2>
+          <p className="font-semibold text-soft" aria-live="polite">
+            {r.guides.length} {r.guides.length === 1 ? "local" : "locals"} free for {people(search.people)}
+            {search.date && ` on ${dayLabel(`${search.date}T12:00:00Z`)}`}
+          </p>
+        </div>
+        <section className={`${pad} grid grid-cols-[repeat(auto-fill,minmax(248px,1fr))] gap-[18px]`} aria-label="Locals">
+          {r.guides.map((g) => (
+            <GuideCard key={g.host.id} g={g} href={`/programs/${g.firstProgramId}?${cardQuery}`} />
+          ))}
+          {r.guides.length === 0 && (
+            <div className="col-span-full grid justify-items-start gap-3 border border-dashed border-edge p-7">
+              <p className="font-semibold text-soft">No one is free then. Try another day, fewer people or fewer interests.</p>
+              <Link href="/" className="btn-line">
+                Clear filters
+                <LinkPending variant="spinner" />
+              </Link>
+            </div>
+          )}
+        </section>
+      </SearchResults>
+    </SearchNavProvider>
   );
 }
 
@@ -160,12 +168,14 @@ function Place({ href, on, count, children }: { href: string; on: boolean; count
       href={href}
       scroll={false}
       aria-current={on ? "true" : undefined}
-      className={`flex items-center gap-2.5 border py-1.5 pr-1.5 pl-3.5 text-sm font-bold ${
+      className={`relative flex items-center gap-2.5 border py-1.5 pr-1.5 pl-3.5 text-sm font-bold ${
         on ? "border-amber bg-amber text-onamber" : `border-line bg-card hover:border-fg ${count ? "" : "text-mute"}`
       }`}
     >
       {children}
       <b className={`min-w-7 px-1.5 py-0.5 text-center ${on ? "bg-onamber text-amber" : "bg-panel"}`}>{count}</b>
+      {/* The search for this place is loading: a bar grows along the chip's top edge. */}
+      <LinkPending variant="bar" />
     </Link>
   );
 }

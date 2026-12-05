@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LinkPending } from "@/components/ui/LinkPending";
 
 export const metadata: Metadata = { title: "Page not found" };
 
@@ -11,6 +12,7 @@ export default function NotFound() {
       <p className="max-w-[44ch] text-lg text-soft">This page does not exist, or it has moved. The locals are still where they were.</p>
       <Link href="/" className="btn justify-self-start">
         Back to the locals
+        <LinkPending variant="spinner" />
       </Link>
     </main>
   );

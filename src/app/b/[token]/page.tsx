@@ -5,19 +5,21 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ActionForm, Submit } from "@/components/tourist/ActionForm";
 import { MeetingMap } from "@/components/tourist/MeetingMap";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { BookingError, getBookingForTourist } from "@/lib/services/bookings";
 import { dayKey, dayLabel, timeLabel, totalPrice } from "@/lib/ui/format";
 import { meetingSpot } from "@/lib/ui/guides";
 import { parseRoots, ROOTS_LANGUAGES, ROOTS_PROMISE, type RootsRequest } from "@/lib/ui/roots";
 import type { BookingSlot, BookingView } from "@/lib/views";
 import { acceptOffer, cancelBooking, reportHostNoShow, sendReview, type ActionState } from "./actions";
+import { BookingSkeleton } from "./BookingSkeleton";
 
 export const metadata: Metadata = { title: "Your booking" };
 
 export default function BookingPage(props: PageProps<"/b/[token]">) {
   return (
     <main className="mx-auto grid max-w-3xl gap-6 px-4 pt-8 pb-20">
-      <Suspense fallback={<p className="text-mute">Loading…</p>}>
+      <Suspense fallback={<BookingSkeleton />}>
         <Booking {...props} />
       </Suspense>
     </main>
@@ -73,6 +75,7 @@ async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
           </p>
           <Link href={`/programs/${b.program.id}`} className="btn-line px-3 py-2 text-sm mt-1 justify-self-start">
             {host}&apos;s page
+            <LinkPending variant="spinner" />
           </Link>
         </div>
       </header>
@@ -94,6 +97,7 @@ async function Booking({ params, searchParams }: PageProps<"/b/[token]">) {
       {closed && (
         <Link href={roots ? `/roots?${new URLSearchParams({ place: roots.place })}` : "/"} className="btn justify-self-start">
           Find another local
+          <LinkPending variant="spinner" />
         </Link>
       )}
     </>
@@ -142,19 +146,22 @@ function State({
 }) {
   const h2 = "display text-[clamp(26px,4vw,36px)] leading-tight";
   // Steps that cannot be undone ask once more; a second click on the button closes it again (works without JavaScript too).
-  const confirmForm = (action: () => Promise<ActionState>, label: string, confirm: string, consequence: string) => (
+  // Each step changes the booking, so the form leaves the page when it succeeds: busy only, then the new state shows.
+  const confirmForm = (action: () => Promise<ActionState>, label: string, confirm: string, busy: string, consequence: string) => (
     <details className="justify-self-start">
       <summary className="btn-line cursor-pointer list-none [&::-webkit-details-marker]:hidden">{label}</summary>
       <div className="panel mt-2 grid max-w-[46ch] gap-3 p-4">
         <p>{consequence}</p>
         <ActionForm action={action}>
-          <Submit className="btn-line justify-self-start border-bad text-bad">{confirm}</Submit>
+          <Submit className="btn-line justify-self-start border-bad text-bad" busyLabel={busy}>
+            {confirm}
+          </Submit>
         </ActionForm>
       </div>
     </details>
   );
-  const cancelForm = (label: string, confirm: string, consequence: string) =>
-    b.canCancel && confirmForm(cancelBooking.bind(null, token), label, confirm, consequence);
+  const cancelForm = (label: string, confirm: string, busy: string, consequence: string) =>
+    b.canCancel && confirmForm(cancelBooking.bind(null, token), label, confirm, busy, consequence);
   // Once the tour has started, either side can say the other did not come.
   const noShowParts = (
     <>
@@ -168,6 +175,7 @@ function State({
           reportHostNoShow.bind(null, token),
           `${host} did not show up`,
           "Yes, report it",
+          "Reporting…",
           `We tell ${host}, and guests see on ${host}'s page how many agreed tours were missed. You cannot review this tour afterwards.`,
         )}
     </>
@@ -201,6 +209,7 @@ function State({
           </p>
           <Link href={`/programs/${b.program.id}?${again}`} className="btn-line justify-self-start">
             Send a new request
+            <LinkPending variant="spinner" />
           </Link>
         </>
       );
@@ -210,7 +219,7 @@ function State({
           <h2 className={h2}>{host} has your request</h2>
           <p className="text-soft">Hosts usually answer within a day.</p>
           {b.message && !roots && <Quote label="Your message">{b.message}</Quote>}
-          {cancelForm("Cancel request", "Yes, cancel it", `${host} gets a note that you cancelled.`)}
+          {cancelForm("Cancel request", "Yes, cancel it", "Cancelling…", `${host} gets a note that you cancelled.`)}
         </>
       );
     case "COUNTER_OFFERED": {
@@ -239,9 +248,11 @@ function State({
           {b.hostReply && !roots && <Quote label={`${host} says`}>{b.hostReply}</Quote>}
           <div className="flex flex-wrap items-start gap-3">
             <ActionForm action={acceptOffer.bind(null, token)}>
-              <Submit className="btn-accent">Accept</Submit>
+              <Submit className="btn-accent" busyLabel="Accepting…">
+                Accept
+              </Submit>
             </ActionForm>
-            {cancelForm("No, thanks", "Yes, close my request", `This closes your request. ${host} gets a note.`)}
+            {cancelForm("No, thanks", "Yes, close my request", "Closing…", `This closes your request. ${host} gets a note.`)}
           </div>
         </>
       );
@@ -290,7 +301,7 @@ function State({
             )}
           </dl>
           {noShowParts}
-          {cancelForm("Cancel booking", "Yes, cancel my booking", `${host} gets a note that you cannot come. Cancel only if you really cannot make it.`)}
+          {cancelForm("Cancel booking", "Yes, cancel my booking", "Cancelling…", `${host} gets a note that you cannot come. Cancel only if you really cannot make it.`)}
         </>
       );
     case "COMPLETED": {
@@ -323,7 +334,9 @@ function State({
                 </label>
                 <textarea id="review-text" name="text" rows={4} className="inp" placeholder={`What was it like with ${host}?`} />
               </div>
-              <Submit className="btn justify-self-start">Send review</Submit>
+              <Submit className="btn justify-self-start" busyLabel="Sending review…">
+                Send review
+              </Submit>
             </ActionForm>
           ) : mine ? (
             <Quote label="Your review">

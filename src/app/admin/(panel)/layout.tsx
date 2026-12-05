@@ -1,6 +1,8 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { SidebarSkel } from "@/components/admin/skeletons";
 import { HostNav } from "@/components/host/HostNav";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { requireAdmin } from "@/lib/services/auth";
 import { pendingCount } from "@/lib/ui/adminData";
 import { logOutAdmin } from "../actions";
@@ -9,18 +11,11 @@ import { logOutAdmin } from "../actions";
 export default function AdminPanelLayout({ children }: LayoutProps<"/admin">) {
   return (
     <div className="plain grid items-start md:grid-cols-[220px_minmax(0,1fr)]">
-      <Suspense
-        fallback={
-          <aside className="border-line p-4 text-mute md:h-[calc(100dvh-4rem)] md:border-r">
-            Loading…
-          </aside>
-        }
-      >
+      <Suspense fallback={<SidebarSkel />}>
         <Sidebar />
       </Suspense>
-      <main className="grid min-w-0 content-start gap-5 px-4 pt-6 pb-16 md:px-8">
-        {children}
-      </main>
+      {/* The screen's own grid (the gap between header, tables and panels) is on the template's fade wrapper. */}
+      <main className="grid min-w-0 content-start px-4 pt-6 pb-16 md:px-8">{children}</main>
     </div>
   );
 }
@@ -47,14 +42,15 @@ async function Sidebar() {
             },
             { href: "/admin/hosts", label: "Hosts" },
             { href: "/admin/bookings", label: "Bookings" },
-          { href: "/admin/categories", label: "Categories" },
+            { href: "/admin/categories", label: "Categories" },
           ]}
         />
       </div>
+      {/* Logging out leaves the panel, so the button only shows that it is working. */}
       <form action={logOutAdmin}>
-        <button className="btn-line px-3.5 py-2 text-sm md:w-full">
+        <SubmitButton className="btn-line px-3.5 py-2 text-sm md:w-full" busyLabel="Logging out…">
           Log out
-        </button>
+        </SubmitButton>
       </form>
     </aside>
   );

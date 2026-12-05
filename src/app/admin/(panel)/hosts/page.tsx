@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { HostsSkel } from "@/components/admin/skeletons";
 import { Badge, EmptyRow, PageHead, Table } from "@/components/admin/ui";
 import { requireAdmin } from "@/lib/services/auth";
 import { adminHosts } from "@/lib/ui/adminData";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Hosts" };
 
 export default function HostsPage() {
   return (
-    <Suspense fallback={<PageHead title="Hosts" />}>
+    <Suspense fallback={<HostsSkel />}>
       <Hosts />
     </Suspense>
   );

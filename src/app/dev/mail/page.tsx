@@ -4,6 +4,8 @@ import { io } from "next/cache";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { dayLabel, timeLabel } from "@/lib/ui/format";
+import { Skel, SkelScreen } from "@/components/ui/Skeleton";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { listDevMail } from "@/lib/ui/devMail";
 
 export const metadata: Metadata = { title: "Local mailbox" };
@@ -16,7 +18,7 @@ export default function DevMailPage() {
         <h1 className="display text-[clamp(34px,4.4vw,58px)] tracking-tight">Local mailbox</h1>
         <p className="text-lg text-soft">Emails are not sent from this machine yet. They land here.</p>
       </div>
-      <Suspense fallback={<p className="text-mute">Loading…</p>}>
+      <Suspense fallback={<MailsSkeleton />}>
         <Mails />
       </Suspense>
     </main>
@@ -45,11 +47,32 @@ async function Mails() {
             {m.link?.startsWith("/") && !m.link.startsWith("//") && (
               <Link className="btn-line w-fit max-w-full justify-start px-3 py-2 text-left text-sm font-bold [overflow-wrap:anywhere]" href={m.link}>
                 {m.link}
+                <LinkPending variant="spinner" />
               </Link>
             )}
           </li>
         );
       })}
     </ol>
+  );
+}
+
+/** Three mails while the mailbox is read: recipient and time, subject, body, link. */
+function MailsSkeleton() {
+  return (
+    <SkelScreen label="Loading the mailbox" className="grid min-w-0 gap-3">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="panel grid gap-2 p-5">
+          <div className="flex justify-between gap-4">
+            <Skel className="h-4 w-48" />
+            <Skel className="h-4 w-28" />
+          </div>
+          <Skel className="h-6 w-2/3" />
+          <Skel className="h-4 w-full" />
+          <Skel className="h-4 w-4/5" />
+          <Skel className="h-9 w-56" />
+        </div>
+      ))}
+    </SkelScreen>
   );
 }

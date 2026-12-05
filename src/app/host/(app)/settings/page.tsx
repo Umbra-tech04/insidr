@@ -5,6 +5,9 @@ import { Suspense } from "react";
 import { ActionForm } from "@/components/host/ActionForm";
 import { blockTitle } from "@/components/host/Block";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
+import { AccountSkeleton, SettingsSkeleton } from "@/components/host/Skeletons";
+import { LinkPending } from "@/components/ui/LinkPending";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { requireHost } from "@/lib/services/auth";
 import { dayLabel } from "@/lib/ui/format";
 import { getDashboard, paidUntil } from "@/lib/ui/hostData";
@@ -23,10 +26,10 @@ export default function SettingsPage() {
     <>
       <HostTitle>Settings</HostTitle>
       <Lead>Your plan and your account. Guests find you while your plan is active; they pay you in cash.</Lead>
-      <Suspense fallback={<p className="text-mute">Loading…</p>}>
+      <Suspense fallback={<SettingsSkeleton />}>
         <Plans />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<AccountSkeleton />}>
         <Account />
       </Suspense>
     </>
@@ -95,9 +98,9 @@ async function Plans() {
         </div>
         <ActionForm action={pay} className="grid gap-2 border-t border-edge pt-4">
           <div>
-            <button className="btn" name="plan" value={sub.plan}>
+            <SubmitButton name="plan" value={sub.plan} busyLabel="Paying…" doneLabel="Paid">
               Pay this month
-            </button>
+            </SubmitButton>
           </div>
           <p className="text-sm text-mute">Payments are simulated in this version.</p>
         </ActionForm>
@@ -130,9 +133,9 @@ async function Plans() {
                 {p.id === "PRO" && !mine && (
                   <ActionForm action={pay} className="grid gap-2">
                     <div>
-                      <button className="btn" name="plan" value="PRO">
+                      <SubmitButton name="plan" value="PRO" busyLabel="Upgrading…">
                         Upgrade to Pro – €{price(p.price)}
-                      </button>
+                      </SubmitButton>
                     </div>
                   </ActionForm>
                 )}
@@ -174,9 +177,11 @@ async function Account() {
       <div className="flex flex-wrap gap-3">
         <Link className="btn-line" href="/host/profile">
           Edit my page
+          <LinkPending variant="spinner" />
         </Link>
         <Link className="btn-line" href="/host/verify">
           Verified-local badge
+          <LinkPending variant="spinner" />
         </Link>
       </div>
     </section>
