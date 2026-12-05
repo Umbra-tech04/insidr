@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { BookingError, hostRespond, type HostAction } from "@/lib/services/bookings";
+import { BookingError, cancel, endSlotNow, hostRespond, type HostAction } from "@/lib/services/bookings";
 import { errorText } from "@/lib/ui/format";
 import { requireHostId, signOut } from "@/lib/ui/session";
 
@@ -42,4 +42,19 @@ export async function respond(_: FormState, form: FormData): Promise<FormState> 
 export async function logOut() {
   await signOut();
   redirect("/host/login");
+}
+
+/** Cancel an agreed tour, or (demo only) end it now so the guest can review. */
+export async function settle(_: FormState, form: FormData): Promise<FormState> {
+  const hostId = await requireHostId();
+  const bookingId = String(form.get("bookingId") ?? "");
+  try {
+    if (form.get("kind") === "END") await endSlotNow(hostId, bookingId);
+    else await cancel({ hostId }, bookingId);
+  } catch (e) {
+    if (!(e instanceof BookingError)) throw e;
+    return { error: errorText(e.code) };
+  }
+  revalidatePath("/host", "layout");
+  return { error: null };
 }
