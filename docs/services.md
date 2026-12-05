@@ -44,7 +44,7 @@ A `RequestInput` mezői: `slotId`, `touristName`, `touristEmail`, `guests`, `mes
 | ↳ `{ kind: "COUNTER", slotId?, priceEur?, reply? }` | | + INVALID_INPUT, NOT_BOOKABLE, FULL | Csak `REQUESTED` állapotból. Legalább az egyik kell: új időpont (ugyanannak a programnak egy másik időpontja) vagy új **teljes** ár. |
 | `cancel({ hostId }, bookingId)` | `void` | NOT_FOUND, FORBIDDEN, BAD_STATE | Csak `CONFIRMED` foglalásra, a kezdés előtt. A turista levelet kap. |
 | `addReview({ hostId }, bookingId, rating, text)` | `void` | mint a turistánál | A házigazda értékeli a vendéget. |
-| `endSlotNow(hostId, bookingId)` | `void` | FORBIDDEN, NOT_FOUND, BAD_STATE | Fejlesztői „Időpont lezárása most” gomb. Csak `DEV_TOOLS="true"` esetén működik, különben FORBIDDEN. Csak `CONFIRMED` foglalásra. Utána a foglalás `COMPLETED`, és értékelhető. |
+| `endSlotNow(hostId, bookingId)` | `void` | FORBIDDEN, NOT_FOUND, BAD_STATE | Fejlesztői „Időpont lezárása most” gomb. Csak `DEV_TOOLS="true"` esetén működik, különben FORBIDDEN. Csak `CONFIRMED` foglalásra. A foglalás egy új, épp most véget ért időpontra kerül ugyanannál a programnál, így `COMPLETED` lesz, és értékelhető. Az eredeti időpont és a rajta lévő többi kérés nem változik. |
 
 ## Demó
 
