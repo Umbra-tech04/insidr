@@ -49,5 +49,5 @@ A `RequestInput` mezői: `slotId`, `touristName`, `touristEmail`, `guests`, `mes
 ## Demó
 
 - **Belépések:** `demo@insidr.app` / `demo1234` (Mila Kovačević, Újvidék; nála van a függő kérés) és `host2@insidr.app` / `demo1234` (Stevan Radić, Sremski Karlovci). A többi seedelt házigazda jelszava is `demo1234`.
-- **Demó-linkek:** az `npm run setup` a végén kiírja a két demófoglalás linkjét. A „Past booking to review” egy tegnapi, lezárt foglalás, ezen mutatható meg az értékelés. A „Pending request” a demó-host függő kérése. Mindkét link `/b/<token>` alakú. A tokenek gépenként eltérnek, de újrafuttatáskor nem változnak. Ugyanezek a linkek a `/dev/mail` postafiókban is kattinthatók.
+- **Demó-linkek:** az `npm run setup` kiírja a két demófoglalás linkjét. A „Past booking to review” egy tegnapi, lezárt foglalás, ezen mutatható meg az értékelés. A „Pending request” a demó-host függő kérése. A tokenek gépenként eltérnek, de újrafuttatáskor nem változnak. Ugyanezek a linkek a `/dev/mail` postafiókban is kattinthatók.
 - **Lejárt előfizetés:** Zoran Horvat előfizetése lejárt, ezért a programja nem jelenhet meg a listában, és kérés sem küldhető rá (NOT_BOOKABLE).
