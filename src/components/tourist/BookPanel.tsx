@@ -110,6 +110,13 @@ export function BookPanel(p: Props) {
             <StepButton label="More people" disabled={guests >= max} onClick={() => setWant(guests + 1)} sign="+" />
           </div>
           <input type="hidden" name="guests" value={guests} />
+          {guests >= max && (
+            <p className="mt-1 text-[13px] text-soft">
+              {slot && slot.spotsLeft < p.maxGuests
+                ? `${max} ${max === 1 ? "place" : "places"} left at this time`
+                : `Up to ${max} ${max === 1 ? "person" : "people"}`}
+            </p>
+          )}
         </div>
         {p.roots ? (
           <p className="max-w-[30ch] text-sm font-bold text-soft">
@@ -119,6 +126,12 @@ export function BookPanel(p: Props) {
         ) : (
           <p className="text-right text-sm font-bold text-soft">
             <span className="display block text-[28px] text-acc">€{totalPrice(p.priceEur, p.priceMode, guests)}</span>
+            {/* Say how the total comes about: a group price does not grow with the people. */}
+            <span className="block text-fg">
+              {p.priceMode === "PER_PERSON"
+                ? `€${p.priceEur} × ${guests} ${guests === 1 ? "person" : "people"}`
+                : `one price for the whole group, up to ${p.maxGuests}`}
+            </span>
             in cash, on the day
           </p>
         )}
