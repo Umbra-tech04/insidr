@@ -28,7 +28,7 @@ function Clicks({ onAdd }: { onAdd: NonNullable<Props["onAdd"]> }) {
 }
 
 /** The wheel zooms only after the map is clicked or focused, so scrolling the page never gets caught by it. */
-function WheelWhenActive() {
+export function WheelWhenActive() {
   const map = useMap();
   useEffect(() => {
     const el = map.getContainer();
