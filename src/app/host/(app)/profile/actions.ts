@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/app/host/(app)/actions";
-import { PROFILE_QUESTIONS } from "@/lib/domain/profile";
+import { HOSTS_PATH_PREFIX, PROFILE_QUESTIONS } from "@/lib/domain/profile";
 import { formLanguages } from "@/lib/ui/languages";
 import { actionErrorText, saveHostProfile } from "@/lib/ui/pending";
 import { requireHostId } from "@/lib/ui/session";
@@ -18,6 +18,10 @@ export async function saveProfile(_: FormState, form: FormData): Promise<FormSta
     photoUrls: text(form, "photos").split(/\r?\n/).map((p) => p.trim()).filter(Boolean),
     languages: formLanguages(form),
   };
+  // The form only ever sends addresses the uploader returned; an outside address would let a third party track visitors.
+  if (!input.photoUrls.every((url) => url.startsWith(`/uploads/${hostId}/`) || url.startsWith(HOSTS_PATH_PREFIX))) {
+    return { error: "Upload your photos here. Links to other sites are not accepted." };
+  }
   try {
     await saveHostProfile(hostId, input);
   } catch (e) {

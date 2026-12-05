@@ -2,6 +2,7 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { effectiveStatus, type BookingStatus } from "@/lib/domain/bookingStatus";
 import { canConfirm, type GroupType } from "@/lib/domain/capacity";
+import { roundEur } from "@/lib/domain/pricing";
 import type { Interval } from "@/lib/domain/slots";
 
 export type BookingErrorCode = "NOT_FOUND" | "FORBIDDEN" | "FULL" | "NOT_BOOKABLE" | "BAD_STATE" | "INVALID_INPUT";
@@ -53,7 +54,7 @@ export function currentStatus(b: LoadedBooking, now: Date): BookingStatus {
 
 /** Total price of an agreement: per-person price x guests, or the group price. */
 export function totalPrice(program: { priceMode: string; priceEur: number }, guests: number): number {
-  return program.priceMode === "PER_GROUP" ? program.priceEur : program.priceEur * guests;
+  return roundEur(program.priceMode === "PER_GROUP" ? program.priceEur : program.priceEur * guests);
 }
 
 /** Capacity check against CONFIRMED bookings only; call it inside the writing transaction. */

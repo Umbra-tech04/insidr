@@ -16,10 +16,22 @@ export type RequestInput = {
 };
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Anyone can post this form, so every text has a ceiling (the Server Action body limit is 6 MB).
+export const MAX_NAME_LENGTH = 100;
+export const MAX_EMAIL_LENGTH = 254;
+export const MAX_TOURIST_PHONE_LENGTH = 30;
+export const MAX_MESSAGE_LENGTH = 3000;
 
 function validate(i: RequestInput, maxGuests: number) {
   if (i.touristName.trim() === "") throw new BookingError("INVALID_INPUT", "Name is required");
-  if (!EMAIL_PATTERN.test(i.touristEmail)) throw new BookingError("INVALID_INPUT", "E-mail address is invalid");
+  if (i.touristName.length > MAX_NAME_LENGTH) throw new BookingError("INVALID_INPUT", `Name can be at most ${MAX_NAME_LENGTH} characters`);
+  if (i.touristEmail.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(i.touristEmail)) {
+    throw new BookingError("INVALID_INPUT", "E-mail address is invalid");
+  }
+  if ((i.touristPhone ?? "").length > MAX_TOURIST_PHONE_LENGTH) throw new BookingError("INVALID_INPUT", "Phone number is too long");
+  if (i.message.length > MAX_MESSAGE_LENGTH) {
+    throw new BookingError("INVALID_INPUT", `Message can be at most ${MAX_MESSAGE_LENGTH} characters`);
+  }
   if (!Number.isInteger(i.guests) || i.guests < 1) {
     throw new BookingError("INVALID_INPUT", "Guests must be a whole number of at least 1");
   }

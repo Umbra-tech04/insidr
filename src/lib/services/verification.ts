@@ -8,6 +8,8 @@ import { BookingError, TX_OPTIONS } from "./bookingCore";
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const UPLOAD_DIR = "uploads";
 export const AI_MIN_CONFIDENCE = 0.8;
+/** The earliest year a badge may show; the admin form and the AI rule share it. */
+export const FIRST_VERIFIED_YEAR = 1950;
 export const ORPHAN_MIN_AGE_MS = 10 * 60 * 1000;
 export const ALLOWED_TYPES = [
   { signature: Buffer.from([0xff, 0xd8, 0xff]), extension: ".jpg", contentType: "image/jpeg" },
@@ -63,6 +65,7 @@ export function shouldAutoApprove(
   return city.length > 0
     && city === normalizeCity(expectedCity)
     && result.sinceYear !== null
+    && result.sinceYear >= FIRST_VERIFIED_YEAR
     && result.sinceYear <= now.getFullYear() - 1
     && result.confidence >= AI_MIN_CONFIDENCE;
 }

@@ -7,7 +7,7 @@ import { adminLogout, requireAdmin } from "@/lib/services/auth";
 import { BookingError } from "@/lib/services/bookings";
 import { decideVerification } from "@/lib/services/verification";
 import { errorText } from "@/lib/ui/format";
-import { DOC_TYPES, FIRST_YEAR } from "./docTypes";
+import { FIRST_YEAR, isDocType } from "./docTypes";
 
 export async function decide(_: FormState, form: FormData): Promise<FormState> {
   await requireAdmin();
@@ -17,7 +17,7 @@ export async function decide(_: FormState, form: FormData): Promise<FormState> {
   const year = Number(String(form.get("sinceYear") ?? "").trim() || NaN);
   const thisYear = new Date().getFullYear();
   const yearOk = Number.isInteger(year) && year >= FIRST_YEAR && year <= thisYear;
-  const typeOk = docType in DOC_TYPES;
+  const typeOk = isDocType(docType);
   if (approve && !typeOk) return { error: "Pick the document type before you approve." };
   if (approve && !yearOk) return { error: `Enter the year they moved here, between ${FIRST_YEAR} and ${thisYear}.` };
   try {

@@ -36,6 +36,10 @@ describe("categories", () => {
     await updateCategory("wine", { photoUrl: null });
     expect((await listCategories()).find((c) => c.slug === "wine")?.photoUrl).toBeNull();
     expect(await code(updateCategory("nope", { label: "X" }))).toBe("NOT_FOUND");
+    // A second category with the same name would look like a duplicate bubble; a category's own name may change case.
+    expect(await code(updateCategory("food", { label: "  NATURE " }))).toBe("INVALID_INPUT");
+    await updateCategory("food", { label: "FOOD" });
+    await updateCategory("food", { label: "Food" });
   });
 
   it("deletes only a category no tour uses", async () => {

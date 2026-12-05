@@ -9,7 +9,7 @@ import { requireAdmin } from "@/lib/services/auth";
 import { AI_MIN_CONFIDENCE, listPendingVerifications, type PendingVerificationView } from "@/lib/services/verification";
 import { dayLabel, timeLabel } from "@/lib/ui/format";
 import { decide } from "../../actions";
-import { DOC_TYPES, FIRST_YEAR } from "../../docTypes";
+import { DOC_TYPES, FIRST_YEAR, isDocType } from "../../docTypes";
 
 export const metadata: Metadata = { title: "Verifications" };
 
@@ -51,7 +51,7 @@ async function Queue({ searchParams }: { searchParams: PageProps<"/admin/verific
               {dayLabel(v.createdAt)}, {timeLabel(v.createdAt)}
             </td>
             <td>
-              {v.docType ? (DOC_TYPES[v.docType] ?? v.docType) : <span className="text-mute">None</span>}
+              {v.docType ? (isDocType(v.docType) ? DOC_TYPES[v.docType] : v.docType) : <span className="text-mute">None</span>}
               {v.sinceYear !== null && <span className="text-soft">, since {v.sinceYear}</span>}
             </td>
             <td>
@@ -66,7 +66,7 @@ async function Queue({ searchParams }: { searchParams: PageProps<"/admin/verific
         ))}
       </Table>
       {id && !chosen && <p className="note-bad">This document is no longer waiting. Someone may have decided it already.</p>}
-      {chosen && <Review v={chosen} />}
+      {chosen && <Review key={chosen.id} v={chosen} />}
     </>
   );
 }

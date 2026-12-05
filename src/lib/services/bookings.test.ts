@@ -99,6 +99,34 @@ describe("hostRespond: ACCEPT", () => {
     expect(mails).toHaveLength(4);
   });
 
+  it("keeps a guest who was offered another time when the private slot they first asked for is agreed", async () => {
+    const { host, X, Y } = await setup({ groupType: "PRIVATE" });
+    const ana = await createBooking(X.id, { touristEmail: "ana@example.com" });
+    const ben = await createBooking(X.id, { status: "COUNTER_OFFERED", counterSlotId: Y.id, touristEmail: "ben@example.com" });
+
+    await hostRespond(host.id, ana.id, { kind: "ACCEPT" }, NOW);
+
+    expect(await statusOf(ben.id)).toBe("COUNTER_OFFERED");
+    expect((await allMails()).map((m) => m.to)).toEqual(["ana@example.com"]);
+  });
+
+  it("declines a guest who was offered the private slot that another guest just agreed", async () => {
+    const { host, X, Y } = await setup({ groupType: "PRIVATE" });
+    const ana = await createBooking(X.id, { touristEmail: "ana@example.com" });
+    const ben = await createBooking(Y.id, { status: "COUNTER_OFFERED", counterSlotId: X.id, touristEmail: "ben@example.com" });
+
+    await hostRespond(host.id, ana.id, { kind: "ACCEPT" }, NOW);
+
+    expect(await statusOf(ben.id)).toBe("DECLINED");
+  });
+
+  it("stores a total in whole cents for a price with decimals", async () => {
+    const { host, X } = await setup({ priceEur: 33.3 });
+    const b = await createBooking(X.id, { guests: 3 });
+    await hostRespond(host.id, b.id, { kind: "ACCEPT" }, NOW);
+    expect((await booking(b.id)).finalPriceEur).toBe(99.9);
+  });
+
   it("rejects an accept that would exceed an open slot's capacity, and sends no mail", async () => {
     const { host, X } = await setup({ maxGuests: 2 });
     const first = await createBooking(X.id, { guests: 2 });

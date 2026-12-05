@@ -82,7 +82,7 @@ async function Categories({ searchParams }: { searchParams: PageProps<"/admin/ca
       </Table>
 
       {edit && !chosen && <p className="note-bad">This category no longer exists.</p>}
-      {chosen && <Edit c={chosen} used={use.get(chosen.slug) ?? 0} />}
+      {chosen && <Edit key={chosen.slug} c={chosen} used={use.get(chosen.slug) ?? 0} />}
     </>
   );
 }

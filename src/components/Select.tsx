@@ -71,7 +71,7 @@ export function Select({ id, name, options, defaultValue, onChange, className = 
     else if (e.key === "Tab") {
       if (open) pick(active);
       return;
-    } else if (e.key.length === 1 && /\S/.test(e.key)) {
+    } else if (e.key.length === 1 && /\S/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       // Typing a letter jumps to the next option that starts with it.
       const from = open ? active : selected;
       const order = [...options.slice(from + 1), ...options.slice(0, from + 1)];

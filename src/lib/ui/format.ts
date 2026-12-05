@@ -1,3 +1,4 @@
+import { roundEur } from "@/lib/domain/pricing";
 import type { BookingErrorCode } from "@/lib/services/bookings";
 import type { BookingStatus, PriceMode } from "@/lib/views";
 
@@ -33,7 +34,7 @@ export const priceModeLabel = (mode: PriceMode): string => (mode === "PER_PERSON
 
 /** What the group pays in cash: the listed price times the guests, or the flat group price. */
 export function totalPrice(priceEur: number, mode: PriceMode, guests: number): number {
-  return mode === "PER_PERSON" ? priceEur * guests : priceEur;
+  return roundEur(mode === "PER_PERSON" ? priceEur * guests : priceEur);
 }
 
 const STATUS_LABELS: Record<BookingStatus, string> = {

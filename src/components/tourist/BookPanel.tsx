@@ -52,7 +52,8 @@ export function BookPanel(p: Props) {
 
   const pickDay = (d: string) => {
     setDay(d);
-    setSlotId(p.slots.find((s) => dayKey(s.startsAt) === d)?.id);
+    const times = p.slots.filter((s) => dayKey(s.startsAt) === d);
+    setSlotId((times.find((s) => s.spotsLeft >= want) ?? times[0])?.id);
   };
   const tile = "border px-3 py-2 text-left text-sm font-bold";
   const on = "border-amber bg-amber text-onamber";

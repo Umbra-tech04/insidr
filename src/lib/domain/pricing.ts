@@ -8,6 +8,9 @@ export const GRACE_DAYS = 30;
 
 const DAY_MS = 86_400_000;
 
+/** Euro amounts keep whole cents: 33.3 x 3 is 99.9, not 99.89999999999999. */
+export const roundEur = (amount: number): number => Math.round(amount * 100) / 100;
+
 const LIST_PRICE: Record<Plan, number> = { STANDARD: 5, PRO: 9 };
 const FOUNDER_PRICE: Record<Plan, number> = { STANDARD: 3, PRO: 7 };
 

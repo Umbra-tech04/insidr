@@ -23,7 +23,7 @@ export async function sendForReview(_: FormState, form: FormData): Promise<FormS
   if (!(file instanceof File) || file.size === 0 || file.size > MAX_BYTES) return { error: BAD_FILE };
   // Both the declared type and the file name must agree: either alone is easy to get wrong.
   const name = file.name.toLowerCase();
-  if (!TYPES[file.type]?.some((ext) => name.endsWith(ext))) return { error: BAD_FILE };
+  if (!Object.hasOwn(TYPES, file.type) || !TYPES[file.type].some((ext) => name.endsWith(ext))) return { error: BAD_FILE };
   let status: "PENDING" | "APPROVED";
   try {
     ({ status } = await submitVerification(hostId, locationId, file));

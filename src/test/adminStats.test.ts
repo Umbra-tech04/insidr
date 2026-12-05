@@ -56,6 +56,21 @@ describe("adminStats", () => {
     });
   });
 
+  it("does not count a request as waiting once its time has passed", async () => {
+    const host = await createHost();
+    const program = await createProgram(host.id);
+    const morning = await createSlot(program.id, at("10:00"), at("12:00"));
+    const evening = await createSlot(program.id, at("18:00"), at("20:00"));
+    await createBooking(morning.id, { status: "REQUESTED" });
+    await createBooking(morning.id, { status: "COUNTER_OFFERED", counterPriceEur: 30 });
+    await createBooking(morning.id, { status: "COUNTER_OFFERED", counterSlotId: evening.id }); // still open: offered the evening
+    await createBooking(evening.id, { status: "REQUESTED" });
+
+    expect((await adminStats(at("09:00"))).waiting).toBe(4);
+    expect((await adminStats(at("13:00"))).waiting).toBe(2);
+    expect((await adminStats(at("19:00"))).waiting).toBe(0);
+  });
+
   it("stops counting a host as paying once their last period has ended", async () => {
     await createHost();
     expect((await adminStats(at("08:00", "2026-12-31"))).paying).toBe(0);

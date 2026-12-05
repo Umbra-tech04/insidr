@@ -9,6 +9,7 @@ import { errorText } from "@/lib/ui/format";
 export type ActionState = { error: string | null };
 
 async function run(token: string, step: (bookingId: string) => Promise<void>): Promise<ActionState> {
+  if (typeof token !== "string") return { error: errorText("NOT_FOUND") };
   try {
     await step((await getBookingForTourist(token)).id);
   } catch (e) {
@@ -25,6 +26,7 @@ export async function cancelBooking(token: string): Promise<ActionState> {
 }
 
 export async function acceptOffer(token: string): Promise<ActionState> {
+  if (typeof token !== "string") return { error: errorText("NOT_FOUND") };
   try {
     await touristAcceptCounter(token);
   } catch (e) {

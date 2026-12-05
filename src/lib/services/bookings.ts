@@ -2,6 +2,7 @@
 // and every mail is sent with the transaction client (see AGENTS.md "Database rule").
 import { prisma } from "@/lib/db";
 import type { BookingStatus } from "@/lib/domain/bookingStatus";
+import { roundEur } from "@/lib/domain/pricing";
 import { isBookable, type Interval } from "@/lib/domain/slots";
 import {
   BookingError,
@@ -32,11 +33,18 @@ export type HostAction =
   | { kind: "DECLINE"; reply?: string }
   | { kind: "COUNTER"; slotId?: string; priceEur?: number; reply?: string };
 
-/** A private slot allows one agreement: decline every other pending request for it, with a mail each. */
+/**
+ * A private slot allows one agreement: decline every other pending request that aims at it, with a mail each.
+ * A request aims at the slot it was offered (counterSlotId) when there is one, else at the slot it asked for.
+ */
 async function declineOthersOnPrivateSlot(tx: Tx, program: LoadedProgram, slotId: string, keepId: string) {
   if (program.groupType !== "PRIVATE") return;
   const others = await tx.booking.findMany({
-    where: { slotId, id: { not: keepId }, status: { in: PENDING } },
+    where: {
+      id: { not: keepId },
+      status: { in: PENDING },
+      OR: [{ slotId, counterSlotId: null }, { counterSlotId: slotId }],
+    },
   });
   for (const o of others) {
     await tx.booking.update({ where: { id: o.id }, data: { status: "DECLINED" } });
@@ -110,7 +118,8 @@ export async function hostRespond(
 
     // COUNTER
     if (status !== "REQUESTED") throw new BookingError("BAD_STATE", `Cannot counter a ${status} booking.`);
-    const { slotId, priceEur, reply } = action;
+    const { slotId, reply } = action;
+    const priceEur = action.priceEur === undefined ? undefined : roundEur(action.priceEur);
     if (slotId === undefined && priceEur === undefined) {
       throw new BookingError("INVALID_INPUT", "A counter offer needs a new time slot or a new price.");
     }

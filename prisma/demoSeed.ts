@@ -241,7 +241,7 @@ async function seedBookings(tx: Tx, now: Date, programIds: Map<string, string>):
       const oldSlotId = booking.slotId;
       const slot = await ensureSlot(tx, programId, content, belgradeAt(booking.slot.startsAt, 0, content.time));
       booking = await tx.booking.update({ where: { id: booking.id }, data: { slotId: slot.id }, include: { slot: true } });
-      if ((await tx.booking.count({ where: { slotId: oldSlotId } })) === 0) await tx.slot.delete({ where: { id: oldSlotId } });
+      await tx.slot.deleteMany({ where: { id: oldSlotId, bookings: { none: {} }, counterBookings: { none: {} } } });
     }
 
     if (b.noShow) {

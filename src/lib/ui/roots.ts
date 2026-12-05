@@ -31,8 +31,8 @@ export function composeRoots(r: RootsRequest): string {
 export function parseRoots(message: string): RootsRequest | null {
   const m = /^Family village request\r?\nPlace: (.*)\r?\nLanguages: (.*)\r?\n\r?\n?([\s\S]*)$/.exec(message);
   if (!m) return null;
-  const byLabel = Object.fromEntries(Object.entries(ROOTS_LANGUAGES).map(([code, label]) => [label, code]));
-  const languages = m[2].split(",").flatMap((l) => byLabel[l.trim()] ?? []) as RootsLang[];
+  const byLabel = new Map<string, RootsLang>(Object.entries(ROOTS_LANGUAGES).map(([code, label]) => [label, code as RootsLang]));
+  const languages = m[2].split(",").flatMap((l) => byLabel.get(l.trim()) ?? []);
   return { place: m[1].trim(), languages, story: m[3].trim() };
 }
 

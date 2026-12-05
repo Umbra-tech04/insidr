@@ -61,6 +61,24 @@ async function expectRejectedWithoutTrace(
 }
 
 describe("createRequest", () => {
+  it.each([
+    { touristName: "x".repeat(101) },
+    { touristEmail: `${"x".repeat(250)}@example.com` },
+    { touristPhone: "1".repeat(31) },
+    { message: "x".repeat(3001) },
+  ])("rejects text that is too long and stores nothing: %j", async (over) => {
+    const { X } = await setup();
+    await expectBookingError(createRequest(input(X.id, over), NOW), "INVALID_INPUT");
+    expect(await prisma.booking.count()).toBe(0);
+  });
+
+  it("accepts text right at the limits", async () => {
+    const { X } = await setup();
+    const over = { touristName: "x".repeat(100), touristPhone: "1".repeat(30), message: "x".repeat(3000) };
+    await createRequest(input(X.id, over), NOW);
+    expect(await prisma.booking.count()).toBe(1);
+  });
+
   it("creates an EMAIL_PENDING booking and returns its token", async () => {
     const { X } = await setup();
     const { token } = await createRequest(input(X.id), NOW);

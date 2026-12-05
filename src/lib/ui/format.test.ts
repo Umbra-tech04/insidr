@@ -19,4 +19,9 @@ describe("format", () => {
     expect(totalPrice(15, "PER_PERSON", 3)).toBe(45);
     expect(totalPrice(40, "PER_GROUP", 3)).toBe(40);
   });
+
+  it("keeps whole cents for a price with decimals", () => {
+    expect(totalPrice(33.3, "PER_PERSON", 3)).toBe(99.9);
+    expect(totalPrice(8.2, "PER_PERSON", 3)).toBe(24.6);
+  });
 });

@@ -51,6 +51,13 @@ export async function updateCategory(slug: string, input: { label?: string; phot
     if (!(await tx.category.findUnique({ where: { slug }, select: { slug: true } }))) {
       throw new BookingError("NOT_FOUND", "Category not found.");
     }
+    if (data.label !== undefined) {
+      const taken = data.label.toLowerCase();
+      const others = await tx.category.findMany({ where: { slug: { not: slug } }, select: { label: true } });
+      if (others.some((o) => o.label.toLowerCase() === taken)) {
+        throw new BookingError("INVALID_INPUT", "There is already a category with this name.");
+      }
+    }
     await tx.category.update({ where: { slug }, data });
   }, TX_OPTIONS);
 }

@@ -6,4 +6,6 @@ export const DOC_TYPES: Record<string, string> = {
   GUIDE_LICENCE: "Guide licence",
 };
 
-export const FIRST_YEAR = 1950;
+export const isDocType = (type: string): boolean => Object.hasOwn(DOC_TYPES, type);
+
+export { FIRST_VERIFIED_YEAR as FIRST_YEAR } from "@/lib/services/verification";

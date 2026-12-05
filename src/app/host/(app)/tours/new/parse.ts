@@ -1,3 +1,4 @@
+import { roundEur } from "@/lib/domain/pricing";
 import type { ProgramInput, StopInput } from "@/lib/ui/pending";
 
 const MAX_STOPS = 20;
@@ -43,7 +44,7 @@ export function parseProgram(form: FormData, locationIds: string[], categories: 
   if (!locationIds.includes(locationId)) return { error: "Pick one of your places." };
   const rawTags = form.getAll("tags").map(String);
   if (rawTags.length === 0 || !rawTags.every((t) => categories.includes(t))) return { error: "Pick at least one interest." };
-  const priceEur = Number(text(form, "priceEur"));
+  const priceEur = roundEur(Number(text(form, "priceEur")));
   if (!(priceEur > 0 && priceEur <= 10_000)) return { error: "Enter a price in euros, for example 25." };
   const priceMode = text(form, "priceMode");
   if (priceMode !== "PER_PERSON" && priceMode !== "PER_GROUP") return { error: "Say whether the price is per person or per group." };

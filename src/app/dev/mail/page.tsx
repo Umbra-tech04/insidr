@@ -25,6 +25,8 @@ export default function DevMailPage() {
 
 async function Mails() {
   await io(); // the mailbox changes on every booking step: never bake it into the build
+  // Checked again per request: the check above is baked into the prerendered shell at build time.
+  if (process.env.DEV_TOOLS !== "true") notFound();
   const mails = await listDevMail();
   if (mails.length === 0) return <p className="text-mute">No emails yet.</p>;
   return (
@@ -43,7 +45,11 @@ async function Mails() {
             <p className="whitespace-pre-wrap text-soft">{m.body}</p>
             {/* Only same-site paths become links: a mail body never sends anyone off the app. */}
             {m.link?.startsWith("/") && !m.link.startsWith("//") && (
-              <Link className="btn-line w-fit max-w-full justify-start px-3 py-2 text-left text-sm font-bold [overflow-wrap:anywhere]" href={m.link}>
+              <Link
+                prefetch={false} // the confirm link acts when it is fetched
+                className="btn-line w-fit max-w-full justify-start px-3 py-2 text-left text-sm font-bold [overflow-wrap:anywhere]"
+                href={m.link}
+              >
                 {m.link}
               </Link>
             )}

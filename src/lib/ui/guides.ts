@@ -180,12 +180,14 @@ export type Local = GuideCard & {
 /** "Find my family's village": free locals around the typed place, those who share a language first. */
 export async function findLocals(input: { place: string; languages: RootsLang[]; date?: string; people: number }) {
   const place = findPlace(input.place);
-  const { guides } = await searchGuides({
+  const found = await searchGuides({
     where: place?.area,
     date: input.date,
     people: input.people,
     tags: [],
   });
+  // searchGuides drops a place nobody lists a tour in and then returns everyone: those locals are not near the village.
+  const guides = place && !found.where ? [] : found.guides;
   // shortcut: N+1 queries (one getProgram per host) for languages and bio, replace when search cards carry them
   const withHost = await Promise.all(
     guides.map(async (g) => {

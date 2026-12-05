@@ -31,6 +31,12 @@ describe("roots", () => {
 
   it("leaves ordinary booking messages alone", () => {
     expect(parseRoots("We are two, vegetarian.")).toBeNull();
+  });
+
+  it("ignores language names that are not languages, such as constructor", () => {
+    const lines = ["Family village request", "Place: Irig", "Languages: constructor, toString, Serbian, __proto__", "", "Hello"];
+    const parsed = parseRoots(lines.join("\n"));
+    expect(parsed?.languages).toEqual(["sr"]);
     expect(parseRoots("")).toBeNull();
   });
 

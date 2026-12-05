@@ -152,7 +152,7 @@ function Agreement({ a, extra }: { a: HostAgreementView; extra?: Extra }) {
         )}
         <div className="flex flex-wrap gap-2">
           {a.touristPhone ? (
-            <a className="btn-line px-3.5 py-2 text-sm" href={`tel:${a.touristPhone.replace(/s/g, "")}`}>
+            <a className="btn-line px-3.5 py-2 text-sm" href={`tel:${a.touristPhone.replace(/\s/g, "")}`}>
               Call {a.touristPhone}
             </a>
           ) : (

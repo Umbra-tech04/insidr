@@ -439,6 +439,8 @@ describe("shouldAutoApprove", () => {
     { city: "" },
     { sinceYear: null },
     { sinceYear: priorYear + 1 },
+    { sinceYear: 1949 },
+    { sinceYear: 1019 },
     { confidence: 0.79 },
   ])("refuses a result with %j", (change) => {
     expect(shouldAutoApprove({ ...qualifyingResult, ...change }, "Novi Sad", NOW)).toBe(false);

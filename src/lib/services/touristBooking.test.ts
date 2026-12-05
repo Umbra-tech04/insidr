@@ -92,6 +92,14 @@ describe("getBookingForTourist: status and details", () => {
     });
   });
 
+  it("keeps the meeting point back until the booking is CONFIRMED", async () => {
+    const { X } = await setup();
+    for (const status of ["EMAIL_PENDING", "REQUESTED", "COUNTER_OFFERED", "DECLINED", "CANCELLED"] as const) {
+      const b = await createBooking(X.id, { status });
+      expect((await getBookingForTourist(b.token, NOW)).program.meetingPoint).toBe("");
+    }
+  });
+
   it("fills program, slot, guests and finalPriceEur for a CONFIRMED booking", async () => {
     const { host, program, X } = await setup();
     const b = await createBooking(X.id, { status: "CONFIRMED", guests: 3, finalPriceEur: 60 });
@@ -189,6 +197,13 @@ describe("addReview", () => {
     const { X } = await setup();
     const b = await createBooking(X.id, { status: "CONFIRMED" });
     await expectBookingError(addReview({ token: b.token }, b.id, 5, "Great", DURING), "BAD_STATE");
+    expect(await reviewsOf(b.id)).toHaveLength(0);
+  });
+
+  it("rejects a review text that is too long", async () => {
+    const { X } = await setup();
+    const b = await createBooking(X.id, { status: "CONFIRMED" });
+    await expectBookingError(addReview({ token: b.token }, b.id, 5, "x".repeat(2001), AFTER), "INVALID_INPUT");
     expect(await reviewsOf(b.id)).toHaveLength(0);
   });
 

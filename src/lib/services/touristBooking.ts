@@ -43,7 +43,7 @@ export async function getBookingForTourist(token: string, now: Date = new Date()
     program: {
       id: program.id,
       title: program.title,
-      meetingPoint: program.meetingPoint,
+      meetingPoint: status === "CONFIRMED" ? program.meetingPoint : "",
       durationMinutes: program.durationMinutes,
       priceEur: program.priceEur,
       priceMode: program.priceMode as BookingView["program"]["priceMode"],
@@ -70,6 +70,8 @@ export async function getBookingForTourist(token: string, now: Date = new Date()
   };
 }
 
+export const MAX_REVIEW_LENGTH = 2000;
+
 export async function addReview(
   by: { hostId: string } | { token: string },
   bookingId: string,
@@ -79,6 +81,9 @@ export async function addReview(
 ): Promise<void> {
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     throw new BookingError("INVALID_INPUT", "Rating must be an integer from 1 to 5");
+  }
+  if (text.length > MAX_REVIEW_LENGTH) {
+    throw new BookingError("INVALID_INPUT", `A review can be at most ${MAX_REVIEW_LENGTH} characters`);
   }
   await prisma.$transaction(async (tx) => {
     let author: "TOURIST" | "HOST";
