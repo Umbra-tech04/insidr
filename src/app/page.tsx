@@ -8,7 +8,8 @@ import { TAGS } from "@/lib/domain/tags";
 import { dayKey, dayLabel, tagLabel } from "@/lib/ui/format";
 import { PEOPLE_MAX, parseSearch, searchGuides, searchHref, type SearchInput } from "@/lib/ui/guides";
 
-export const metadata: Metadata = { title: "Explore" };
+// The root template does not apply to the root segment's own page.
+export const metadata: Metadata = { title: { absolute: "Explore · insidrs" } };
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -81,7 +82,7 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
             const n = r.tagCounts[t];
             const on = search.tags.includes(t);
             const size = n ? Math.round(98 + (26 * n) / most) : 90;
-            const cls = "-m-[3px] grid place-items-center content-center rounded-full border px-2 text-center text-sm leading-tight font-extrabold";
+            const cls = `bubble m-1 px-2 text-sm ${on ? "is-on" : ""} ${n ? "" : "is-off"}`;
             const body = (
               <>
                 {tagLabel(t)}
@@ -94,13 +95,14 @@ async function Explore({ searchParams }: { searchParams: PageProps<"/">["searchP
                 href={searchHref(search, { tags: on ? search.tags.filter((x) => x !== t) : [...search.tags, t] })}
                 scroll={false}
                 aria-current={on ? "true" : undefined}
-                className={`${cls} ${on ? "border-amber bg-amber text-[#111]" : "border-line bg-card hover:border-fg"}`}
+                data-tag={t}
+                className={cls}
                 style={{ width: size, height: size }}
               >
                 {body}
               </Link>
             ) : (
-              <span key={t} className={`${cls} border-edge bg-card text-mute opacity-50`} style={{ width: size, height: size }}>
+              <span key={t} data-tag={t} className={cls} style={{ width: size, height: size }}>
                 {body}
               </span>
             );
@@ -139,11 +141,11 @@ function Place({ href, on, count, children }: { href: string; on: boolean; count
       scroll={false}
       aria-current={on ? "true" : undefined}
       className={`flex items-center gap-2.5 border py-1.5 pr-1.5 pl-3.5 text-sm font-bold ${
-        on ? "border-amber bg-amber text-[#111]" : `border-line bg-card hover:border-fg ${count ? "" : "text-mute"}`
+        on ? "border-amber bg-amber text-onamber" : `border-line bg-card hover:border-fg ${count ? "" : "text-mute"}`
       }`}
     >
       {children}
-      <b className={`min-w-7 px-1.5 py-0.5 text-center ${on ? "bg-[#111] text-amber" : "bg-panel"}`}>{count}</b>
+      <b className={`min-w-7 px-1.5 py-0.5 text-center ${on ? "bg-onamber text-amber" : "bg-panel"}`}>{count}</b>
     </Link>
   );
 }

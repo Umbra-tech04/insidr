@@ -39,7 +39,7 @@ export function BookPanel(p: Props) {
     setSlotId(p.slots.find((s) => dayKey(s.startsAt) === d)?.id);
   };
   const tile = "border px-3 py-2 text-left text-sm font-bold";
-  const on = "border-amber bg-amber text-[#111]";
+  const on = "border-amber bg-amber text-onamber";
   const off = "border-line bg-card hover:border-fg";
 
   return (
@@ -123,7 +123,7 @@ function StepButton({ label, sign, disabled, onClick }: { label: string; sign: s
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="grid size-9 place-items-center bg-panel text-xl font-extrabold hover:bg-amber hover:text-[#111] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-panel disabled:hover:text-fg"
+      className="grid size-9 place-items-center border border-line bg-panel text-xl font-extrabold hover:bg-amber hover:text-onamber disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-panel disabled:hover:text-fg"
     >
       {sign}
     </button>
