@@ -1,6 +1,7 @@
 import { slotFilterError } from "@/lib/domain/searchFilter";
 import { TAGS, isTag } from "@/lib/domain/tags";
 import { cache } from "react";
+import { prisma } from "@/lib/db";
 import { getProgram as loadProgram, searchPrograms } from "@/lib/services/queries";
 import type {
   BadgesView,
@@ -220,4 +221,12 @@ export async function getGuidePage(programId: string): Promise<GuidePage | null>
     reviews,
     avgRating: reviews.length ? round1(reviews.reduce((s, r) => s + r.rating, 0) / reviews.length) : null,
   };
+}
+
+/**
+ * Where the pin goes for an agreed meeting. Call it only for a CONFIRMED booking: before that the place is private.
+ * shortcut: the meeting point needs its own coordinates (a backend field); until then the first stop, where the route starts.
+ */
+export async function meetingSpot(programId: string): Promise<{ lat: number; lng: number } | null> {
+  return prisma.stop.findFirst({ where: { programId }, orderBy: [{ order: "asc" }, { id: "asc" }], select: { lat: true, lng: true } });
 }
