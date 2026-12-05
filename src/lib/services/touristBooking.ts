@@ -11,6 +11,7 @@ import {
   relevantSlot,
   TX_OPTIONS,
 } from "./bookingCore";
+import { canReportNoShow } from "./noShow";
 
 export async function getBookingForTourist(token: string, now: Date = new Date()): Promise<BookingView> {
   const b = await prisma.booking.findUnique({
@@ -62,7 +63,10 @@ export async function getBookingForTourist(token: string, now: Date = new Date()
     contact: status === "CONFIRMED" ? { hostPhone: host.phone, hostEmail: host.email } : null,
     reviews: { tourist, host: reviewView("HOST", host.name) },
     canCancel: cancellable && now < relevantSlot(b).startsAt,
-    canReview: status === "COMPLETED" && tourist === null,
+    noShow: { guest: b.guestNoShowAt !== null, host: b.hostNoShowAt !== null },
+    // A guest who reported that the host did not come has no tour to review.
+    canReview: status === "COMPLETED" && tourist === null && b.hostNoShowAt === null,
+    canReportNoShow: canReportNoShow(b, "TOURIST", tourist !== null, now),
   };
 }
 
@@ -92,6 +96,9 @@ export async function addReview(
     }
     if (currentStatus(booking, now) !== "COMPLETED") {
       throw new BookingError("BAD_STATE", "Only a completed booking can be reviewed");
+    }
+    if ((author === "TOURIST" ? booking.hostNoShowAt : booking.guestNoShowAt) !== null) {
+      throw new BookingError("BAD_STATE", "You reported a no-show for this booking, so there is nothing to review");
     }
     const existing = await tx.review.findUnique({ where: { bookingId_author: { bookingId, author } } });
     if (existing) throw new BookingError("BAD_STATE", "Already reviewed");

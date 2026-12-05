@@ -99,7 +99,7 @@ describe("toPublicProgram", () => {
     const base = card("p1", "h1");
     const detail: ProgramDetailView = {
       ...base,
-      host: { ...base.host, bio: "Hi.", languages: ["English"], isFounder: false, licensedGuide: false, verifiedSince: null, tagline: "", profile: [], photos: [] },
+      host: { ...base.host, bio: "Hi.", languages: ["English"], isFounder: false, licensedGuide: false, verifiedSince: null, noShows: 0, tagline: "", profile: [], photos: [] },
       description: "A walk.",
       meetingPoint: "Secret corner",
       stops: [{ id: "s1", order: 1, name: "Secret stop", lat: 45, lng: 19, note: null }],

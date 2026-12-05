@@ -25,6 +25,7 @@ import { sendMail } from "./mail";
 export { BookingError, type BookingErrorCode } from "./bookingCore";
 export { confirmEmail, createRequest, type RequestInput } from "./bookingRequest";
 export { addReview, endSlotNow, getBookingForTourist } from "./touristBooking";
+export { reportNoShow } from "./noShow";
 
 export type HostAction =
   | { kind: "ACCEPT" }

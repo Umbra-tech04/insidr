@@ -144,6 +144,8 @@ model Booking {
   counterPriceEur Float?
   finalPriceEur   Float? // total price for the whole booking (per-person price x guests)
   hostReply       String?
+  guestNoShowAt   DateTime? // the host reported that the guest did not show up
+  hostNoShowAt    DateTime? // the guest reported that the host did not show up
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
   slot            Slot     @relation("BookingSlot", fields: [slotId], references: [id], onDelete: Restrict)

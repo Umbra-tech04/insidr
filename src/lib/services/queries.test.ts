@@ -308,7 +308,7 @@ describe("public program queries", () => {
       ...card,
       host: {
         ...card.host,
-        bio: "Local guide", languages: ["en", "sr", "hu"], isFounder: true, licensedGuide: true, verifiedSince: 2010,
+        bio: "Local guide", languages: ["en", "sr", "hu"], isFounder: true, licensedGuide: true, verifiedSince: 2010, noShows: 0,
         ...EMPTY_HOST_PROFILE, photos: [photoUrl],
       },
       description: "A test program.",
@@ -350,8 +350,8 @@ describe("getHostDashboard", () => {
     });
     const defaultTotal = await createBooking(later.id, { status: "CONFIRMED", guests: 2 });
     const requested = await createBooking(first.id);
-    await createBooking(starting.id, { status: "CONFIRMED" });
-    await createBooking(past.id, { status: "CONFIRMED" });
+    const startedNow = await createBooking(starting.id, { status: "CONFIRMED" });
+    const ended = await createBooking(past.id, { status: "CONFIRMED" });
     await createBooking(first.id, { status: "EMAIL_PENDING" });
     await createBooking(first.id, { status: "CANCELLED" });
     await createBooking(otherSlot.id, { status: "CONFIRMED" });
@@ -399,12 +399,17 @@ describe("getHostDashboard", () => {
       requests: [{
         id: requested.id, status: "REQUESTED", program: programSummary, slot: slotView(first),
         guests: 2, message: "Do you have a morning spot?", touristName: requested.touristName,
-        createdAt: requested.createdAt.toISOString(), counterOffer: null,
+        createdAt: requested.createdAt.toISOString(), counterOffer: null, guestNoShows: 0,
       }],
       agreements: agreements.map(({ booking, slot, total }) => ({
         id: booking.id, status: "CONFIRMED", program: programSummary, slot: slotView(slot), guests: booking.guests,
         touristName: booking.touristName, touristEmail: booking.touristEmail, touristPhone: booking.touristPhone,
         finalPriceEur: total,
+      })),
+      // Agreed tours that have started, newest first: a no-show can be reported on them.
+      past: [{ booking: startedNow, slot: starting }, { booking: ended, slot: past }].map(({ booking, slot }) => ({
+        id: booking.id, program: programSummary, slot: slotView(slot), guests: booking.guests, touristName: booking.touristName,
+        finalPriceEur: 40, noShow: { guest: false, host: false }, canReportNoShow: true,
       })),
       programs: [{
         ...programSummary, location: locationSummary, priceEur: 20, views: 12,
@@ -435,12 +440,12 @@ describe("getHostDashboard", () => {
       {
         id: counterToFuture.id, status: "COUNTER_OFFERED", program: summary, slot: slotView(past),
         guests: 2, message: "", touristName: counterToFuture.touristName, createdAt: counterToFuture.createdAt.toISOString(),
-        counterOffer: { slot: slotView(future), priceEur: null },
+        counterOffer: { slot: slotView(future), priceEur: null }, guestNoShows: 0,
       },
       {
         id: futurePriceOnly.id, status: "COUNTER_OFFERED", program: summary, slot: slotView(future),
         guests: 2, message: "", touristName: futurePriceOnly.touristName, createdAt: futurePriceOnly.createdAt.toISOString(),
-        counterOffer: { slot: null, priceEur: 34 },
+        counterOffer: { slot: null, priceEur: 34 }, guestNoShows: 0,
       },
     ];
     const { requests } = await getHostDashboard(host.id, NOW);

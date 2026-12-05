@@ -49,6 +49,7 @@ const regionalProfile = {
   isFounder: true,
   licensedGuide: false,
   verifiedSince: 2015,
+  noShows: 0,
   tagline: "Follow the lanes between the Fruška Gora vineyards.",
   profile: buildProfile([
     "The orchards and vineyards that mark the seasons.",
@@ -75,6 +76,7 @@ const standardProfile = {
   isFounder: false,
   licensedGuide: false,
   verifiedSince: null,
+  noShows: 0,
 };
 
 export const mockHosts: (BookingView["host"] & { plan: Plan })[] = [
@@ -153,7 +155,7 @@ const villageCard: ProgramCardView = {
 
 const cityProgram: ProgramDetailView = {
   ...cityCard,
-  host: { ...hostProfile, verifiedSince: cityCard.badges.verifiedSince },
+  host: { ...hostProfile, verifiedSince: cityCard.badges.verifiedSince, noShows: 0 },
   description: "Walk from Dunavska Street to Petrovaradin Fortress, then follow the river to Štrand.",
   meetingPoint: "Entrance to Danube Park on Dunavska Street",
   stops: [
@@ -333,6 +335,8 @@ const bookingDefaults = {
   reviews: { tourist: null, host: null },
   canCancel: false,
   canReview: false,
+  noShow: { guest: false, host: false },
+  canReportNoShow: false,
 };
 
 const requested = {
@@ -536,6 +540,7 @@ export const mockHostDashboard: HostDashboardView = {
       touristName,
       createdAt,
       counterOffer,
+      guestNoShows: 0,
     }),
   ),
   agreements: [
@@ -551,6 +556,7 @@ export const mockHostDashboard: HostDashboardView = {
       finalPriceEur: confirmed.finalPriceEur,
     },
   ],
+  past: [],
   programs: [cityProgram, eveningProgram].map(({ id, title, location, priceEur, slots }) => ({
     id,
     title,
@@ -586,6 +592,7 @@ export const mockStandardHostDashboard: HostDashboardView = {
   },
   requests: [],
   agreements: [],
+  past: [],
   programs: [
     {
       id: marketProgram.id,

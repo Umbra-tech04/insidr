@@ -13,6 +13,7 @@ import type {
   BookingSlot,
   HostAgreementView,
   HostDashboardView,
+  HostPastView,
   HostRequestView,
   LocationView,
   ProgramCardView,
@@ -23,6 +24,7 @@ import type {
   VerificationStatus,
 } from "@/lib/views";
 import { BookingError, totalPrice, TX_OPTIONS, type Tx } from "./bookingCore";
+import { canReportNoShow } from "./noShow";
 import { nextPeriodStart } from "./subscription";
 
 function futureSlots(now: Date) {
@@ -202,6 +204,7 @@ export async function getProgram(id: string, now: Date = new Date()): Promise<Pr
         isFounder: program.host.isFounder,
         licensedGuide: card.badges.licensedGuide,
         verifiedSince: card.badges.verifiedSince,
+        noShows: await tx.booking.count({ where: { hostNoShowAt: { not: null }, slot: { program: { hostId: program.hostId } } } }),
         tagline: program.host.tagline,
         profile: buildProfile(parseStoredAnswers(program.host.answers)),
         photos: hostPhotos(program.host.photos, program.host.photoUrl),
@@ -216,18 +219,21 @@ export async function getProgram(id: string, now: Date = new Date()): Promise<Pr
 }
 
 const bookingSlotFields = { id: true, startsAt: true, endsAt: true } as const;
+/** How far back the host's list of past agreed tours goes. */
+const PAST_DAYS = 30;
 
 async function dashboardBookings(
   tx: Tx,
   hostId: string,
   now: Date,
-): Promise<{ requests: HostRequestView[]; agreements: HostAgreementView[] }> {
+): Promise<{ requests: HostRequestView[]; agreements: HostAgreementView[]; past: HostPastView[] }> {
   const bookings = await tx.booking.findMany({
     where: {
       slot: { program: { hostId } },
       OR: [
         { status: { in: ["REQUESTED", "COUNTER_OFFERED"] } },
-        { status: "CONFIRMED", slot: { startsAt: { gt: now } } },
+        // Agreed tours of the last 30 days that have started: the "past" list, where a no-show can be reported.
+        { status: "CONFIRMED", slot: { startsAt: { gt: new Date(now.getTime() - PAST_DAYS * 86_400_000) } } },
       ],
     },
     orderBy: [{ slot: { startsAt: "asc" } }, { id: "asc" }],
@@ -242,6 +248,9 @@ async function dashboardBookings(
       touristPhone: true,
       finalPriceEur: true,
       counterPriceEur: true,
+      guestNoShowAt: true,
+      hostNoShowAt: true,
+      reviews: { where: { author: "HOST" }, select: { id: true } },
       counterSlot: { select: bookingSlotFields },
       slot: {
         select: { ...bookingSlotFields, program: { select: { id: true, title: true, priceEur: true, priceMode: true } } },
@@ -249,8 +258,23 @@ async function dashboardBookings(
     },
   });
 
+  // How many agreed tours each requesting guest missed, with any host.
+  const requestEmails = bookings.filter((b) => b.status !== "CONFIRMED").map((b) => b.touristEmail);
+  const missed = new Map(
+    requestEmails.length === 0
+      ? []
+      : (
+          await tx.booking.groupBy({
+            by: ["touristEmail"],
+            where: { touristEmail: { in: requestEmails }, guestNoShowAt: { not: null } },
+            _count: true,
+          })
+        ).map((g) => [g.touristEmail, g._count] as const),
+  );
+
   const requests: HostRequestView[] = [];
   const agreements: HostAgreementView[] = [];
+  const past: HostPastView[] = [];
   for (const booking of bookings) {
     const { id, slot, counterSlot, guests, touristName } = booking;
     const relevantSlot = booking.status === "COUNTER_OFFERED" ? counterSlot ?? slot : slot;
@@ -269,6 +293,18 @@ async function dashboardBookings(
         counterOffer: status === "COUNTER_OFFERED"
           ? { slot: counterSlot ? bookingSlotView(counterSlot) : null, priceEur: booking.counterPriceEur }
           : null,
+        guestNoShows: missed.get(booking.touristEmail) ?? 0,
+      });
+    } else if (booking.status === "CONFIRMED" && now >= slot.startsAt) {
+      past.push({
+        id,
+        program,
+        slot: bookingSlotView(slot),
+        guests,
+        touristName,
+        finalPriceEur: booking.finalPriceEur ?? booking.counterPriceEur ?? totalPrice(slot.program, guests),
+        noShow: { guest: booking.guestNoShowAt !== null, host: booking.hostNoShowAt !== null },
+        canReportNoShow: canReportNoShow(booking, "HOST", booking.reviews.length > 0, now),
       });
     } else if (status === "CONFIRMED") {
       agreements.push({
@@ -284,7 +320,7 @@ async function dashboardBookings(
       });
     }
   }
-  return { requests, agreements };
+  return { requests, agreements, past: past.reverse() };
 }
 
 export async function getHostDashboard(hostId: string, now: Date = new Date()): Promise<HostDashboardView> {

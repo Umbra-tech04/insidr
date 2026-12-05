@@ -105,6 +105,8 @@ export type ProgramDetailView = ProgramCardView & {
     isFounder: boolean;
     licensedGuide: boolean;
     verifiedSince: number | null;
+    /** Agreed tours this host missed, as reported by guests. */
+    noShows: number;
   };
   description: string;
   meetingPoint: string;
@@ -155,6 +157,10 @@ export type BookingView = {
   reviews: { tourist: ReviewView | null; host: ReviewView | null };
   canCancel: boolean;
   canReview: boolean;
+  /** Who was reported as not showing up: the guest (by the host) or the host (by the guest). */
+  noShow: { guest: boolean; host: boolean };
+  /** The guest can report that the host did not show up. */
+  canReportNoShow: boolean;
 };
 
 /** Open request returned by getHostDashboard for F5. */
@@ -164,6 +170,8 @@ export type HostRequestView = Pick<
 > & {
   status: "REQUESTED" | "COUNTER_OFFERED";
   program: Pick<ProgramCardView, "id" | "title">;
+  /** Agreed tours this guest (by e-mail) missed with any host, as reported by hosts. */
+  guestNoShows: number;
 };
 
 /** Upcoming confirmed agreement returned by getHostDashboard for F5. */
@@ -174,6 +182,14 @@ export type HostAgreementView = Pick<
   status: "CONFIRMED";
   program: Pick<ProgramCardView, "id" | "title">;
   finalPriceEur: number;
+};
+
+/** Agreed tour that has started (last 30 days), returned by getHostDashboard for F5. Newest first. */
+export type HostPastView = Pick<BookingView, "id" | "slot" | "guests" | "touristName" | "noShow"> & {
+  program: Pick<ProgramCardView, "id" | "title">;
+  finalPriceEur: number;
+  /** The host can report that the guest did not show up. */
+  canReportNoShow: boolean;
 };
 
 /** Managed program and counter-offer slots returned by getHostDashboard for F5. */
@@ -212,6 +228,7 @@ export type HostDashboardView = {
   };
   requests: HostRequestView[];
   agreements: HostAgreementView[];
+  past: HostPastView[];
   programs: HostProgramView[];
   locations: HostLocationView[];
 };
