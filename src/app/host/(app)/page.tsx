@@ -4,10 +4,10 @@ import { Suspense } from "react";
 import { Block, blockTitle } from "@/components/host/Block";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { Initial } from "@/components/host/Initial";
+import { LanguageBubble } from "@/components/LanguageBubble";
 import { RequestActions } from "@/components/host/RequestActions";
 import { dayLabel, timeLabel } from "@/lib/ui/format";
 import { getDashboard, requestExtras } from "@/lib/ui/hostData";
-import { languageName } from "@/lib/ui/languages";
 import { parseRoots } from "@/lib/ui/roots";
 import type { HostRequestView } from "@/lib/views";
 
@@ -109,9 +109,7 @@ async function Requests() {
                         {roots.languages.length > 0 ? (
                           <ul className="flex flex-wrap gap-2">
                             {roots.languages.map((code) => (
-                              <li key={code} className="bubble size-[76px] text-[13px]">
-                                {languageName(code)}
-                              </li>
+                              <LanguageBubble key={code} as="li" code={code} size={80} className="text-xs" />
                             ))}
                           </ul>
                         ) : (

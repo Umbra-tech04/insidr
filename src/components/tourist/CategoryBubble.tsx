@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BubblePhoto } from "@/components/BubblePhoto";
 
 type Props = {
   slug: string;
@@ -19,36 +20,7 @@ type Props = {
 export function CategoryBubble({ slug, label, photoUrl, count, on, href, size }: Props) {
   const body = (
     <>
-      {photoUrl && (
-        <>
-          {/* eslint-disable-next-line @next/next/no-img-element -- small decorative photo; the admin may upload any size */}
-          <img
-            src={photoUrl}
-            alt=""
-            loading="lazy"
-            className={`absolute inset-0 -z-2 size-full object-cover ${count ? "" : "opacity-35 grayscale"}`}
-          />
-          <span
-            aria-hidden="true"
-            className={`absolute inset-0 -z-1 ${
-              on
-                ? "bg-[color-mix(in_srgb,color-mix(in_srgb,var(--amber)_25%,var(--bg))_82%,transparent)]"
-                : "bg-[color-mix(in_srgb,var(--bg)_72%,transparent)]"
-            }`}
-          />
-          {/* The ring sits on top of the photo; the .bubble inset shadow would be hidden under it. */}
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none absolute inset-0 rounded-full ${
-              on
-                ? "shadow-[inset_0_0_0_3px_var(--amber)]"
-                : count
-                  ? "shadow-[inset_0_0_0_1px_var(--strong)] group-hover:shadow-[inset_0_0_0_2px_var(--fg)]"
-                  : "shadow-[inset_0_0_0_1px_var(--edge)]"
-            }`}
-          />
-        </>
-      )}
+      {photoUrl && <BubblePhoto src={photoUrl} on={on} dim={!count} />}
       <span className={photoUrl ? "relative [text-shadow:0_1px_3px_var(--bg)]" : undefined}>
         {label}
         <small className={`mt-0.5 block text-xs ${photoUrl ? "opacity-90" : "opacity-70"}`}>{count}</small>

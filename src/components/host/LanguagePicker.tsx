@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { LanguageBubble } from "@/components/LanguageBubble";
 import { Select } from "@/components/Select";
 import { isLanguageCode, LANGUAGES, type LanguageCode } from "@/lib/ui/languages";
 
@@ -32,18 +33,17 @@ export function LanguagePicker({ selected = [] }: { selected?: string[] }) {
       <legend className="label">Languages you speak</legend>
       <div className="flex flex-wrap items-center gap-2.5">
         {codes.map((code) => (
-          <span key={code} className="bubble is-on relative size-[96px] text-sm">
+          <LanguageBubble key={code} code={code} size={96} on className="text-sm">
             <input type="hidden" name="languages" value={code} />
-            {LANGUAGES[code]}
             <button
               type="button"
               aria-label={`Remove ${LANGUAGES[code]}`}
               onClick={() => setCodes((c) => c.filter((x) => x !== code))}
-              className="absolute -top-1 -right-1 grid size-7 cursor-pointer place-items-center rounded-full border border-strong bg-panel text-base leading-none text-fg hover:border-fg"
+              className="absolute -top-1 -right-1 z-10 grid size-7 cursor-pointer place-items-center rounded-full border border-strong bg-panel text-base leading-none text-fg hover:border-fg"
             >
               ×
             </button>
-          </span>
+          </LanguageBubble>
         ))}
         {codes.length === 0 && <p className="text-soft">No languages yet.</p>}
         {rest.length > 0 && !adding && (
