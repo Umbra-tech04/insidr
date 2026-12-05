@@ -135,3 +135,11 @@ describe("mentionsFirst", () => {
     expect(mentionsFirst(l, undefined)).toEqual(l);
   });
 });
+
+describe("parseSearch dates", () => {
+  it("drops days that are not on the calendar", async () => {
+    const { parseSearch } = await import("./guides");
+    expect(parseSearch({ date: "2027-02-30" }, "2026-12-05").date).toBeUndefined();
+    expect(parseSearch({ date: "2027-02-28" }, "2026-12-05").date).toBe("2027-02-28");
+  });
+});

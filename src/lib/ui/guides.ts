@@ -1,3 +1,4 @@
+import { slotFilterError } from "@/lib/domain/searchFilter";
 import { TAGS, isTag } from "@/lib/domain/tags";
 import { cache } from "react";
 import { getProgram as loadProgram, searchPrograms } from "@/lib/services/queries";
@@ -12,7 +13,6 @@ import type {
   SlotView,
   Tag,
 } from "@/lib/views";
-import { dayKey } from "./format";
 import { findPlace, rankLocals, type RootsLang } from "./roots";
 
 // The backend returns one card per tour; the visitor side shows one card per host.
@@ -94,7 +94,8 @@ export function parseSearch(sp: Record<string, string | string[] | undefined>, t
   const date = first(sp.date);
   return {
     where: first(sp.where) || undefined,
-    date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= today ? date : undefined,
+    // A real calendar day: the search service rejects "2026-02-30".
+    date: date && slotFilterError({ date }) === null && date >= today ? date : undefined,
     people: Number.isNaN(people) ? PEOPLE_DEFAULT : Math.min(PEOPLE_MAX, Math.max(1, people)),
     tags: [...new Set((first(sp.tags) ?? "").split(",").filter(isTag))],
   };
@@ -115,25 +116,14 @@ const distinctHosts = (cards: ProgramCardView[]) => new Set(cards.map((c) => c.h
 const flat = (r: { featured: ProgramCardView[]; organic: ProgramCardView[] }) => [...r.featured, ...r.organic];
 
 export async function searchGuides(input: SearchInput): Promise<SearchResult> {
-  const { people, date } = input;
-  const all = flat(await searchPrograms({ kind: "BOTH", tags: [] }));
-  const tagged = input.tags.length ? flat(await searchPrograms({ kind: "BOTH", tags: input.tags })) : all;
-
-  // Tours free for the whole group (on the chosen day), keyed by id, with nextSlot set to the fitting time.
-  const free = new Map<string, SlotView | null>();
-  await Promise.all(
-    all
-      .filter((c) => c.maxGuests >= people)
-      .map(async (c) => {
-        if (!date) return free.set(c.id, c.nextSlot);
-        // shortcut: N+1 queries (one getProgram per tour), replace when the backend can filter by day
-        const slot = (await getProgram(c.id))?.slots.find((s) => dayKey(s.startsAt) === date && s.spotsLeft >= people);
-        if (slot) free.set(c.id, slot);
-      }),
-  );
-  const fit = (cards: ProgramCardView[]) => cards.filter((c) => free.has(c.id)).map((c) => ({ ...c, nextSlot: free.get(c.id) ?? null }));
-  const freeAll = fit(all);
-  const freeTagged = fit(tagged);
+  // The backend keeps tours with a time free for the whole group (on the chosen day); nextSlot is that time.
+  const free = { date: input.date, guests: input.people };
+  const [all, freeAll, freeTagged] = await Promise.all([
+    // Unfiltered, so every place stays listed even when nobody there is free.
+    searchPrograms({ kind: "BOTH", tags: [] }).then(flat),
+    searchPrograms({ kind: "BOTH", tags: [], ...free }).then(flat),
+    input.tags.length ? searchPrograms({ kind: "BOTH", tags: input.tags, ...free }).then(flat) : null,
+  ]).then(([a, f, t]) => [a, f, t ?? f]);
 
   const locations = new Map(all.map((c) => [c.location.slug, c.location]));
   const where = (input.where && locations.get(input.where)) || null;
