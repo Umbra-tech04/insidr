@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { VerificationsSkel } from "@/components/admin/skeletons";
 import { EmptyRow, PageHead, Table } from "@/components/admin/ui";
 import { ActionForm } from "@/components/host/ActionForm";
 import { Select } from "@/components/Select";
+import { LinkPending } from "@/components/ui/LinkPending";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { requireAdmin } from "@/lib/services/auth";
 import { AI_MIN_CONFIDENCE, listPendingVerifications, type PendingVerificationView } from "@/lib/services/verification";
 import { dayLabel, timeLabel } from "@/lib/ui/format";
@@ -15,7 +18,7 @@ export const metadata: Metadata = { title: "Verifications" };
 
 export default function VerificationsPage({ searchParams }: PageProps<"/admin/verifications">) {
   return (
-    <Suspense fallback={<PageHead title="Verifications" />}>
+    <Suspense fallback={<VerificationsSkel />}>
       <Queue searchParams={searchParams} />
     </Suspense>
   );
@@ -37,7 +40,7 @@ async function Queue({ searchParams }: { searchParams: PageProps<"/admin/verific
         </span>
       </PageHead>
       {one(params.decided) === "1" && (
-        <p className="note-ok" role="status">
+        <p className="note-ok enter" role="status">
           Decided. The file was deleted.
         </p>
       )}
@@ -60,13 +63,14 @@ async function Queue({ searchParams }: { searchParams: PageProps<"/admin/verific
             <td>
               <Link className="btn-line px-3 py-1.5 text-sm" href={`/admin/verifications?id=${encodeURIComponent(v.id)}#review`}>
                 Review
+                <LinkPending variant="spinner" />
               </Link>
             </td>
           </tr>
         ))}
       </Table>
       {id && !chosen && <p className="note-bad">This document is no longer waiting. Someone may have decided it already.</p>}
-      {chosen && <Review v={chosen} />}
+      {chosen && <Review key={chosen.id} v={chosen} />}
     </>
   );
 }
@@ -100,6 +104,7 @@ function Review({ v }: { v: PendingVerificationView }) {
         </div>
         <Link className="btn-line px-3 py-1.5 text-sm" href="/admin/verifications">
           Close
+          <LinkPending variant="spinner" />
         </Link>
       </div>
       {v.fileName ? (
@@ -138,13 +143,15 @@ function Review({ v }: { v: PendingVerificationView }) {
             />
           </div>
         </div>
+        {/* Checked by the server (type and year), so not optimistic: the sending button shows it is working, and on
+            success the item leaves the list and the "Decided" note says so. A refusal shows above, form kept. */}
         <div className="flex flex-wrap gap-3">
-          <button className="btn" name="decision" value="approve">
+          <SubmitButton className="btn" name="decision" value="approve" busyLabel="Approving…">
             Approve
-          </button>
-          <button className="btn-line" name="decision" value="reject">
+          </SubmitButton>
+          <SubmitButton className="btn-line" name="decision" value="reject" busyLabel="Rejecting…">
             Reject
-          </button>
+          </SubmitButton>
         </div>
       </ActionForm>
     </section>

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "@/components/ui/LinkPending";
 
 export default function BookingNotFound() {
   return (
@@ -7,6 +8,7 @@ export default function BookingNotFound() {
       <p className="text-soft">Check the link in your email.</p>
       <Link href="/" className="btn justify-self-start">
         Find a local
+        <LinkPending variant="spinner" />
       </Link>
     </main>
   );

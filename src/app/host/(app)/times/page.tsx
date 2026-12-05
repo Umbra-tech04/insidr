@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AddTimeForm } from "@/components/host/AddTimeForm";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
+import { TimesSkeleton } from "@/components/host/Skeletons";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { dayKey, dayLabel, timeLabel } from "@/lib/ui/format";
 import { getDashboard } from "@/lib/ui/hostData";
 import type { BookingSlot } from "@/lib/views";
@@ -14,7 +16,7 @@ export default function TimesPage({ searchParams }: PageProps<"/host/times">) {
     <>
       <HostTitle>My times</HostTitle>
       <Lead>These are the times guests can ask for.</Lead>
-      <Suspense fallback={<p className="text-mute">Loading…</p>}>
+      <Suspense fallback={<TimesSkeleton />}>
         <Times searchParams={searchParams} />
       </Suspense>
     </>
@@ -63,13 +65,14 @@ async function Times({ searchParams }: { searchParams: PageProps<"/host/times">[
         <p>Times belong to a tour. Start with the tour, then add the times guests can ask for.</p>
         <Link className="btn" href="/host/tours/new">
           Create your first tour
+          <LinkPending variant="spinner" />
         </Link>
       </div>
     );
 
   return (
     <>
-      {newTour && <p className="note-ok">Tour saved. Now add a time guests can ask for.</p>}
+      {newTour && <p className="note-ok enter">Tour saved. Now add a time guests can ask for.</p>}
       <AddTimeForm
         programs={d.programs.map(({ id, title }) => ({ id, title }))}
         today={dayKey(week[0])}
@@ -99,6 +102,7 @@ function Board({ title, days }: { title: string; days: { key: string; label: str
               <strong>{d.label}</strong>
               <Link className="btn-line px-2.5 py-1 text-sm" href={`/host/times?date=${d.key}#add`} aria-label={`Add a time on ${d.label}`}>
                 + Add
+                <LinkPending variant="spinner" />
               </Link>
             </div>
             {d.cards.length === 0 && <p className="border border-dashed border-line px-3 py-4 text-center text-sm text-mute">Nothing planned</p>}
@@ -131,6 +135,7 @@ function TimeCard({ c }: { c: Card }) {
       {c.requests > 0 && (
         <Link className="btn-line w-fit px-2.5 py-1 text-sm" href="/host">
           {c.requests} {c.requests === 1 ? "request" : "requests"} to answer
+          <LinkPending variant="spinner" />
         </Link>
       )}
     </article>

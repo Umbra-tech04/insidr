@@ -12,6 +12,8 @@ import { isLanguageCode, LANGUAGES, type LanguageCode } from "@/lib/ui/languages
 export function LanguagePicker({ selected = [] }: { selected?: string[] }) {
   const [codes, setCodes] = useState<LanguageCode[]>(() => [...new Set(selected.filter(isLanguageCode))]);
   const [adding, setAdding] = useState(false);
+  // A language picked here pops in; the ones already saved are simply there on load.
+  const [saved] = useState(() => new Set(selected));
   const addButton = useRef<HTMLButtonElement>(null);
   const wasAdding = useRef(false);
   const rest = (Object.keys(LANGUAGES) as LanguageCode[]).filter((c) => !codes.includes(c));
@@ -33,7 +35,7 @@ export function LanguagePicker({ selected = [] }: { selected?: string[] }) {
       <legend className="label">Languages you speak</legend>
       <div className="flex flex-wrap items-center gap-2.5">
         {codes.map((code) => (
-          <LanguageBubble key={code} code={code} size={96} on className="text-sm">
+          <LanguageBubble key={code} code={code} size={96} on className={`text-sm ${saved.has(code) ? "" : "enter"}`}>
             <input type="hidden" name="languages" value={code} />
             <button
               type="button"

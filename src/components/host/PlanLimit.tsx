@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "@/components/ui/LinkPending";
 
 export function PlanLimit({ max }: { max: number }) {
   return (
@@ -6,6 +7,7 @@ export function PlanLimit({ max }: { max: number }) {
       <p>Your Standard plan covers {max} tours. Upgrade to Pro for unlimited tours.</p>
       <Link className="btn-line" href="/host/settings">
         See plans
+        <LinkPending variant="spinner" />
       </Link>
     </div>
   );

@@ -11,6 +11,9 @@ import {
 } from "@/lib/domain/profile";
 import { LanguagePicker } from "@/components/host/LanguagePicker";
 import { PhotoUploader } from "@/components/host/PhotoUploader";
+import { ProfileSkeleton } from "@/components/host/Skeletons";
+import { LinkPending } from "@/components/ui/LinkPending";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { requireHost } from "@/lib/services/auth";
 import { getDashboard } from "@/lib/ui/hostData";
 import { saveProfile } from "./actions";
@@ -25,7 +28,7 @@ export default function ProfilePage() {
         This is what visitors read before they ask. The more of you is in it,
         the easier the yes.
       </Lead>
-      <Suspense fallback={<p className="text-mute">Loading…</p>}>
+      <Suspense fallback={<ProfileSkeleton />}>
         <Profile />
       </Suspense>
     </>
@@ -55,6 +58,7 @@ async function Profile() {
           <p className="text-soft">Guests see this page with your tours.</p>
           <Link className="btn-line" href="/host/tours/new">
             Add your first tour
+            <LinkPending variant="spinner" />
           </Link>
         </div>
       )}
@@ -96,9 +100,12 @@ async function Profile() {
           <PhotoUploader initial={host.photos} max={MAX_PHOTOS} />
         </fieldset>
         <div className="flex flex-wrap gap-3">
-          <button className="btn">Save my page</button>
+          <SubmitButton busyLabel="Saving…" doneLabel="Saved">
+            Save my page
+          </SubmitButton>
           <Link className="btn-line" href="/host/verify">
             Get the verified-local badge
+            <LinkPending variant="spinner" />
           </Link>
         </div>
       </ActionForm>

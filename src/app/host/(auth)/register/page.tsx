@@ -3,8 +3,11 @@ import { LanguagePicker } from "@/components/host/LanguagePicker";
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import Link from "next/link";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/host/ActionForm";
+import { Skel, SkelScreen } from "@/components/ui/Skeleton";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { listLocations } from "@/lib/ui/hostData";
 import { register } from "./actions";
 
@@ -17,13 +20,14 @@ export default function RegisterPage() {
         <h1 className="display text-4xl">Start hosting</h1>
         <p className="text-soft">Tell us who you are. You can add tours and times after you log in.</p>
       </div>
-      <Suspense fallback={<p className="text-mute">Loading…</p>}>
+      <Suspense fallback={<FormSkeleton />}>
         <RegisterForm />
       </Suspense>
       <div className="grid justify-items-start gap-2 border-t border-line pt-5">
         <p className="text-soft">Already hosting?</p>
         <Link className="btn-line" href="/host/login">
           Log in
+          <LinkPending variant="spinner" />
         </Link>
       </div>
     </main>
@@ -73,8 +77,30 @@ async function RegisterForm() {
         local rules.
       </label>
       <div>
-        <button className="btn">Create my account</button>
+        <SubmitButton busyLabel="Creating your account…">Create my account</SubmitButton>
       </div>
     </ActionForm>
+  );
+}
+
+/** The form's shape while the places load: four fields, the place, the languages and the button. */
+function FormSkeleton() {
+  return (
+    <SkelScreen label="Loading the form" className="panel grid gap-4 p-5">
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} className="grid gap-2">
+          <Skel className="h-3.5 w-32" />
+          <Skel className="h-12" />
+        </div>
+      ))}
+      <div className="flex flex-wrap gap-2.5">
+        <Skel className="size-[96px] rounded-full" />
+      </div>
+      <Skel className="h-5 w-2/3" />
+      <Skel className="h-5 w-11/12" />
+      <div>
+        <Skel className="h-12 w-48" />
+      </div>
+    </SkelScreen>
   );
 }

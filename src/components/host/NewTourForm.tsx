@@ -4,20 +4,22 @@ import { useActionState, useState } from "react";
 import type { FormState } from "@/app/host/(app)/actions";
 import { createTour } from "@/app/host/(app)/tours/new/actions";
 import { Select } from "@/components/Select";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { RouteEditor } from "./RouteEditor";
 
 type Place = { id: string; name: string; center: [number, number] };
 
 export function NewTourForm({ places, categories }: { places: Place[]; categories: { slug: string; label: string }[] }) {
+  // Checked by the server, then it moves on to My times: the button is busy until then, with no "done" state.
   const [state, action, pending] = useActionState<FormState, FormData>(createTour, { error: null });
   const v = (state.values ?? {}) as Record<string, string | undefined> & { tags?: string[] };
   const [placeId, setPlaceId] = useState(places[0]?.id ?? "");
   const center = places.find((p) => p.id === placeId)?.center ?? places[0].center;
 
   return (
-    <form action={action} className="grid gap-5">
+    <form action={action} className="grid gap-5" aria-busy={pending || undefined}>
       {state.error && (
-        <p className="note-bad" role="alert">
+        <p className="note-bad enter" role="alert">
           {state.error}
         </p>
       )}
@@ -77,11 +79,9 @@ export function NewTourForm({ places, categories }: { places: Place[]; categorie
       </section>
 
       <div className="flex flex-wrap items-center gap-4">
-        <button className="btn" disabled={pending}>
-          {pending ? "Saving…" : "Save tour"}
-        </button>
+        <SubmitButton busyLabel="Saving…">Save tour</SubmitButton>
         {/* Repeated here: the form is long and the top message is off screen when Save is pressed. */}
-        {state.error && <p className="font-bold text-bad">{state.error}</p>}
+        {state.error && <p className="enter font-bold text-bad">{state.error}</p>}
       </div>
     </form>
   );

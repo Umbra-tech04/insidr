@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { NewTourForm } from "@/components/host/NewTourForm";
 import { PlanLimit } from "@/components/host/PlanLimit";
+import { NewTourSkeleton } from "@/components/host/Skeletons";
 import { listCategories } from "@/lib/services/categories";
 import { getDashboard } from "@/lib/ui/hostData";
 
@@ -18,7 +19,7 @@ export default function NewTourPage() {
     <>
       <HostTitle>New tour</HostTitle>
       <Lead>Say what you do with your guests, then draw the route you walk. Guests never see the route.</Lead>
-      <Suspense fallback={<p className="text-mute">Loading…</p>}>
+      <Suspense fallback={<NewTourSkeleton />}>
         <Form />
       </Suspense>
     </>

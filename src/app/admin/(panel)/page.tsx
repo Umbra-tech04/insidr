@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { OverviewBodySkel } from "@/components/admin/skeletons";
 import { Badge, EmptyRow, PageHead, Table } from "@/components/admin/ui";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { requireAdmin } from "@/lib/services/auth";
 import { recentDecisions } from "@/lib/ui/adminData";
 import { adminStats } from "@/lib/ui/adminStats";
@@ -16,9 +18,10 @@ export default function OverviewPage() {
       <PageHead title="Overview">
         <Link className="btn-line px-3.5 py-2 text-sm" href="/admin/verifications">
           Go to the queue
+          <LinkPending variant="spinner" />
         </Link>
       </PageHead>
-      <Suspense fallback={<p className="text-mute">Loading…</p>}>
+      <Suspense fallback={<OverviewBodySkel />}>
         <Overview />
       </Suspense>
     </>

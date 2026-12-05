@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 
 const PinMap = dynamic(() => import("./PinMap"), {
   ssr: false,
-  loading: () => <div className="grid h-[200px] place-items-center border border-line text-mute">Loading the map…</div>,
+  loading: () => <div className="skel grid h-[200px] place-items-center border border-line text-mute">Loading the map…</div>,
 });
 
 type Props = {

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
+import { LinkPending } from "@/components/ui/LinkPending";
 
 export type NavItem = { href: string; label: string; count?: number };
 
@@ -28,7 +29,11 @@ export function HostNav({ items, label = "Hosting" }: { items: NavItem[]; label?
               active ? "bg-fg text-on" : "text-soft hover:bg-card"
             }`}
           >
-            {text}
+            {/* The dot is always there (no shift) and lights up while the page it opens is loading. */}
+            <span>
+              {text}
+              <LinkPending />
+            </span>
             {count !== undefined && (
               <b className={`min-w-7 px-1.5 text-center text-[13px] ${active ? "bg-on text-fg" : "bg-card"}`}>{count}</b>
             )}

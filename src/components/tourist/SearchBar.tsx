@@ -1,10 +1,11 @@
 "use client";
 
-import Form from "next/form";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import type { LocationView, Tag } from "@/lib/views";
 import { DayPicker } from "./DayPicker";
 import { PeopleStepper } from "./PeopleStepper";
+import { SearchForm } from "./SearchNav";
 
 type Place = { location: LocationView; guides: number };
 type Props = {
@@ -24,7 +25,10 @@ const cell = "relative grid content-center gap-0.5 border-t border-line px-4 fir
 const cap = "text-xs font-bold text-soft";
 const big = "font-display text-[21px] [font-variation-settings:'wdth'_110,'wght'_800]";
 
-/** The one-line search: Where (own dropdown), When (own calendar), People (stepper). A GET form to "/". */
+/**
+ * The one-line search: Where (own dropdown), When (own calendar), People (stepper). A GET form to "/", sent as soon as a
+ * choice is made. While the new results load, a bar runs along its top edge and the results below dim (see SearchForm).
+ */
 export function SearchBar(p: Props) {
   // Row 0 is "Anywhere"; the rest are the places.
   const options = [{ slug: "", name: "Anywhere", sub: "Everywhere we have locals", count: p.total }].concat(
@@ -67,7 +71,7 @@ export function SearchBar(p: Props) {
   }
 
   return (
-    <Form action="/" scroll={false} className="grid grid-cols-1 border-2 border-strong bg-card text-fg shadow-[0_18px_50px_-18px_color-mix(in_srgb,var(--bg)_70%,transparent)] sm:grid-cols-[minmax(0,1.2fr)_minmax(170px,1fr)_auto]">
+    <SearchForm action="/" className="grid grid-cols-1 border-2 border-strong bg-card text-fg shadow-[0_18px_50px_-18px_color-mix(in_srgb,var(--bg)_70%,transparent)] sm:grid-cols-[minmax(0,1.2fr)_minmax(170px,1fr)_auto]">
       <input type="hidden" name="where" defaultValue={p.where ?? ""} ref={whereRef} />
       {p.tags.length > 0 && <input type="hidden" name="tags" defaultValue={p.tags.join(",")} />}
 
@@ -142,9 +146,9 @@ export function SearchBar(p: Props) {
         <PeopleStepper value={p.people} max={p.maxPeople} labelId={`${id}-p`} submitAfter={500} />
       </div>
       {/* Lets the date be sent with Enter or without JavaScript; hidden until focused. */}
-      <button type="submit" className="sr-only focus:not-sr-only focus:p-2">
+      <SubmitButton className="sr-only focus:not-sr-only focus:flex focus:items-center focus:gap-2 focus:p-2" busyLabel="Searching…">
         Search
-      </button>
-    </Form>
+      </SubmitButton>
+    </SearchForm>
   );
 }

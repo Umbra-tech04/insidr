@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { LoginForm } from "./LoginForm";
 
 export const metadata: Metadata = { title: "Log in" };
@@ -16,6 +17,7 @@ export default function LoginPage() {
         <p className="text-soft">New here?</p>
         <Link className="btn-line" href="/host/start">
           See what hosting on insidRS means
+          <LinkPending variant="spinner" />
         </Link>
       </div>
     </main>

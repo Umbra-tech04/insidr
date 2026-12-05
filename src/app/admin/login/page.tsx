@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/host/ActionForm";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { logInAdmin } from "./actions";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -18,7 +19,9 @@ export default function AdminLoginPage() {
           </label>
           <input className="inp" id="password" name="password" type="password" autoComplete="current-password" required />
         </div>
-        <button className="btn">Log in</button>
+        <SubmitButton className="btn" busyLabel="Logging in…">
+          Log in
+        </SubmitButton>
       </ActionForm>
     </main>
   );

@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/host/ActionForm";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
+import { VerifySkeleton } from "@/components/host/Skeletons";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { getDashboard } from "@/lib/ui/hostData";
 import type { HostLocationView } from "@/lib/views";
 import { sendForReview } from "./actions";
@@ -14,7 +16,7 @@ export default function VerifyPage() {
     <>
       <HostTitle>Verification</HostTitle>
       <Lead>Show that you live where you host. Verified locals get a badge on their page.</Lead>
-      <Suspense fallback={<p className="text-mute">Loading…</p>}>
+      <Suspense fallback={<VerifySkeleton />}>
         <Verify />
       </Suspense>
     </>
@@ -67,7 +69,9 @@ async function Verify() {
           </div>
         </div>
         <div>
-          <button className="btn">Send for review</button>
+          <SubmitButton busyLabel="Uploading…" doneLabel="Sent">
+            Send for review
+          </SubmitButton>
         </div>
         <p className="text-sm text-mute">We delete your file as soon as it is reviewed.</p>
       </ActionForm>

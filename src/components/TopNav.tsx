@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { logOut } from "@/app/host/(app)/actions";
 import { Initial } from "@/components/host/Initial";
+import { LinkPending } from "@/components/ui/LinkPending";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 
 export type Account = {
   name: string;
@@ -54,7 +56,9 @@ function AccountItems({ account, onPick }: { account: Account; onPick: () => voi
         Settings
       </Link>
       <form action={logOut} className="border-t border-line">
-        <button className={`${item} w-full cursor-pointer text-left hover:bg-card`}>Log out</button>
+        <SubmitButton className="flex w-full cursor-pointer items-center gap-2 px-3.5 py-2.5 text-left font-bold hover:bg-card" busyLabel="Logging out…">
+          Log out
+        </SubmitButton>
       </form>
     </>
   );
@@ -102,6 +106,8 @@ export function TopNav({ account }: { account: Account | null }) {
           }
         >
           {label}
+          {/* Lights up while the page loads; always there, so the item never shifts. */}
+          <LinkPending variant="dot" />
         </Link>
       );
     });

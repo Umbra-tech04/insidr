@@ -7,6 +7,8 @@ import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { Initial } from "@/components/host/Initial";
 import { MeetingPoint } from "@/components/host/MeetingPoint";
 import { NoShowButton } from "@/components/host/NoShowButton";
+import { AgreedSkeleton } from "@/components/host/Skeletons";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { dayKey, dayLabel, durationLabel, timeLabel } from "@/lib/ui/format";
 import { agreementExtras, getDashboard } from "@/lib/ui/hostData";
 import { languageName } from "@/lib/ui/languages";
@@ -19,7 +21,7 @@ export default function AgreedPage() {
   return (
     <>
       <HostTitle>Agreed tours</HostTitle>
-      <Suspense fallback={<Lead>Loading…</Lead>}>
+      <Suspense fallback={<AgreedSkeleton />}>
         <Agreements />
       </Suspense>
     </>
@@ -167,6 +169,7 @@ function Agreement({ a, extra }: { a: HostAgreementView; extra?: Extra }) {
       <div className="flex flex-wrap items-start gap-3 border-t border-dashed border-line pt-4">
         <Link className="btn" href={`/host/tours/${a.program.id}`}>
           Tour details
+          <LinkPending variant="spinner" />
         </Link>
         <AgreementActions bookingId={a.id} name={a.touristName} />
       </div>

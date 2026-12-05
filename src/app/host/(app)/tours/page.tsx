@@ -4,6 +4,8 @@ import { Suspense } from "react";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { getDashboard } from "@/lib/ui/hostData";
 import { PlanLimit } from "@/components/host/PlanLimit";
+import { ToursSkeleton } from "@/components/host/Skeletons";
+import { LinkPending } from "@/components/ui/LinkPending";
 
 export const metadata: Metadata = { title: "My tours" };
 
@@ -12,7 +14,7 @@ export default function ToursPage() {
     <>
       <HostTitle>My tours</HostTitle>
       <Lead>What you offer guests. Each tour has its own times.</Lead>
-      <Suspense fallback={<p className="text-mute">Loading…</p>}>
+      <Suspense fallback={<ToursSkeleton />}>
         <Tours />
       </Suspense>
     </>
@@ -30,6 +32,7 @@ async function Tours() {
         <div>
           <Link className="btn" href="/host/tours/new">
             New tour
+            <LinkPending variant="spinner" />
           </Link>
         </div>
       )}
@@ -41,7 +44,7 @@ async function Tours() {
             <li key={p.id}>
               <Link
                 href={`/host/tours/${p.id}`}
-                className="panel flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 hover:border-fg focus-visible:border-fg"
+                className="panel relative flex flex-wrap items-center gap-x-5 gap-y-2 px-5 py-4 hover:border-fg focus-visible:border-fg"
               >
                 <div className="min-w-0 flex-1">
                   <strong className="block text-[19px] leading-tight">{p.title}</strong>
@@ -51,6 +54,7 @@ async function Tours() {
                   </span>
                 </div>
                 <b className="display text-2xl">€{p.priceEur}</b>
+                <LinkPending variant="bar" />
                 <span aria-hidden className="text-xl font-bold">
                   →
                 </span>

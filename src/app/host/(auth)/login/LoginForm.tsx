@@ -1,14 +1,16 @@
 "use client";
 
 import { useActionState } from "react";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { logIn, type LoginState } from "./actions";
 
 export function LoginForm() {
-  const [state, action, pending] = useActionState<LoginState, FormData>(logIn, { error: null, email: "" });
+  // Checked by the server, then it moves on to the dashboard: busy until then, no "done" state.
+  const [state, action] = useActionState<LoginState, FormData>(logIn, { error: null, email: "" });
   return (
     <form action={action} className="grid gap-4">
       {state.error && (
-        <p className="note-bad" role="alert">
+        <p className="note-bad enter" role="alert">
           {state.error}
         </p>
       )}
@@ -24,9 +26,7 @@ export function LoginForm() {
         </label>
         <input className="inp" id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
-      <button className="btn" disabled={pending}>
-        {pending ? "Logging in…" : "Log in"}
-      </button>
+      <SubmitButton busyLabel="Logging in…">Log in</SubmitButton>
     </form>
   );
 }

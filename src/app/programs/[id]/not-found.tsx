@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LinkPending } from "@/components/ui/LinkPending";
 
 export default function GuideNotFound() {
   return (
@@ -7,6 +8,7 @@ export default function GuideNotFound() {
       <p className="text-soft">The link may be old, or the host has paused their page.</p>
       <Link href="/" className="btn justify-self-start">
         Find another local
+        <LinkPending variant="spinner" />
       </Link>
     </main>
   );

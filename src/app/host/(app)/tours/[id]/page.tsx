@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { MeetingPoint } from "@/components/host/MeetingPoint";
 import { RouteView } from "@/components/host/RouteView";
+import { TourSkeleton } from "@/components/host/Skeletons";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { dayLabel, durationLabel, priceModeLabel, timeLabel } from "@/lib/ui/format";
 import { hostTour, meetingPin } from "@/lib/ui/hostData";
 import { requireHostId } from "@/lib/ui/session";
@@ -13,7 +15,7 @@ export const metadata: Metadata = { title: "Tour details" };
 
 export default function TourPage({ params }: PageProps<"/host/tours/[id]">) {
   return (
-    <Suspense fallback={<p className="text-mute">Loading…</p>}>
+    <Suspense fallback={<TourSkeleton />}>
       <Tour params={params} />
     </Suspense>
   );
@@ -40,12 +42,15 @@ async function Tour({ params }: { params: PageProps<"/host/tours/[id]">["params"
       <div className="flex flex-wrap gap-3">
         <Link className="btn" href={`/host/times?tour=${t.id}#add`}>
           + Add a time
+          <LinkPending variant="spinner" />
         </Link>
         <Link className="btn-line" href={`/programs/${t.id}`}>
           See it as guests do
+          <LinkPending variant="spinner" />
         </Link>
         <Link className="btn-line" href="/host/tours">
           All tours
+          <LinkPending variant="spinner" />
         </Link>
       </div>
 
@@ -84,6 +89,7 @@ async function Tour({ params }: { params: PageProps<"/host/tours/[id]">["params"
             <p className="text-soft">No upcoming times. Guests can only ask for a time you have added.</p>
             <Link className="btn-line" href={`/host/times?tour=${t.id}#add`}>
               Add a time
+              <LinkPending variant="spinner" />
             </Link>
           </div>
         )}
@@ -120,6 +126,7 @@ async function Tour({ params }: { params: PageProps<"/host/tours/[id]">["params"
                 {s.bookings.some((b) => b.status === "REQUESTED") && (
                   <Link className="btn-line w-fit px-3 py-1.5 text-sm" href="/host">
                     Answer in Requests
+                    <LinkPending variant="spinner" />
                   </Link>
                 )}
               </li>
