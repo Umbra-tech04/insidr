@@ -27,7 +27,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
           insidRS
         </div>
         <div className="grid max-w-[660px] gap-[18px] pt-[clamp(30px,6.5vw,104px)]">
-          <h1 className="display on-scene text-[clamp(38px,5.6vw,86px)] leading-[0.94] tracking-[-0.02em]">Knock on a local&apos;s door.</h1>
+          <h1 className="display on-scene text-[clamp(38px,5.6vw,86px)] leading-[0.94] tracking-[-0.02em]">Knock on a local&apos;s door</h1>
           <p className="on-scene max-w-[44ch] text-lg text-fg">
             Bakers, students, winemakers, fishermen. People who live here and have time for you. Say where, when and how many of you.
           </p>

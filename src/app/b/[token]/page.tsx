@@ -165,7 +165,7 @@ function State({
     case "EMAIL_PENDING":
       return (
         <>
-          <h2 className={h2}>Check your email.</h2>
+          <h2 className={h2}>Check your email</h2>
           <p className="text-soft">
             We sent a link to <strong className="text-fg">{b.touristEmail}</strong>. Open it to send your request to {host}.
           </p>
@@ -181,7 +181,7 @@ function State({
     case "REQUESTED":
       return (
         <>
-          <h2 className={h2}>{host} has your request.</h2>
+          <h2 className={h2}>{host} has your request</h2>
           <p className="text-soft">Hosts usually answer within a day.</p>
           {b.message && !roots && <Quote label="Your message">{b.message}</Quote>}
           {cancelForm("Cancel request", "Yes, cancel it", `${host} gets a note that you cancelled.`)}
@@ -223,7 +223,7 @@ function State({
     case "CONFIRMED":
       return (
         <>
-          <h2 className={h2}>You are in.</h2>
+          <h2 className={h2}>You are in</h2>
           <dl className="panel grid gap-px sm:grid-cols-2">
             <Fact term="Meet at">
               {b.program.meetingPoint}
@@ -313,15 +313,15 @@ function State({
     case "DECLINED":
       return (
         <>
-          <h2 className={h2}>{host} could not take this one.</h2>
+          <h2 className={h2}>{host} could not take this one</h2>
           {fullClosed && <p className="note-bad">That time filled up in the meantime, so this request was closed.</p>}
           {b.hostReply && !roots && <Quote label={`${host} says`}>{b.hostReply}</Quote>}
         </>
       );
     case "CANCELLED":
-      return <h2 className={h2}>This request was cancelled.</h2>;
+      return <h2 className={h2}>This request was cancelled</h2>;
     case "EXPIRED":
-      return <h2 className={h2}>This request ran out of time before it was answered.</h2>;
+      return <h2 className={h2}>This request ran out of time before it was answered</h2>;
   }
 }
 
