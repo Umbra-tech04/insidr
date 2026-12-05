@@ -73,8 +73,6 @@ export type ReviewView = {
   rating: number;
   text: string;
   authorName: string;
-  /** ISO 8601 timestamp. */
-  createdAt: string;
 };
 
 /** Search result returned by searchPrograms for F2 (/). */

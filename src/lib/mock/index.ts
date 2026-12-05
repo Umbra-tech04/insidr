@@ -10,7 +10,7 @@ import type {
 } from "@/lib/views";
 
 // Availability and booking flags are a snapshot as of 2026-12-06.
-const host = { id: "milena", name: "Milena Jovanović", photoUrl: "/mock/hosts/milena.jpg" };
+const host = { id: "milena", name: "Milena Jovanović", photoUrl: null };
 const hostProfile = {
   ...host,
   bio: "I grew up in Novi Sad and guide walks through the city and its nearby villages.",
@@ -20,7 +20,7 @@ const hostProfile = {
 };
 const hostEmail = "milena@example.com";
 
-const regionalHost = { id: "jelena", name: "Jelena Marković", photoUrl: "/mock/hosts/jelena.jpg" };
+const regionalHost = { id: "jelena", name: "Jelena Marković", photoUrl: null };
 const regionalProfile = {
   ...regionalHost,
   bio: "My family grows grapes near Irig, and I lead walks through the villages of Fruška Gora.",
@@ -91,7 +91,7 @@ const cityCard: ProgramCardView = {
   maxGuests: 6,
   durationMinutes: 150,
   nextSlot: citySlot,
-  badges: { verifiedSince: 2018, licensedGuide: hostProfile.licensedGuide, featured: true },
+  badges: { verifiedSince: 2018, licensedGuide: hostProfile.licensedGuide, featured: false },
   avgRating: 5,
   reviewCount: 1,
 };
@@ -108,7 +108,7 @@ const villageCard: ProgramCardView = {
   maxGuests: 4,
   durationMinutes: 180,
   nextSlot: villageSlot,
-  badges: { verifiedSince: regionalProfile.verifiedSince, licensedGuide: false, featured: true },
+  badges: { verifiedSince: regionalProfile.verifiedSince, licensedGuide: false, featured: false },
   avgRating: null,
   reviewCount: 0,
 };
@@ -137,7 +137,6 @@ const cityProgram: ProgramDetailView = {
       rating: 5,
       text: "I loved seeing the city from the fortress and hearing how the river shaped it.",
       authorName: "Nora",
-      createdAt: "2026-12-03T15:00:00Z",
     },
   ],
   slots: [citySlot, alternateCitySlot],
@@ -181,7 +180,7 @@ const eveningCard: ProgramCardView = {
   maxGuests: 8,
   durationMinutes: 120,
   nextSlot: eveningSlot,
-  badges: { ...cityCard.badges, featured: false },
+  badges: cityCard.badges,
   avgRating: null,
   reviewCount: 0,
 };
@@ -217,7 +216,7 @@ const monasteryCard: ProgramCardView = {
   maxGuests: 4,
   durationMinutes: 120,
   nextSlot: monasterySlot,
-  badges: { ...villageCard.badges, featured: false },
+  badges: villageCard.badges,
   avgRating: null,
   reviewCount: 0,
 };
@@ -268,10 +267,7 @@ export const mockPrograms: ProgramDetailView[] = [
   cityProgram, villageProgram, eveningProgram, monasteryProgram, marketProgram,
 ];
 
-export const mockSearchResult: { featured: ProgramCardView[]; organic: ProgramCardView[] } = {
-  featured: [cityCard, villageCard],
-  organic: [eveningCard, monasteryCard, marketCard],
-};
+const publicCards = [cityCard, villageCard, eveningCard, monasteryCard, marketCard];
 
 function bookingProgram({
   id,
@@ -518,9 +514,9 @@ export const mockStandardHostDashboard: HostDashboardView = {
   },
   subscription: {
     plan: "STANDARD",
-    active: false,
+    active: true,
     monthlyPrice: 5,
-    currentPeriodEndsAt: "2026-12-01T00:00:00Z",
+    currentPeriodEndsAt: "2026-12-20T00:00:00Z",
     isFounder: false,
   },
   limits: {
@@ -550,25 +546,49 @@ export function getMockBooking(token: string): BookingView | null {
   return mockBookings.find((booking) => booking.token === token) ?? null;
 }
 
-export async function searchMockPrograms({
-  kind,
-  locationSlug,
-  tags,
-}: {
+type SearchFilter = {
   kind: "CITY" | "REGION" | "BOTH";
   locationSlug?: string;
   tags: Tag[];
-}): Promise<{ featured: ProgramCardView[]; organic: ProgramCardView[] }> {
-  function matches(program: ProgramCardView): boolean {
-    return (
-      (kind === "BOTH" || program.location.kind === kind) &&
-      (locationSlug === undefined || program.location.slug === locationSlug) &&
-      (tags.length === 0 || tags.some((tag) => program.tags.includes(tag)))
-    );
+};
+
+type SearchResult = { featured: ProgramCardView[]; organic: ProgramCardView[] };
+
+function rankMockPrograms({ kind, locationSlug, tags }: SearchFilter): SearchResult {
+  const selectedTags = new Set(tags);
+  const ranked = publicCards
+    .filter((card) =>
+      (kind === "BOTH" || card.location.kind === kind) &&
+      (locationSlug === undefined || card.location.slug === locationSlug),
+    )
+    .map((card) => {
+      const matches = card.tags.filter((tag) => selectedTags.has(tag)).length;
+      const verifiedBonus = card.badges.verifiedSince === null ? 0 : 2;
+      return { card, matches, score: 3 * matches + verifiedBonus + (card.avgRating ?? 0) };
+    })
+    .filter(({ matches }) => selectedTags.size === 0 || matches > 0)
+    .sort((a, b) => b.score - a.score || a.card.id.localeCompare(b.card.id));
+
+  const featuredIds = new Set(
+    ranked
+      .filter(({ card }) => mockHosts.some((host) => host.id === card.host.id && host.plan === "PRO"))
+      .slice(0, 2)
+      .map(({ card }) => card.id),
+  );
+  const result: SearchResult = { featured: [], organic: [] };
+
+  for (const { card } of ranked) {
+    const featured = featuredIds.has(card.id);
+    const rankedCard = { ...card, badges: { ...card.badges, featured } };
+    if (featured) result.featured.push(rankedCard);
+    else result.organic.push(rankedCard);
   }
 
-  return {
-    featured: mockSearchResult.featured.filter(matches),
-    organic: mockSearchResult.organic.filter(matches),
-  };
+  return result;
+}
+
+export const mockSearchResult: SearchResult = rankMockPrograms({ kind: "BOTH", tags: [] });
+
+export async function searchMockPrograms(filter: SearchFilter): Promise<SearchResult> {
+  return rankMockPrograms(filter);
 }

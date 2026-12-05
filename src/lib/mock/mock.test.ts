@@ -106,15 +106,48 @@ describe("view fixtures", () => {
     expect(getMockBooking("unknown-token")).toBeNull();
   });
 
-  it("filters by kind, location, and any matching tag within each list", async () => {
+  it("filters by kind, location, and any matching tag", async () => {
     await expect(searchMockPrograms({ kind: "BOTH", tags: [] })).resolves.toEqual(
       mockSearchResult,
     );
     await expect(
       searchMockPrograms({ kind: "CITY", locationSlug: "novi-sad", tags: ["history", "sport"] }),
-    ).resolves.toEqual({ featured: mockSearchResult.featured.filter((card) => card.location.kind === "CITY"), organic: [] });
+    ).resolves.toMatchObject({ featured: [{ id: "novi-sad-danube-walk" }], organic: [] });
     await expect(
       searchMockPrograms({ kind: "REGION", locationSlug: "novi-sad", tags: [] }),
     ).resolves.toEqual({ featured: [], organic: [] });
+  });
+
+  it("promotes a matching Pro program without changing fixture badges", async () => {
+    const program = getMockProgram("novi-sad-music-walk");
+    const baselineCard = mockSearchResult.organic.find((card) => card.id === program?.id);
+    expect(baselineCard?.badges.featured).toBe(false);
+
+    const { featured, organic } = await searchMockPrograms({ kind: "BOTH", tags: ["art-music"] });
+    expect(featured).toMatchObject([{ id: "novi-sad-music-walk", badges: { featured: true } }]);
+    expect(organic).toEqual([]);
+    expect(featured[0]).not.toBe(baselineCard);
+    expect(featured[0].badges).not.toBe(program?.badges);
+    expect(program?.badges.featured).toBe(false);
+    expect(baselineCard?.badges.featured).toBe(false);
+    await expect(searchMockPrograms({ kind: "BOTH", tags: [] })).resolves.toEqual(mockSearchResult);
+  });
+
+  it("ranks by tag matches, verification, and rating, and breaks ties by ID", async () => {
+    const result = await searchMockPrograms({
+      kind: "BOTH",
+      tags: ["history", "nature", "wine", "nightlife", "art-music", "food"],
+    });
+
+    expect(result.featured.map(({ id }) => id)).toEqual([
+      "novi-sad-danube-walk",
+      "fruska-gora-village-walk",
+    ]);
+    expect(result.organic.map(({ id }) => id)).toEqual([
+      "krusedol-monastery-walk",
+      "novi-sad-music-walk",
+      "novi-sad-market-walk",
+    ]);
+    expect(result.organic.every(({ badges }) => !badges.featured)).toBe(true);
   });
 });
