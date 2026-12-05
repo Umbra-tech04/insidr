@@ -23,6 +23,8 @@ import {
 import { sendMail } from "./mail";
 
 export { BookingError, type BookingErrorCode } from "./bookingCore";
+export { confirmEmail, createRequest, type RequestInput } from "./bookingRequest";
+export { addReview, endSlotNow, getBookingForTourist } from "./touristBooking";
 
 export type HostAction =
   | { kind: "ACCEPT" }
