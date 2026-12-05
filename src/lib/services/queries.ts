@@ -49,13 +49,12 @@ function subscriptionPeriods(rows: (Omit<Period, "plan"> & { plan: string })[]):
   return rows.map((row) => ({ ...row, plan: row.plan as Plan }));
 }
 
-/** Largest party the shared capacity rule (canConfirm) would still accept on the slot. */
+/** Remaining capacity, gated by the shared capacity rule (canConfirm) so search never offers what booking rejects. */
 function spotsLeft(program: { groupType: string; maxGuests: number }, confirmed: { guests: number }[]): number {
   const p = { groupType: program.groupType as GroupType, maxGuests: program.maxGuests };
   const confirmedGuests = confirmed.reduce((guests, booking) => guests + booking.guests, 0);
-  let spots = program.maxGuests;
-  while (spots > 0 && !canConfirm(p, confirmedGuests, confirmed.length, spots)) spots--;
-  return spots;
+  const candidate = p.groupType === "PRIVATE" ? p.maxGuests : Math.max(0, p.maxGuests - confirmedGuests);
+  return candidate > 0 && canConfirm(p, confirmedGuests, confirmed.length, candidate) ? candidate : 0;
 }
 
 function bookingSlotView(slot: Interval & { id: string }): BookingSlot {
