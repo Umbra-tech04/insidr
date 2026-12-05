@@ -77,10 +77,10 @@ async function syncVerification(tx: Tx, now: Date, hostId: string, locationId: s
   }
 }
 
-/** Removes unbooked slots that still start at a time an earlier seed used for this program. */
+/** Removes unbooked slots that still start at a time an earlier seed used for this program. A slot a host offered in a counter offer stays. */
 async function removeFormerSlots(tx: Tx, programId: string, p: ProgramContent) {
   if (!p.formerTimes?.length) return;
-  const unbooked = await tx.slot.findMany({ where: { programId, bookings: { none: {} } } });
+  const unbooked = await tx.slot.findMany({ where: { programId, bookings: { none: {} }, counterBookings: { none: {} } } });
   const former = unbooked.filter((s) => p.formerTimes!.includes(belgradeTime.format(s.startsAt))).map((s) => s.id);
   if (former.length > 0) await tx.slot.deleteMany({ where: { id: { in: former } } });
 }

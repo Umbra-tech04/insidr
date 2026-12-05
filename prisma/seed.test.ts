@@ -476,6 +476,23 @@ describe("seedDemo: content review fixes", () => {
     expect((await prisma.booking.findMany({ orderBy: { id: "asc" } })).map((b) => b.token)).toEqual(tokensBefore);
   });
 
+  it("re-runs when a counter offer points at an old 18:00 slot, and keeps that slot", async () => {
+    await seedDemo(prisma, NOW);
+    const walkId = program(await host(MILA), "Old Town food walk").id;
+    const old = await prisma.$transaction(async (tx) => {
+      const offered = await tx.slot.create({
+        data: { programId: walkId, startsAt: new Date("2026-12-20T17:00:00Z"), endsAt: new Date("2026-12-20T19:30:00Z") },
+      });
+      const asked = await tx.booking.findFirstOrThrow({ where: { status: "REQUESTED", slot: { programId: walkId } } });
+      await tx.booking.update({ where: { id: asked.id }, data: { status: "COUNTER_OFFERED", counterSlotId: offered.id } });
+      return offered;
+    });
+    expect(belgradeHour(old.startsAt)).toBe("18:00");
+
+    await seedDemo(prisma, NOW);
+    expect(await prisma.slot.findUnique({ where: { id: old.id } })).not.toBeNull();
+  });
+
   it("meets Zoran at the entrance to Ribarsko ostrvo, with no claim about buses", async () => {
     await seedDemo(prisma, NOW);
     const zoran = await host(ZORAN);
