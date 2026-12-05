@@ -3,9 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
+import { MeetingPoint } from "@/components/host/MeetingPoint";
 import { RouteView } from "@/components/host/RouteView";
 import { dayLabel, durationLabel, priceModeLabel, timeLabel } from "@/lib/ui/format";
-import { hostTour } from "@/lib/ui/hostData";
+import { hostTour, meetingPin } from "@/lib/ui/hostData";
 import { requireHostId } from "@/lib/ui/session";
 
 export const metadata: Metadata = { title: "Tour details" };
@@ -29,7 +30,6 @@ async function Tour({ params }: { params: PageProps<"/host/tours/[id]">["params"
   // The host comes from the session; a tour that is not theirs is simply not found.
   const t = await hostTour(await requireHostId(), id, new Date());
   if (!t) notFound();
-  const mapQuery = encodeURIComponent(`${t.meetingPoint}, ${t.location.name}`);
   return (
     <>
       <HostTitle>{t.title}</HostTitle>
@@ -49,18 +49,7 @@ async function Tour({ params }: { params: PageProps<"/host/tours/[id]">["params"
         </Link>
       </div>
 
-      <section className="panel flex flex-wrap items-center justify-between gap-3 p-5" aria-labelledby="meet">
-        <div>
-          <h2 id="meet" className="text-xs font-bold tracking-wide text-soft uppercase">
-            Meeting point
-          </h2>
-          <p className="text-lg font-bold">{t.meetingPoint}</p>
-          <p className="text-sm text-soft">{t.location.name}</p>
-        </div>
-        <a className="btn-line" href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`} target="_blank" rel="noopener noreferrer">
-          Open in maps<span className="sr-only"> (opens in a new tab)</span>
-        </a>
-      </section>
+      <MeetingPoint name={t.meetingPoint} place={t.location.name} pin={meetingPin(t.stops)} heading="h2" className="panel p-5" />
 
       <section className="panel grid gap-4 p-5" aria-labelledby="route">
         <h2 id="route" className="text-lg font-extrabold">

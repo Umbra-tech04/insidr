@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
+import { normalizeOptionalPhone } from "@/lib/domain/phone";
 import { FOUNDER_TRIAL_DAYS } from "@/lib/domain/pricing";
 import { validateLanguages } from "@/lib/domain/profile";
 import { BookingError, TX_OPTIONS } from "./bookingCore";
@@ -31,6 +32,9 @@ function checkLanguages(codes: string[]) {
 }
 
 export async function registerHost(i: RegisterHostInput): Promise<string> {
+  const phone = normalizeOptionalPhone(i.phone);
+  if (phone.kind === "invalid") throw new BookingError("INVALID_INPUT", "Enter a valid phone number, such as 060 123 4567 or +381 60 123 4567.");
+
   const email = i.email.trim().toLowerCase();
   const languages = checkLanguages(i.languages);
   const passwordHash = await bcrypt.hash(i.password, BCRYPT_COST);
@@ -52,7 +56,7 @@ export async function registerHost(i: RegisterHostInput): Promise<string> {
           email,
           passwordHash,
           name: i.name,
-          phone: i.phone,
+          phone: phone.kind === "valid" ? phone.value : null,
           languages: languages.join(","),
           isFounder,
           locations: { create: { locationId: location.id } },

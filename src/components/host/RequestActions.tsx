@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { startTransition, useActionState, useState, type FormEvent } from "react";
 import { respond, type FormState } from "@/app/host/(app)/actions";
+import { Block } from "@/components/host/Block";
 import { dayLabel, timeLabel } from "@/lib/ui/format";
 
 type Time = { startsAt: string; spotsLeft: number | null };
@@ -95,30 +96,35 @@ export function RequestActions({ bookingId, name, asked, otherTimes, suggested, 
 
   if (suggested)
     return (
-      <div className="grid gap-3">
-        <p className="text-soft">
-          You suggested <strong className="text-fg">{suggested}</strong>. Waiting for {name}.
-        </p>
-        {sentReply && (
-          <blockquote className="max-w-[64ch] border-l-[3px] border-acc bg-card px-3.5 py-2.5 whitespace-pre-wrap">
-            <span className="label">Your reply</span>
-            {sentReply}
-          </blockquote>
-        )}
-        <form action={action} onSubmit={submit}>
-          {fields("DECLINE")}
-          <button className="btn-line" disabled={pending}>
-            Withdraw and decline
-          </button>
-        </form>
-        {error}
-      </div>
+      <>
+        <Block title="Your answer">
+          <p className="border border-acc bg-card px-4 py-3">
+            You suggested <strong>{suggested}</strong>.{" "}
+            <span className="font-bold text-acc">Waiting for {name}.</span>
+          </p>
+          {sentReply && (
+            <blockquote className="max-w-[64ch] border-l-[3px] border-acc bg-card px-3.5 py-2.5 whitespace-pre-wrap">
+              <span className="label">Your reply</span>
+              {sentReply}
+            </blockquote>
+          )}
+        </Block>
+        <div className="grid gap-3 border-t border-edge pt-4">
+          <form action={action} onSubmit={submit}>
+            {fields("DECLINE")}
+            <button className="btn-line" disabled={pending}>
+              Withdraw and decline
+            </button>
+          </form>
+          {error}
+        </div>
+      </>
     );
 
   if (family)
     return (
-      <div className="grid gap-3">
-        <form action={action} onSubmit={submit} className="grid gap-4 border-t border-dashed border-line pt-4">
+      <div className="grid gap-3 border-t border-edge pt-4">
+        <form action={action} onSubmit={submit} className="grid gap-4">
           {fields("COUNTER")}
           <input type="hidden" name="mode" value="roots" />
           <h3 className="font-extrabold">Reply with an offer</h3>
@@ -171,7 +177,7 @@ export function RequestActions({ bookingId, name, asked, otherTimes, suggested, 
     );
 
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-3 border-t border-edge pt-4">
       <div className="flex flex-wrap gap-3">
         <form action={action} onSubmit={submit}>
           {fields("ACCEPT")}

@@ -6,7 +6,8 @@ import { useEffect, useRef } from "react";
 
 export type NavItem = { href: string; label: string; count?: number };
 
-export function HostNav({ items }: { items: NavItem[] }) {
+/** Side menu; the first item is the section home, so it is current only on its exact path. */
+export function HostNav({ items, label = "Hosting" }: { items: NavItem[]; label?: string }) {
   const path = usePathname();
   const nav = useRef<HTMLElement>(null);
   // On phones the menu is a sideways strip: bring the current page into view so people see where they are.
@@ -15,9 +16,9 @@ export function HostNav({ items }: { items: NavItem[] }) {
     if (nav.current && active) nav.current.scrollLeft = active.offsetLeft - 16;
   }, [path]);
   return (
-    <nav ref={nav} aria-label="Hosting" className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:grid md:px-0">
-      {items.map(({ href, label, count }) => {
-        const active = href === "/host" ? path === href : path.startsWith(href);
+    <nav ref={nav} aria-label={label} className="-mx-4 flex gap-1 overflow-x-auto px-4 md:mx-0 md:grid md:px-0">
+      {items.map(({ href, label: text, count }) => {
+        const active = href === items[0].href ? path === href : path.startsWith(href);
         return (
           <Link
             key={href}
@@ -27,7 +28,7 @@ export function HostNav({ items }: { items: NavItem[] }) {
               active ? "bg-fg text-on" : "text-soft hover:bg-card"
             }`}
           >
-            {label}
+            {text}
             {count !== undefined && (
               <b className={`min-w-7 px-1.5 text-center text-[13px] ${active ? "bg-on text-fg" : "bg-card"}`}>{count}</b>
             )}

@@ -42,16 +42,37 @@ export async function agreementExtras(hostId: string, bookingIds: string[]) {
     select: {
       id: true,
       message: true,
-      slot: { select: { endsAt: true, program: { select: { meetingPoint: true, location: { select: { name: true } } } } } },
+      slot: {
+        select: {
+          endsAt: true,
+          program: {
+            select: {
+              meetingPoint: true,
+              location: { select: { name: true } },
+              stops: { orderBy: { order: "asc" }, take: 1, select: { lat: true, lng: true } },
+            },
+          },
+        },
+      },
     },
   });
   return new Map(
     rows.map((b) => [
       b.id,
-      { message: b.message, endsAt: b.slot.endsAt.toISOString(), meetingPoint: b.slot.program.meetingPoint, place: b.slot.program.location.name },
+      {
+        message: b.message,
+        endsAt: b.slot.endsAt.toISOString(),
+        meetingPoint: b.slot.program.meetingPoint,
+        place: b.slot.program.location.name,
+        pin: meetingPin(b.slot.program.stops),
+      },
     ]),
   );
 }
+
+// shortcut: the meeting point is only text, so its pin is the first stop (where the route starts); give it its own coordinates once the backend has the field
+/** Where to pin the meeting point on a map, or null when the tour has no route. */
+export const meetingPin = (stops: { lat: number; lng: number }[]) => (stops[0] ? { lat: stops[0].lat, lng: stops[0].lng } : null);
 
 // shortcut: read-only and host-scoped because getProgram counts a view on every read and has no bookings; ask for a host tour view
 /** One of the host's own tours with its route and upcoming times, each with its open and agreed bookings. Null if it is not theirs. */

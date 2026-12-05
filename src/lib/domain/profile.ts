@@ -15,17 +15,50 @@ const LOCAL_PATH_PREFIXES = [UPLOADS_PATH_PREFIX, HOSTS_PATH_PREFIX] as const;
 export const ALLOW_DUPLICATE_PHOTO_URLS = false;
 export const PHOTO_URL_FALLBACK = true;
 
-/** Language codes a host can speak; the same keys as ROOTS_LANGUAGES in src/lib/ui/roots.ts. Stored as "hu,en,sr". */
-export const HOST_LANGUAGES = ["hu", "en", "sr", "de", "ru"] as const;
-export type HostLanguage = (typeof HOST_LANGUAGES)[number];
+/**
+ * Languages a host can say they speak (ISO 639-1 code -> English name). The one list for the whole site:
+ * the backend accepts exactly these codes and src/lib/ui/languages.ts offers them in the pickers. Stored as "hu,en,sr".
+ */
+export const HOST_LANGUAGE_NAMES = {
+  hu: "Hungarian",
+  en: "English",
+  sr: "Serbian",
+  de: "German",
+  ru: "Russian",
+  hr: "Croatian",
+  sk: "Slovak",
+  ro: "Romanian",
+  uk: "Ukrainian",
+  it: "Italian",
+  fr: "French",
+  es: "Spanish",
+  pl: "Polish",
+  cs: "Czech",
+  sl: "Slovenian",
+  bg: "Bulgarian",
+  el: "Greek",
+  tr: "Turkish",
+  nl: "Dutch",
+  pt: "Portuguese",
+  sv: "Swedish",
+  zh: "Chinese",
+  ja: "Japanese",
+  ar: "Arabic",
+} as const;
+export type HostLanguage = keyof typeof HOST_LANGUAGE_NAMES;
+export const HOST_LANGUAGES = Object.keys(HOST_LANGUAGE_NAMES) as HostLanguage[];
 
-const isHostLanguage = (code: string): code is HostLanguage => (HOST_LANGUAGES as readonly string[]).includes(code);
+const isHostLanguage = (code: string): code is HostLanguage => Object.hasOwn(HOST_LANGUAGE_NAMES, code);
+
+// Keeps the error readable when a form sends something long instead of a code.
+const MAX_SHOWN_CODE_LENGTH = 20;
 
 /** Checks every code, drops repeats (first position wins) and requires at least one language. */
 export function validateLanguages(codes: readonly string[]): HostLanguage[] {
   for (const code of codes) {
     if (!isHostLanguage(code)) {
-      throw new Error(`Unknown language "${code}". Use one of: ${HOST_LANGUAGES.join(", ")}.`);
+      const shown = code.length > MAX_SHOWN_CODE_LENGTH ? `${code.slice(0, MAX_SHOWN_CODE_LENGTH)}…` : code;
+      throw new Error(`Unknown language "${shown}". Pick a language from the list.`);
     }
   }
   if (codes.length === 0) throw new Error("Pick at least one language.");

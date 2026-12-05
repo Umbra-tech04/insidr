@@ -27,9 +27,9 @@ export async function decide(_: FormState, form: FormData): Promise<FormState> {
     if (e.code === "BAD_STATE") return { error: "Someone already decided this one." };
     return { error: e.code === "INVALID_INPUT" ? e.message : errorText(e.code) };
   }
-  revalidatePath("/admin");
+  revalidatePath("/admin", "layout");
   revalidatePath("/host", "layout");
-  redirect("/admin?decided=1");
+  redirect("/admin/verifications?decided=1");
 }
 
 export async function logOutAdmin() {

@@ -1,15 +1,17 @@
 import bcrypt from "bcryptjs";
+import examples from "libphonenumber-js/examples.mobile.json";
+import { getExampleNumber } from "libphonenumber-js/max";
 import { describe, expect, it } from "vitest";
 import { prisma } from "@/lib/db";
 import { TX_OPTIONS } from "./bookingCore";
 import { registerHost } from "./hosts";
 
 const DAY_MS = 86_400_000;
+const samplePhone = getExampleNumber("RS", examples)!;
 const input = {
   email: "  Milena@Example.COM  ",
   password: "a test password",
   name: "Milena",
-  phone: "+381 60 111 2222",
   locationSlug: "novi-sad",
   languages: ["sr", "en"],
 };
@@ -24,9 +26,9 @@ function seedLocation() {
 }
 
 describe("registerHost", () => {
-  it("returns the host ID, normalizes email, hashes the password, and links the location", async () => {
+  it("creates a host with normalized contact details, a hashed password, and a linked location", async () => {
     const location = await seedLocation();
-    const id = await registerHost(input);
+    const id = await registerHost({ ...input, phone: samplePhone.formatNational() });
     const host = await prisma.host.findUniqueOrThrow({
       where: { id },
       include: { locations: true, subscriptions: true },
@@ -35,13 +37,41 @@ describe("registerHost", () => {
     expect(host).toMatchObject({
       email: "milena@example.com",
       name: input.name,
-      phone: input.phone,
+      phone: samplePhone.number,
       languages: "sr,en",
       isFounder: false,
       locations: [{ locationId: location.id }],
       subscriptions: [],
     });
     expect(await bcrypt.compare(input.password, host.passwordHash)).toBe(true);
+  });
+
+  it.each([
+    { label: "omitted", phoneFields: {} },
+    { label: "blank", phoneFields: { phone: " \t\u00a0" } },
+  ])("stores null when the phone field is $label", async ({ phoneFields }) => {
+    await seedLocation();
+    const id = await registerHost({ ...input, ...phoneFields });
+    const host = await prisma.host.findUniqueOrThrow({ where: { id } });
+
+    expect(host.phone).toBeNull();
+  });
+
+  it("rejects an invalid phone without creating registration records", async () => {
+    await seedLocation();
+
+    await expect(registerHost({
+      ...input,
+      phone: `${samplePhone.formatInternational()} x123`,
+      isFounder: true,
+    })).rejects.toMatchObject({
+      name: "BookingError",
+      code: "INVALID_INPUT",
+      message: "Enter a valid phone number, such as 060 123 4567 or +381 60 123 4567.",
+    });
+    expect(await prisma.host.count()).toBe(0);
+    expect(await prisma.hostLocation.count()).toBe(0);
+    expect(await prisma.subscriptionPeriod.count()).toBe(0);
   });
 
   it("rejects an email already registered with different casing", async () => {
@@ -89,8 +119,16 @@ describe("registerHost", () => {
     expect(await prisma.host.findUniqueOrThrow({ where: { id } })).toMatchObject({ languages: "hu,en,sr" });
   });
 
+  it("saves languages beyond the first five that the picker offers", async () => {
+    await seedLocation();
+    const id = await registerHost({ ...input, languages: ["hu", "hr", "ja", "hr"] });
+
+    expect(await prisma.host.findUniqueOrThrow({ where: { id } })).toMatchObject({ languages: "hu,hr,ja" });
+  });
+
   it.each([
     { languages: ["hu", "xx"], message: /unknown language "xx"/i },
+    { languages: ["hu", "<script>"], message: /unknown language "<script>"/i },
     { languages: [], message: /at least one language/i },
   ])("rejects languages $languages without creating a host", async ({ languages, message }) => {
     await seedLocation();

@@ -88,8 +88,7 @@ export function TopNav({ account }: { account: Account | null }) {
   const close = () => setOpen(null);
 
   const links = (stacked: boolean) =>
-    // A signed-in host reaches the host side from the account menu, so "I'm hosting" would only repeat it.
-    LINKS.filter((l) => !(account && l.href === "/host")).map(({ href, label, on }) => {
+    LINKS.map(({ href, label, on }) => {
       const active = on(path);
       return (
         <Link

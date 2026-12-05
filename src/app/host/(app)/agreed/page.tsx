@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { AgreementActions } from "@/components/host/AgreementActions";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
 import { Initial } from "@/components/host/Initial";
+import { MeetingPoint } from "@/components/host/MeetingPoint";
 import { dayKey, dayLabel, durationLabel, timeLabel } from "@/lib/ui/format";
 import { agreementExtras, getDashboard } from "@/lib/ui/hostData";
 import { languageName } from "@/lib/ui/languages";
@@ -49,14 +50,13 @@ async function Agreements() {
   );
 }
 
-type Extra = { message: string; endsAt: string; meetingPoint: string; place: string };
+type Extra = { message: string; endsAt: string; meetingPoint: string; place: string; pin: { lat: number; lng: number } | null };
 
 const duration = (from: string, to: string) => durationLabel(Math.round((Date.parse(to) - Date.parse(from)) / 60_000));
 
 function Agreement({ a, extra }: { a: HostAgreementView; extra?: Extra }) {
   const roots = extra ? parseRoots(extra.message) : null;
   const message = roots ? roots.story : extra?.message;
-  const mapQuery = extra && encodeURIComponent(`${extra.meetingPoint}, ${extra.place}`);
   return (
     <article className="grid gap-4 border-b border-edge px-5 py-[18px] last:border-b-0">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
@@ -82,16 +82,7 @@ function Agreement({ a, extra }: { a: HostAgreementView; extra?: Extra }) {
       </div>
 
       {extra && (
-        <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-card px-4 py-3">
-          <div>
-            <span className="text-xs font-bold tracking-wide text-soft uppercase">Meeting point</span>
-            <p className="font-bold">{extra.meetingPoint}</p>
-            <p className="text-sm text-soft">{extra.place}</p>
-          </div>
-          <a className="btn-line px-3.5 py-2 text-sm" href={`https://www.google.com/maps/search/?api=1&query=${mapQuery}`} target="_blank" rel="noopener noreferrer">
-            Open in maps<span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        </div>
+        <MeetingPoint name={extra.meetingPoint} place={extra.place} pin={extra.pin} heading="h3" className="border border-line bg-card p-4" />
       )}
 
       <div className="grid gap-3">
