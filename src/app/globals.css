@@ -56,6 +56,12 @@
   --radius-4xl: 0px;
 }
 
+/* Every scroll area, the page included: a thin bar in the site's colours (inherited, so one rule covers all). */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--strong) transparent;
+}
+
 body {
   min-height: 100vh;
   background: var(--bg);
