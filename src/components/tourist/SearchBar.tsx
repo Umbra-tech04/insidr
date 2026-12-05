@@ -80,7 +80,7 @@ export function SearchBar(p: Props) {
         </span>
         <button
           type="button"
-          className={`${big} flex h-[34px] items-center justify-between gap-2 text-left`}
+          className={`${big} flex h-[34px] w-full min-w-0 items-center justify-between gap-2 text-left`}
           role="combobox"
           aria-expanded={open}
           aria-controls={`${id}-list`}

@@ -102,7 +102,8 @@ export function DayPicker({
       <noscript>
         <input type="date" name="date" min={min} defaultValue={value} className="bg-transparent" aria-labelledby={labelId} />
       </noscript>
-      <input type="hidden" name="date" defaultValue={value ?? ""} ref={inputRef} />
+      {/* Controlled: with defaultValue a re-render resets a hidden input, losing the day when the form is not sent at once. */}
+      <input type="hidden" name="date" value={chosen ?? ""} ref={inputRef} />
       <button
         ref={triggerRef}
         type="button"

@@ -204,6 +204,7 @@ export async function getGuidePage(programId: string): Promise<GuidePage | null>
   const p = await getProgram(programId);
   if (!p) return null;
   const otherTours = flat(await searchPrograms({ kind: "BOTH", tags: [] })).filter((c) => c.host.id === p.host.id && c.id !== p.id);
+  // shortcut: getProgram per other tour also counts a view on each, replace with the backend's "all reviews of a host" query
   const others = await Promise.all(otherTours.map((c) => getProgram(c.id)));
   const reviews = [...p.reviews, ...others.flatMap((o) => o?.reviews ?? [])];
   return {
