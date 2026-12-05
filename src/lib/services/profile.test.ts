@@ -9,9 +9,9 @@ const profile = {
   photoUrls: [" /uploads/market.jpg ", "https://example.com/river.jpg"],
 };
 
-function createHost() {
+function createHost(languages = "") {
   return prisma.$transaction((tx) => tx.host.create({
-    data: { email: "profile@example.com", name: "Profile Host", passwordHash: "test-hash" },
+    data: { email: "profile@example.com", name: "Profile Host", passwordHash: "test-hash", languages },
   }));
 }
 
@@ -80,6 +80,31 @@ describe("updateHostProfile", () => {
 
     await expect(update).rejects.toBeInstanceOf(BookingError);
     await expect(update).rejects.toMatchObject({ code: "INVALID_INPUT", message: expect.stringMatching(/photo.*url/i) });
+    expect(await readHost(id)).toEqual(previous);
+  });
+
+  it("saves known languages once each, in the order given", async () => {
+    const { id } = await createHost("hu");
+    await updateHostProfile(id, { ...profile, languages: ["de", "en", "de", "sr"] });
+
+    expect(await readHost(id)).toMatchObject({ languages: "de,en,sr" });
+  });
+
+  it("keeps the saved languages when the update leaves them out", async () => {
+    const { id } = await createHost("hu,en,sr");
+    await updateHostProfile(id, profile);
+
+    expect(await readHost(id)).toMatchObject({ languages: "hu,en,sr", tagline: "Meet me at the market." });
+  });
+
+  it("returns INVALID_INPUT for an unknown language without changing the profile", async () => {
+    const { id } = await createHost("hu,en");
+    await updateHostProfile(id, profile);
+    const previous = await readHost(id);
+    const update = updateHostProfile(id, { ...profile, tagline: "A new tagline", languages: ["en", "xx"] });
+
+    await expect(update).rejects.toBeInstanceOf(BookingError);
+    await expect(update).rejects.toMatchObject({ code: "INVALID_INPUT", message: expect.stringMatching(/unknown language "xx"/i) });
     expect(await readHost(id)).toEqual(previous);
   });
 });

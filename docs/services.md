@@ -25,7 +25,7 @@ catch (e) { if (e instanceof BookingError) showError(e.code); else throw e; }
 
 | Függvény | Visszatérés | Hibakódok | Megjegyzés |
 |---|---|---|---|
-| `createRequest(input: RequestInput)` | `{ token }` | NOT_FOUND, INVALID_INPUT, NOT_BOOKABLE, FULL | Nem kell hozzá token. A foglalás `EMAIL_PENDING` állapotba kerül, és a turista megerősítő levelet kap a `/b/{token}/confirm` linkkel. |
+| `createRequest(input: RequestInput)` | `{ token }` | NOT_FOUND, INVALID_INPUT, NOT_BOOKABLE, FULL | Nem kell hozzá token. A foglalás `EMAIL_PENDING` állapotba kerül, és a turista megerősítő levelet kap a `/b/{token}/confirm` linkkel. Ha a `touristEmail` (szóközök nélkül, kisbetűsítve) a program házigazdájának e-mailje, INVALID_INPUT jön `"You cannot book your own tour."` üzenettel, és nem jön létre foglalás és levél sem. |
 | `confirmEmail(token)` | `void` | NOT_FOUND, BAD_STATE | A foglalás `EMAIL_PENDING` → `REQUESTED` lesz, és a házigazda levelet kap. Ha a foglalás már ennél előrébb jár, a hívás nem csinál semmit (dupla kattintásnál sincs hiba). |
 | `getBookingForTourist(token)` | `BookingView` | NOT_FOUND | A `/b/[token]` oldal adata. A `status` mező már az effektív állapot (lásd a docs/views.md-t). |
 | `touristAcceptCounter(token)` | `void` | NOT_FOUND, BAD_STATE, FULL | Az ellenajánlat elfogadása. Privát időpontnál a többi függő kérést automatikusan elutasítja. FULL esetén a foglalás `DECLINED` lesz, és a turista levelet kap. |
@@ -45,6 +45,15 @@ A `RequestInput` mezői: `slotId`, `touristName`, `touristEmail`, `guests`, `mes
 | `cancel({ hostId }, bookingId)` | `void` | NOT_FOUND, FORBIDDEN, BAD_STATE | Csak `CONFIRMED` foglalásra, a kezdés előtt. A turista levelet kap. |
 | `addReview({ hostId }, bookingId, rating, text)` | `void` | mint a turistánál | A házigazda értékeli a vendéget. |
 | `endSlotNow(hostId, bookingId)` | `void` | FORBIDDEN, NOT_FOUND, BAD_STATE | Fejlesztői „Időpont lezárása most” gomb. Csak `DEV_TOOLS="true"` esetén működik, különben FORBIDDEN. Csak `CONFIRMED` foglalásra. A foglalás egy új, épp most véget ért időpontra kerül ugyanannál a programnál, így `COMPLETED` lesz, és értékelhető. Az eredeti időpont és a rajta lévő többi kérés nem változik. |
+
+## Házigazda-fiók és profil
+
+| Függvény | Modul | Visszatérés | Hibakódok | Megjegyzés |
+|---|---|---|---|---|
+| `registerHost(input: RegisterHostInput)` | `@/lib/services/hosts` | az új `hostId` | INVALID_INPUT, NOT_FOUND | A `languages: string[]` **kötelező**, legalább egy kód kell. |
+| `updateHostProfile(hostId, input: UpdateHostProfileInput)` | `@/lib/services/profile` | `void` | NOT_FOUND, INVALID_INPUT | A `languages?: string[]` opcionális: ha kihagyod, a mentett nyelvek nem változnak. Ha megadod, legalább egy kód kell. |
+
+**Nyelvek.** Az engedett kódok a `HOST_LANGUAGES` (`@/lib/domain/profile`): `hu`, `en`, `sr`, `de`, `ru`, ugyanazok, mint a `ROOTS_LANGUAGES` kulcsai. Ismeretlen kódra INVALID_INPUT jön, a `message` megnevezi a kódot és az engedett kódokat. Az ismétlődő kódok kiesnek, a sorrend megmarad. A `Host.languages` mezőbe vesszővel elválasztva kerülnek (`"hu,en,sr"`), és a programoldal „Speaks:” sora ebből olvas.
 
 ## Demó
 

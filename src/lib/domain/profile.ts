@@ -12,6 +12,23 @@ export const UPLOADS_PATH_PREFIX = "/uploads/";
 export const ALLOW_DUPLICATE_PHOTO_URLS = false;
 export const PHOTO_URL_FALLBACK = true;
 
+/** Language codes a host can speak; the same keys as ROOTS_LANGUAGES in src/lib/ui/roots.ts. Stored as "hu,en,sr". */
+export const HOST_LANGUAGES = ["hu", "en", "sr", "de", "ru"] as const;
+export type HostLanguage = (typeof HOST_LANGUAGES)[number];
+
+const isHostLanguage = (code: string): code is HostLanguage => (HOST_LANGUAGES as readonly string[]).includes(code);
+
+/** Checks every code, drops repeats (first position wins) and requires at least one language. */
+export function validateLanguages(codes: readonly string[]): HostLanguage[] {
+  for (const code of codes) {
+    if (!isHostLanguage(code)) {
+      throw new Error(`Unknown language "${code}". Use one of: ${HOST_LANGUAGES.join(", ")}.`);
+    }
+  }
+  if (codes.length === 0) throw new Error("Pick at least one language.");
+  return [...new Set(codes as HostLanguage[])];
+}
+
 function trimText(value: unknown, field: string, maxLength?: number): string {
   if (typeof value !== "string") throw new Error(`${field} must be a string.`);
   const text = value.trim();

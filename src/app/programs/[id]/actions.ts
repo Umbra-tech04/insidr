@@ -50,7 +50,8 @@ export async function requestBooking(_prev: RequestState, form: FormData): Promi
       message,
     }));
   } catch (e) {
-    if (e instanceof BookingError) return { error: errorText(e.code), fields };
+    // INVALID_INPUT messages are written for people ("You cannot book your own tour."), so they are shown as they are.
+    if (e instanceof BookingError) return { error: e.code === "INVALID_INPUT" ? e.message : errorText(e.code), fields };
     throw e;
   }
   redirect(`/b/${token}`);

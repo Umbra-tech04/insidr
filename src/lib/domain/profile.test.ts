@@ -1,5 +1,36 @@
 import { describe, expect, it } from "vitest";
-import { buildProfile, hostPhotos, parseStoredAnswers, PROFILE_QUESTIONS, validateProfile } from "./profile";
+import { ROOTS_LANGUAGES } from "@/lib/ui/roots";
+import {
+  buildProfile,
+  HOST_LANGUAGES,
+  hostPhotos,
+  parseStoredAnswers,
+  PROFILE_QUESTIONS,
+  validateLanguages,
+  validateProfile,
+} from "./profile";
+
+describe("validateLanguages", () => {
+  it("allows the same codes the visitor side offers", () => {
+    expect([...HOST_LANGUAGES]).toEqual(Object.keys(ROOTS_LANGUAGES));
+  });
+
+  it("accepts known codes and keeps their order", () => {
+    expect(validateLanguages(["sr", "hu", "en"])).toEqual(["sr", "hu", "en"]);
+  });
+
+  it("drops repeated codes and keeps the first position", () => {
+    expect(validateLanguages(["en", "hu", "en", "sr", "hu"])).toEqual(["en", "hu", "sr"]);
+  });
+
+  it("rejects an unknown code and names it with the allowed codes", () => {
+    expect(() => validateLanguages(["hu", "xx"])).toThrow(/"xx".*hu, en, sr, de, ru/);
+  });
+
+  it("rejects an empty list", () => {
+    expect(() => validateLanguages([])).toThrow(/at least one language/i);
+  });
+});
 
 const emptyProfile = { tagline: "", answers: [], photoUrls: [] };
 
