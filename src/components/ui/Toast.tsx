@@ -49,12 +49,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={api}>
       {children}
-      {/* Always in the DOM: a live region must exist before its content changes to be announced. */}
-      <section className="toast-region" aria-label="Notifications" aria-live="polite">
+      {/* The live region is always in the DOM: it must exist before its content changes to be announced. It only
+          becomes a named landmark while it holds toasts, so landmark navigation never lands on an empty one. */}
+      <div
+        className="toast-region"
+        aria-live="polite"
+        role={toasts.length ? "region" : undefined}
+        aria-label={toasts.length ? "Notifications" : undefined}
+      >
         {toasts.map((t) => (
           <ToastItem key={t.id} toast={t} onDismiss={dismiss} />
         ))}
-      </section>
+      </div>
     </ToastContext.Provider>
   );
 }

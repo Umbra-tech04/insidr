@@ -238,8 +238,9 @@ body:has(.plain)::after {
     opacity: 1;
     cursor: progress;
   }
-  /* A form that is sending disables its fieldset so nothing is sent twice, but what the fieldset disabled
-     must not fade: the form is working, not closed. Controls disabled on their own ([disabled]) still fade. */
+  /* A sending form (aria-busy) is working, not closed. The ActionForms disable nothing (that would drop keyboard
+     focus), but should a form disable a fieldset while sending, what the fieldset disabled must not fade.
+     Controls disabled on their own ([disabled]) still fade. */
   form[aria-busy="true"] :disabled:not([disabled]) {
     opacity: 1;
     cursor: progress;
@@ -548,8 +549,13 @@ body:has(.plain)::after {
     animation: ui-grow 1.6s var(--ease-out) 120ms forwards;
     pointer-events: none;
   }
-  /* Button-styled link: the busy spinner, faded in after the same delay. */
+  /* Button-styled link: the busy spinner, faded in after the same delay. Always there (its space is reserved, so the
+     button does not grow when it starts), invisible and not animating while idle. */
   .link-pending-spinner {
+    opacity: 0;
+    animation: none;
+  }
+  .link-pending-spinner.is-pending {
     animation:
       ui-fade-in var(--t-fast) ease 120ms both,
       ui-spin 0.7s linear infinite;
@@ -699,10 +705,18 @@ body:has(.plain)::after {
   .toast-leaving {
     transform: none;
   }
-  .spinner,
-  .link-pending-spinner {
+  .spinner {
     border-right-color: currentColor;
     animation: ui-breathe 1.6s ease-in-out infinite;
+  }
+  /* The link spinner keeps its 120ms delay, so an instant navigation still does not flash it. */
+  .link-pending-spinner {
+    animation: none;
+  }
+  .link-pending-spinner.is-pending {
+    animation:
+      ui-fade-in var(--t-fast) ease 120ms both,
+      ui-breathe 1.6s ease-in-out 270ms infinite;
   }
   .skel::after {
     transform: none;

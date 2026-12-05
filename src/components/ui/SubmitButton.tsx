@@ -36,6 +36,8 @@ export function SubmitButton({ className = "btn", busyLabel, doneLabel, children
     setSeen(feedback.result);
     if (feedback.ok && mine) setDone(true);
   }
+  // A new submit ends the flash at once: a stale "Saved" must not stand next to the next result (say, an error).
+  if (pending && done) setDone(false);
   useEffect(() => {
     if (!done) return;
     const timer = window.setTimeout(() => setDone(false), DONE_MS);

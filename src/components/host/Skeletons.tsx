@@ -1,7 +1,7 @@
 // Server-safe (no hooks): the host screens' loading shapes, used by each route's loading.tsx and by the page's own
 // Suspense fallback, so the first paint and a later navigation show the same skeleton. Each one reuses the real
 // screen's layout classes (panels, rows, grids) so the swap to the real content does not jump.
-import { Skel, SkelScreen } from "@/components/ui/Skeleton";
+import { Skel, SkelPart, SkelScreen } from "@/components/ui/Skeleton";
 
 const SCREEN = "grid gap-5";
 
@@ -26,7 +26,8 @@ function Field({ tall = false }: { tall?: boolean }) {
 /** The host sidebar: photo, name, six menu rows and the two small buttons. */
 export function SidebarSkeleton() {
   return (
-    <SkelScreen label="Loading the menu" className="panel grid min-w-0 gap-4 p-4 md:sticky md:top-24">
+    // A SkelPart: it loads beside the screen's own skeleton, which is the one status that gets announced.
+    <SkelPart className="panel grid min-w-0 gap-4 p-4 md:sticky md:top-24">
       <div className="flex items-center gap-3 md:grid">
         <Skel className="aspect-square w-16 md:aspect-[4/3] md:w-full" />
         <Skel className="h-8 w-2/3" />
@@ -40,7 +41,7 @@ export function SidebarSkeleton() {
         <Skel className="h-9 w-44" />
         <Skel className="h-9 w-20" />
       </div>
-    </SkelScreen>
+    </SkelPart>
   );
 }
 
@@ -331,7 +332,8 @@ export function SettingsSkeleton() {
 /** Settings, the account panel: three rows and two links. */
 export function AccountSkeleton() {
   return (
-    <SkelScreen label="Loading your account" className="panel grid gap-4 p-5">
+    // A SkelPart: it always loads together with SettingsSkeleton, which carries the announced status.
+    <SkelPart className="panel grid gap-4 p-5">
       <Skel className="h-6 w-36" />
       <div className="grid border border-line">
         {[0, 1, 2].map((i) => (
@@ -345,7 +347,7 @@ export function AccountSkeleton() {
         <Button className="w-36" />
         <Button className="w-44" />
       </div>
-    </SkelScreen>
+    </SkelPart>
   );
 }
 

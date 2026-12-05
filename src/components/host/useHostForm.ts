@@ -2,7 +2,7 @@
 
 import { startTransition, useActionState, useMemo, type FormEvent } from "react";
 import type { FormState } from "@/app/host/(app)/actions";
-import { useSubmitter } from "@/components/ui/FormFeedback";
+import { useSendGuard, useSubmitter } from "@/components/ui/FormFeedback";
 
 type Action = (state: FormState, form: FormData) => Promise<FormState>;
 
@@ -25,9 +25,12 @@ export function useHostForm(action: Action, onSuccess?: (form: FormData, result:
   }, posted);
   const [by, recordSubmitter] = useSubmitter();
 
+  // `pending` alone misses a second submit in the same tick, before the pending render; the guard does not.
+  const startSend = useSendGuard(pending, state);
+
   const onSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (pending) return;
+    if (!startSend((e.nativeEvent as SubmitEvent).submitter)) return;
     const submitter = recordSubmitter(e);
     const data = new FormData(e.currentTarget, submitter);
     startTransition(() => dispatch(data));

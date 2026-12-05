@@ -160,8 +160,8 @@ export function SidebarSkel() {
   return (
     <aside
       className="grid gap-3 border-b border-line bg-panel p-4 md:sticky md:top-16 md:h-[calc(100dvh-4rem)] md:grid-rows-[auto_1fr_auto] md:border-r md:border-b-0"
-      aria-busy="true"
-      aria-label="Loading the menu"
+      // Hidden from assistive tech: the screen's own skeleton is the one loading status that gets announced.
+      aria-hidden="true"
     >
       <strong className="display text-xl">
         insidRS <span className="text-acc">Admin</span>

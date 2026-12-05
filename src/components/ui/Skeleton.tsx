@@ -9,7 +9,19 @@ export function Skel({ className = "", style }: { className?: string; style?: Re
 }
 
 /**
- * Wraps a screen-shaped skeleton: announced once as loading, the blocks themselves hidden from assistive tech.
+ * A secondary skeleton that loads beside the screen's own one (a sidebar, a second panel): hidden from assistive tech,
+ * so a loading screen announces exactly one status (the SkelScreen) instead of one per part.
+ */
+export function SkelPart({ className, children }: { className?: string; children: React.ReactNode }) {
+  return (
+    <div aria-hidden="true" className={className}>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Wraps a screen-shaped skeleton (one per loading screen; use SkelPart for the other parts): announced once as loading, the blocks themselves hidden from assistive tech.
  * `className` goes on the wrapper, so it can carry the real layout classes of the screen.
  */
 export function SkelScreen({ label = "Loading", className, children }: { label?: string; className?: string; children: React.ReactNode }) {
