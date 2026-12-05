@@ -52,7 +52,7 @@ async function Queue({ searchParams }: { searchParams: PageProps<"/admin">["sear
 function Item({ v }: { v: PendingVerificationView }) {
   const thisYear = new Date().getFullYear();
   return (
-    <article className="panel grid gap-3 p-5" aria-label={`${v.hostName}, ${v.location.name}`}>
+    <article className="panel grid gap-3 p-5 [overflow-wrap:anywhere]" aria-label={`${v.hostName}, ${v.location.name}`}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <strong className="text-[19px]">{v.hostName}</strong>
         <span className="text-sm text-mute">

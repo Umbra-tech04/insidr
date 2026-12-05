@@ -3,7 +3,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ActionForm } from "@/components/host/ActionForm";
 import { HostTitle, Lead } from "@/components/host/HostTitle";
-import { MAX_ANSWER_LENGTH, MAX_PHOTOS, MAX_TAGLINE_LENGTH, PROFILE_QUESTIONS } from "@/lib/domain/profile";
+import {
+  MAX_ANSWER_LENGTH,
+  MAX_PHOTOS,
+  MAX_TAGLINE_LENGTH,
+  PROFILE_QUESTIONS,
+} from "@/lib/domain/profile";
 import { getDashboard } from "@/lib/ui/hostData";
 import { saveProfile } from "./actions";
 
@@ -13,7 +18,10 @@ export default function ProfilePage() {
   return (
     <>
       <HostTitle>My page</HostTitle>
-      <Lead>This is what visitors read before they ask. The more of you is in it, the easier the yes.</Lead>
+      <Lead>
+        This is what visitors read before they ask. The more of you is in it,
+        the easier the yes.
+      </Lead>
       <Suspense fallback={<p className="text-mute">Loading…</p>}>
         <Profile />
       </Suspense>
@@ -26,49 +34,79 @@ async function Profile() {
   const { host } = d;
   const first = d.programs[0];
   return (
-    <ActionForm action={saveProfile} className="panel grid gap-4 p-5">
-      <div>
-        <label className="label" htmlFor="tagline">
-          Your first line
-        </label>
-        <input className="inp" id="tagline" name="tagline" maxLength={MAX_TAGLINE_LENGTH} defaultValue={host.tagline} />
-        <p className="mt-1 text-sm text-mute">One sentence, shown large under your name.</p>
-      </div>
-      {PROFILE_QUESTIONS.map((q, i) => (
-        <div key={q}>
-          <label className="label" htmlFor={`answer${i}`}>
-            {q}
+    <>
+      {first ? (
+        <a
+          className="link w-fit"
+          href={`/programs/${first.id}`}
+          target="_blank"
+          rel="noopener"
+        >
+          See your page as guests do
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
+      ) : (
+        <p className="text-mute">
+          Guests see this page with your tours.{" "}
+          <Link className="link" href="/host/tours/new">
+            Add your first tour
+          </Link>
+        </p>
+      )}
+      <ActionForm action={saveProfile} className="panel grid gap-4 p-5">
+        <div>
+          <label className="label" htmlFor="tagline">
+            Your first line
+          </label>
+          <input
+            className="inp"
+            id="tagline"
+            name="tagline"
+            maxLength={MAX_TAGLINE_LENGTH}
+            defaultValue={host.tagline}
+          />
+          <p className="mt-1 text-sm text-mute">
+            One sentence, shown large under your name.
+          </p>
+        </div>
+        {PROFILE_QUESTIONS.map((q, i) => (
+          <div key={q}>
+            <label className="label" htmlFor={`answer${i}`}>
+              {q}
+            </label>
+            <textarea
+              className="inp"
+              id={`answer${i}`}
+              name={`answer${i}`}
+              rows={2}
+              maxLength={MAX_ANSWER_LENGTH}
+              defaultValue={host.profile[i]?.answer ?? ""}
+            />
+          </div>
+        ))}
+        <div>
+          <label className="label" htmlFor="photos">
+            Photos of you
           </label>
           <textarea
             className="inp"
-            id={`answer${i}`}
-            name={`answer${i}`}
-            rows={2}
-            maxLength={MAX_ANSWER_LENGTH}
-            defaultValue={host.profile[i]?.answer ?? ""}
+            id="photos"
+            name="photos"
+            rows={3}
+            defaultValue={host.photos.join("\n")}
           />
+          <p className="mt-1 text-sm text-mute">
+            Up to {MAX_PHOTOS} links to pictures (https://…), one per line. The
+            first one is your main photo. Faces work best.
+          </p>
         </div>
-      ))}
-      <div>
-        <label className="label" htmlFor="photos">
-          Photos of you
-        </label>
-        <textarea className="inp" id="photos" name="photos" rows={3} defaultValue={host.photos.join("\n")} />
-        <p className="mt-1 text-sm text-mute">
-          Up to {MAX_PHOTOS} links to pictures (https://…), one per line. The first one is your main photo. Faces work best.
-        </p>
-      </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <button className="btn">Save my page</button>
-        {first && (
-          <Link className="link" href={`/programs/${first.id}`}>
-            See my page as a visitor
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <button className="btn">Save my page</button>
+          <Link className="link" href="/host/verify">
+            Get the verified-local badge
           </Link>
-        )}
-        <Link className="link" href="/host/verify">
-          Get the verified-local badge
-        </Link>
-      </div>
-    </ActionForm>
+        </div>
+      </ActionForm>
+    </>
   );
 }
