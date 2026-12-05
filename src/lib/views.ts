@@ -193,7 +193,7 @@ export type HostDashboardView = {
   subscription: {
     plan: Plan;
     active: boolean;
-    /** Monthly price in EUR. */
+    /** Price in EUR of the next 30-day payment (a founder in the free trial sees the post-trial price). */
     monthlyPrice: number;
     /** ISO 8601 timestamp when a period exists. */
     currentPeriodEndsAt: string | null;
