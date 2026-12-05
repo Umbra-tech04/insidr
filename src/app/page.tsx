@@ -22,7 +22,7 @@ export default function Home({ searchParams }: PageProps<"/">) {
         </Suspense>
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-[-2vw] left-[-1.5vw] -z-10 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--amber)_50%,transparent),color-mix(in_srgb,var(--ember)_8%,transparent)_78%,transparent)] bg-clip-text font-display text-[15vw] leading-[0.8] tracking-[-0.04em] whitespace-nowrap text-transparent uppercase select-none [font-variation-settings:'wdth'_150,'wght'_900]"
+          className="pointer-events-none absolute top-[-2vw] left-[-1.5vw] -z-1 bg-[linear-gradient(180deg,color-mix(in_srgb,var(--amber)_50%,transparent),color-mix(in_srgb,var(--ember)_8%,transparent)_78%,transparent)] bg-clip-text font-display text-[15vw] leading-[0.8] tracking-[-0.04em] whitespace-nowrap text-transparent uppercase select-none [font-variation-settings:'wdth'_150,'wght'_900]"
         >
           insidrs
         </div>
